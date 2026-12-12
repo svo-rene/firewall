@@ -1,0 +1,119 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font-family: system-ui, 'Segoe UI', sans-serif; color: #1d2433; display: flex; flex-direction: column; }
+code, textarea, pre { font-family: Consolas, 'Cascadia Mono', monospace; }
+code { background: rgba(127,127,127,.15); padding: 1px 4px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.leise { opacity: .65; font-size: .9em; }
+h3 { margin: 14px 0 6px; font-size: 1em; }
+
+button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 7px 13px; background: #dfe4ee; color: #1d2433; }
+button:hover:not(:disabled) { filter: brightness(1.08); }
+button:disabled { opacity: .45; cursor: default; }
+button.gross { background: #3b5bdb; color: #fff; font-weight: 700; }
+button.haupt { background: #2b8a3e; color: #fff; font-weight: 700; }
+button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,.25); color: inherit; }
+
+/* ── Desktop ── */
+#desktop { position: relative; flex: 1; overflow: hidden;
+  background: radial-gradient(ellipse at 70% 30%, #23407a 0%, #142449 45%, #0a1128 100%); }
+#desktop::before { content: '🔥'; position: absolute; right: 8%; bottom: 10%; font-size: 220px; opacity: .06; pointer-events: none; }
+#kampagne-leiste { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center;
+  background: rgba(10,16,40,.75); border: 1px solid #2a3c70; border-radius: 20px; padding: 5px 12px; }
+.schritt { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; font-size: 14px; background: #1b2752; color: #9fb0e0; }
+.schritt.fertig { background: #2b8a3e; color: #fff; }
+.schritt.jetzt { outline: 2px solid #ffd166; box-shadow: 0 0 10px #ffd166; }
+.schritt.angriff.jetzt, .schritt.boss.jetzt { animation: blinken 1s infinite; }
+.schritt.spaeter { opacity: .55; }
+.linie { width: 10px; height: 2px; background: #2a3c70; }
+@keyframes blinken { 50% { background: #c92a2a; } }
+
+#icons { position: absolute; left: 16px; top: 16px; display: flex; flex-direction: column; gap: 10px; z-index: 1; }
+.icon { position: relative; width: 96px; background: transparent; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 4px; border-radius: 8px; text-shadow: 0 1px 3px #000; font-size: .9em; }
+.icon:hover { background: rgba(255,255,255,.12); }
+.icon .ic { font-size: 38px; }
+.icon .badge { position: absolute; top: 4px; right: 18px; background: #e03131; border-radius: 10px; padding: 0 6px; font-size: .8em; }
+.icon.alarm { animation: alarmIcon 1s infinite; }
+@keyframes alarmIcon { 50% { background: rgba(224,49,49,.5); } }
+
+/* ── Fenster ── */
+.fenster { position: absolute; display: none; flex-direction: column; max-height: calc(100% - 30px); background: #fbfaf6;
+  border-radius: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.45); overflow: hidden; border: 1px solid #0f1a3a; }
+.fenster.offen { display: flex; }
+.titelleiste { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px 6px 14px; background: #1d2b5a; color: #fff;
+  font-weight: 700; cursor: move; user-select: none; }
+.titelleiste .zu { background: transparent; color: #fff; padding: 2px 9px; }
+.titelleiste .zu:hover { background: #e03131; }
+.inhalt { padding: 12px 16px; overflow: auto; }
+
+/* Postfach */
+#postfach h3:first-child { margin-top: 0; }
+.karte { display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #e2dccd; padding: 8px 12px; margin-bottom: 8px; }
+.karte.haupt { border-color: #f59f00; background: #fff9db; }
+.karte.klein { padding: 5px 10px; }
+.karte .kunde { font-weight: 700; }
+.karte .fn { font-family: Consolas, monospace; margin: 2px 0; }
+.karte-fuss { display: flex; justify-content: space-between; font-size: .88em; }
+.konzepte { font-size: .9em; margin-top: 12px; }
+.tag { display: inline-block; background: #d3f9d8; border-radius: 10px; padding: 1px 8px; margin: 2px 0; }
+.warnung { background: #ffe3e3; padding: 8px 10px; border-radius: 6px; }
+
+/* Code-Editor */
+.inhalt.ide { display: grid; grid-template-columns: minmax(220px, 34%) 1fr; gap: 16px; }
+.a-art { font-size: .8em; font-weight: 700; color: #b26b00; }
+.a-kunde { font-weight: 800; font-size: 1.15em; }
+.story { font-style: italic; margin: 4px 0 10px; opacity: .8; }
+.aufgabe { margin-bottom: 8px; }
+.beispiele { background: #f1ede2; border-radius: 6px; padding: 6px 10px; margin: 2px 0 10px; font-size: .92em; }
+.lohn { font-size: .88em; line-height: 1.6; }
+.editor-kopf { display: flex; justify-content: space-between; background: #1d2433; color: #cfd6e6; padding: 4px 10px; border-radius: 6px 6px 0 0; font-size: .85em; }
+#zeilen.ok { color: #8ce99a; } #zeilen.zuviel { color: #ffa8a8; }
+#editor { width: 100%; height: 230px; resize: vertical; background: #121826; color: #e6edf7; border: 0; border-radius: 0 0 6px 6px; padding: 10px;
+  font-size: 15px; line-height: 1.45; tab-size: 4; outline: none; display: block; }
+.knoepfe { display: flex; gap: 10px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+.test { padding: 3px 8px; border-radius: 4px; margin: 2px 0; }
+.test.gut { background: #d3f9d8; } .test.schlecht { background: #ffe3e3; }
+.fehler { background: #ffe3e3; padding: 6px 10px; border-radius: 6px; margin: 4px 0; }
+.ausgabe { background: #121826; color: #ccc; padding: 6px 10px; border-radius: 6px; max-height: 120px; overflow: auto; }
+.abrechnung { background: #fff3bf; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; line-height: 1.6; }
+
+/* Firewall-Laden */
+#upgrades h3:first-child { margin-top: 0; }
+.upgrade { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #e2dccd; border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; }
+.upgrade.gesperrt { opacity: .55; }
+.u-icon { font-size: 1.7em; width: 40px; text-align: center; }
+.u-text { flex: 1; font-size: .95em; }
+.stufe { color: #1c7ed6; letter-spacing: 2px; font-size: .8em; }
+.upgrade button { min-width: 78px; background: #ffd166; font-weight: 700; }
+
+/* Alarm */
+#alarm-hinter { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; z-index: 1000; }
+.alarm-fenster { position: static; display: flex; width: min(520px, 92vw); }
+.alarm-fenster .titelleiste { cursor: default; background: #a61e1e; padding: 10px 16px; }
+.alarm-fenster .inhalt { line-height: 1.5; }
+.tipps { background: #edf2ff; border-radius: 8px; padding: 8px 12px; }
+
+/* Kampf */
+#spielfeld { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 50; }
+#kampf-panel { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 14px;
+  background: rgba(12,20,45,.92); color: #dfe7ff; border: 1px solid #2a3c70; border-radius: 12px; padding: 10px 16px; flex-wrap: wrap; justify-content: center; max-width: 96%; }
+#kampf-panel label { display: flex; align-items: center; gap: 6px; }
+#kampf-panel label b { min-width: 34px; color: #ffd166; }
+#kampf-panel input[type=range] { width: 120px; }
+.k-zug { min-width: 150px; }
+.k-waffen { display: flex; gap: 4px; }
+.k-waffen button { background: #1b2752; color: #fff; padding: 4px 8px; font-size: 1.2em; display: flex; align-items: center; gap: 3px; }
+.k-waffen button small { font-size: .6em; color: #9fb0e0; }
+.k-waffen button.aktiv { outline: 2px solid #ffd166; background: #2c3f80; }
+#k-richtung { background: #1b2752; color: #fff; }
+.k-wind { min-width: 90px; }
+.k-hilfe { width: 100%; text-align: center; font-size: .8em; }
+
+/* ── Taskleiste ── */
+#taskleiste { height: 44px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #0b1230; color: #fff; border-top: 1px solid #22305e; z-index: 2000; }
+#taskleiste .logo { font-weight: 800; padding-right: 10px; border-right: 1px solid #22305e; }
+#task-fenster { display: flex; gap: 6px; flex: 1; overflow: hidden; }
+#task-fenster button { background: #1b2752; color: #fff; padding: 5px 12px; font-size: .9em; white-space: nowrap; }
+#taskleiste .rechts { display: flex; gap: 14px; align-items: center; }
+#taskleiste .credits { font-weight: 800; color: #ffd166; font-size: 1.05em; }

@@ -1,0 +1,23 @@
+# Firewall
+
+Ein Lernspiel für den Informatikunterricht, das im Browser läuft (**work in progress**).
+
+Du bist Freelancer und programmierst Aufträge für Kunden in Python. Mit dem verdienten Geld rüstest du deine Firewall auf, denn immer wieder greifen Viren deinen Rechner an. Dann wird der Desktop zum Schlachtfeld: Im Rundenkampf wählst du eine Waffe, stellst Winkel und Kraft ein und feuerst, danach sind die Viren dran. Waffen wie die Schleifen-Salve (`for`) oder der if-Zünder gibt es erst, wenn du den passenden Programmierbegriff in einer Mission gelernt hast.
+
+**Spielen:** https://svo-rene.github.io/firewall/
+
+- läuft ohne Anmeldung und ohne Installation, Python läuft direkt im Browser ([Pyodide](https://pyodide.org))
+- der Spielstand bleibt im Browser (localStorage), es werden keine Daten an einen Server gesendet
+- Rückmeldungen gern über das Formular auf [informatikinschule.de](https://informatikinschule.de/projekte.html?spiel=Firewall#rueckmeldung)
+
+## Für Lehrkräfte
+
+Die Reihenfolge aus Missionen und Angriffen steht in [`js/kampagne.js`](js/kampagne.js) und lässt sich dort leicht ändern. Die Aufträge stehen in [`js/auftraege.js`](js/auftraege.js). Mehr zur Idee: [IDEE.md](IDEE.md).
+
+## Lokal starten
+
+`start.bat` doppelklicken (braucht Python) oder `python serve.py 8020` und http://localhost:8020 öffnen. Als Datei (`file://`) geöffnet darf der Browser Python nicht laden.
+
+## Lizenz
+
+Code: GPL-3.0-or-later · Inhalte: CC BY-SA 4.0 · Details und fremde Bestandteile: [LIZENZEN.md](LIZENZEN.md)

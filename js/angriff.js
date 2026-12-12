@@ -1,0 +1,412 @@
+// Angriff: Rundenkampf auf dem Desktop. Waffe wählen, Winkel und Kraft einstellen, feuern – dann sind die Viren dran.
+// Teams sind allgemein gehalten ('spieler' / 'virus'), damit später ein 2-Spieler-Modus dazukommen kann.
+
+const GEGNER_TYPEN = {
+  spam: { name: 'Spam-Bot', icon: '✉️', hp: 50, farbe: '#ff9f43', ungenau: 3, laufen: 0,
+    waffe: { name: 'Spamflut', schaden: 12, radius: 22, anzahl: 2 } },
+  wurm: { name: 'Wurm', icon: '🐛', hp: 70, farbe: '#d65cff', ungenau: 1, laufen: 110,
+    waffe: { name: 'Wurmloch', schaden: 22, radius: 30 } },
+  trojaner: { name: 'Trojaner', icon: '🐴', hp: 70, farbe: '#ff4757', ungenau: -2, laufen: 40,
+    waffe: { name: 'Hintertür', schaden: 28, radius: 34 } },
+  ransomware: { name: 'Ransomware', icon: '🔒', hp: 200, farbe: '#b3001b', ungenau: 0, laufen: 0, gross: true,
+    waffe: { name: 'Verschlüsselungsbombe', schaden: 38, radius: 60 } },
+};
+
+const GRAV = 320;
+let VMAX = 820; // wird beim Start an die Bildschirmbreite angepasst (Kraft 100 bei 45° ≈ ganze Breite)
+let B = 960, H = 600;
+let G = null;
+const tasten = {};
+
+addEventListener('keydown', e => {
+  if (!G || G.ende || document.activeElement && ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName) && document.activeElement.type !== 'range') return;
+  const k = e.key.toLowerCase();
+  tasten[k] = true;
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  if (k === ' ' && spielerAmZug()) feuern();
+});
+addEventListener('keyup', e => { tasten[e.key.toLowerCase()] = false; });
+
+// ── Gelände (Höhenkarte: top[x] = y der Oberfläche) ──
+function gelaendeErzeugen() {
+  const t = new Float32Array(B), a = [], basis = H * 0.62;
+  for (let i = 0; i < 4; i++) a.push([Math.random() * 6.3, (1 + i * 1.7 + Math.random()) * Math.PI * 2 / B, H * (0.09 / (i + 1))]);
+  for (let x = 0; x < B; x++) t[x] = basis + a.reduce((s, [p, f, h]) => s + Math.sin(x * f + p) * h, 0);
+  return t;
+}
+function hoehe(x) { x = Math.round(x); return x < 0 || x >= B ? H + 100 : G.top[x]; }
+function ebnen(x, breite) {
+  const y = hoehe(x);
+  for (let i = -breite; i <= breite; i++) { const xi = Math.round(x + i); if (xi >= 0 && xi < B) G.top[xi] = y; }
+}
+function krater(cx, cy, r) {
+  for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(B - 1, Math.ceil(cx + r)); x++) {
+    const dy = Math.sqrt(Math.max(0, r * r - (x - cx) * (x - cx)));
+    if (cy + dy > G.top[x]) G.top[x] = Math.min(H - 12, Math.max(G.top[x], cy + dy));
+  }
+}
+
+// ── Start ──
+function angriffStarten() {
+  const k = aktSchritt(); if (!k || !k.angriff) return;
+  document.querySelectorAll('.fenster.offen').forEach(f => f.classList.remove('offen'));
+  taskleisteZeigen();
+  const cv = document.getElementById('spielfeld');
+  cv.hidden = false; document.getElementById('kampf-panel').hidden = false;
+  document.getElementById('icons').hidden = true;
+  B = cv.width = cv.clientWidth; H = cv.height = cv.clientHeight;
+  VMAX = Math.sqrt(B * GRAV) * 1.05;
+
+  G = { k, staerke: k.staerke || 1, einheiten: [], geschosse: [], warteschuesse: [], partikel: [], texte: [],
+    wind: 0, zug: -1, phase: 'start', pause: 0, ende: false, waffe: 'ping', munition: {} };
+  G.top = gelaendeErzeugen();
+  WAFFEN.forEach(wf => { G.munition[wf.id] = wf.max ? lv(wf.id) : Infinity; });
+
+  const maxHp = 100 + 25 * lv('speicher');
+  const sp = { team: 'spieler', name: 'Firewall', icon: '🔥', farbe: '#0ff', x: B * 0.12, hp: maxHp, max: maxHp, blick: 1, winkel: 45, kraft: 60 };
+  G.einheiten.push(sp); G.spieler = sp;
+  k.gegner.forEach((typ, i) => {
+    const T = GEGNER_TYPEN[typ], n = k.gegner.length;
+    const x = B * (n === 1 ? 0.82 : 0.6 + 0.32 * i / (n - 1));
+    G.einheiten.push({ team: 'virus', typ, name: T.name, icon: T.icon, farbe: T.farbe, x, hp: T.hp, max: T.hp, blick: -1, winkel: 45, kraft: 60, gross: T.gross });
+  });
+  G.einheiten.forEach(e => { ebnen(e.x, 14); e.y = hoehe(e.x); e.vy = 0; });
+
+  waffenLeisteZeigen();
+  naechsterZug();
+  let letzt = performance.now();
+  const meinG = G;
+  const schritt = (jetzt) => {
+    if (G !== meinG) return;
+    const dt = Math.min(0.033, (jetzt - letzt) / 1000); letzt = jetzt;
+    if (!G.ende) kampfUpdate(dt);
+    kampfZeichnen();
+    requestAnimationFrame(schritt);
+  };
+  requestAnimationFrame(schritt);
+}
+
+function lebend(team) { return G.einheiten.filter(e => e.hp > 0 && (!team || e.team === team)); }
+function amZug() { return G.einheiten[G.zug]; }
+function spielerAmZug() { return G && !G.ende && G.phase === 'zielen' && amZug() && amZug().team === 'spieler'; }
+
+function naechsterZug() {
+  if (!lebend('virus').length) return kampfEnde(true);
+  if (!lebend('spieler').length) return kampfEnde(false);
+  do { G.zug = (G.zug + 1) % G.einheiten.length; } while (G.einheiten[G.zug].hp <= 0);
+  const e = amZug();
+  // Wind erst ab Stärke 2 (die ersten Angriffe sind windstill)
+  G.wind = G.staerke < 2 ? 0 : Math.round((Math.random() * 2 - 1) * (0.2 * G.staerke) * 10) / 10;
+  G.laufRest = e.team === 'spieler' ? 60 + 50 * lv('bandbreite') : GEGNER_TYPEN[e.typ].laufen;
+  if (e.team === 'spieler') {
+    if (lv('patch') && e.hp < e.max) { const h = Math.min(e.max - e.hp, 8 * lv('patch')); e.hp += h; schweben(e.x, e.y - 40, `🩹 +${h}`, '#8ce99a'); }
+    G.phase = 'zielen';
+    if (!G.munition[G.waffe]) G.waffe = 'ping';
+    reglerSetzen();
+  } else {
+    G.phase = 'ki'; G.pause = 0.8; G.kiPlan = null;
+  }
+  panelZeigen();
+}
+
+// ── Panel ──
+function waffenLeisteZeigen() {
+  const box = document.getElementById('k-waffen');
+  box.innerHTML = '';
+  WAFFEN.forEach(wf => {
+    if (wf.max && !lv(wf.id)) return;
+    const b = document.createElement('button');
+    b.dataset.waffe = wf.id; b.title = wf.name + ': ' + wf.text;
+    b.onclick = () => { if (G.munition[wf.id]) { G.waffe = wf.id; panelZeigen(); } };
+    box.appendChild(b);
+  });
+}
+function panelZeigen() {
+  const e = amZug(), sp = e && e.team === 'spieler';
+  document.getElementById('k-zug').innerHTML = sp ? '🔥 <b>Dein Zug</b>' : `${e.icon} <b>${e.name}</b> ist dran …`;
+  document.querySelectorAll('#k-waffen button').forEach(b => {
+    const wf = WAFFEN.find(x => x.id === b.dataset.waffe), m = G.munition[wf.id];
+    b.innerHTML = `${wf.icon}<small>${m === Infinity ? '∞' : m}</small>`;
+    b.classList.toggle('aktiv', G.waffe === wf.id);
+    b.disabled = !sp || !m;
+  });
+  ['k-winkel', 'k-kraft', 'k-richtung', 'k-feuer'].forEach(id => document.getElementById(id).disabled = !sp);
+  const wd = G.wind;
+  document.getElementById('k-wind').innerHTML = `💨 Wind ${wd === 0 ? '–' : (wd < 0 ? '◀'.repeat(Math.ceil(Math.abs(wd) * 3)) : '▶'.repeat(Math.ceil(wd * 3)))}`;
+}
+function reglerSetzen() {
+  const s = G.spieler;
+  document.getElementById('k-winkel').value = s.winkel; document.getElementById('k-winkel-w').textContent = s.winkel + '°';
+  document.getElementById('k-kraft').value = s.kraft; document.getElementById('k-kraft-w').textContent = s.kraft;
+}
+function panelEinrichten() {
+  document.getElementById('k-winkel').oninput = (e) => { G.spieler.winkel = +e.target.value; reglerSetzen(); };
+  document.getElementById('k-kraft').oninput = (e) => { G.spieler.kraft = +e.target.value; reglerSetzen(); };
+  document.getElementById('k-richtung').onclick = () => { G.spieler.blick *= -1; };
+  document.getElementById('k-feuer').onclick = () => feuern();
+  document.getElementById('k-aufgeben').onclick = () => { if (G && !G.ende && confirm('Kampf aufgeben?')) kampfEnde(false); };
+}
+
+// ── Schießen ──
+function abschuss(e, winkel, kraft, waffe, schaden) {
+  const r = winkel * Math.PI / 180, v = kraft / 100 * VMAX;
+  const ox = e.x + Math.cos(r) * 18 * e.blick, oy = e.y - 14 - Math.sin(r) * 18;
+  G.geschosse.push({ x: ox, y: oy, vx: Math.cos(r) * v * e.blick, vy: -Math.sin(r) * v, waffe, schaden, von: e, alter: 0 });
+}
+function feuern() {
+  if (!spielerAmZug()) return;
+  const s = G.spieler, wf = WAFFEN.find(x => x.id === G.waffe);
+  if (!G.munition[wf.id]) return;
+  G.munition[wf.id]--;
+  const dmg = wf.schaden * (1 + 0.2 * lv('pruefsumme'));
+  for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e: s, winkel: s.winkel, kraft: s.kraft, waffe: wf, schaden: dmg });
+  G.phase = 'flug'; panelZeigen();
+}
+
+function explosion(x, y, wf, schaden, von) {
+  krater(x, y, wf.radius);
+  for (const e of G.einheiten) {
+    if (e.hp <= 0) continue;
+    const d = Math.hypot(e.x - x, e.y - 12 - y), r = wf.radius + (e.gross ? 22 : 12);
+    if (d < r) {
+      let s = schaden * (1 - 0.5 * d / r);
+      if (e.team === 'spieler') s *= 1 - 0.15 * lv('schild');
+      s = Math.round(s);
+      e.hp = Math.max(0, e.hp - s);
+      schweben(e.x, e.y - 50, `−${s}`, e.team === 'spieler' ? '#ff6b6b' : '#ffd166');
+      if (e.hp <= 0) { boom(e.x, e.y - 12, e.farbe, 40); schweben(e.x, e.y - 70, e.team === 'spieler' ? '💥 Systemabsturz!' : '🗑️ gelöscht!', '#fff'); }
+    }
+  }
+  boom(x, y, '#ffb347', 18 + wf.radius / 3);
+  G.blitz = 0.12;
+}
+
+function kampfUpdate(dt) {
+  // Tastatur: laufen, zielen
+  if (spielerAmZug()) {
+    const s = G.spieler;
+    if (tasten['arrowup']) s.winkel = Math.min(90, s.winkel + 40 * dt);
+    if (tasten['arrowdown']) s.winkel = Math.max(0, s.winkel - 40 * dt);
+    if (tasten['w']) s.kraft = Math.min(100, s.kraft + 30 * dt);
+    if (tasten['s']) s.kraft = Math.max(10, s.kraft - 30 * dt);
+    if (tasten['arrowup'] || tasten['arrowdown'] || tasten['w'] || tasten['s']) {
+      s.winkel = Math.round(s.winkel * 10) / 10; s.kraft = Math.round(s.kraft * 10) / 10;
+      document.getElementById('k-winkel').value = s.winkel; document.getElementById('k-winkel-w').textContent = Math.round(s.winkel) + '°';
+      document.getElementById('k-kraft').value = s.kraft; document.getElementById('k-kraft-w').textContent = Math.round(s.kraft);
+    }
+    const r = (tasten['arrowright'] ? 1 : 0) - (tasten['arrowleft'] ? 1 : 0);
+    if (r) { s.blick = r; laufen(s, r, dt); }
+  }
+
+  // KI
+  if (G.phase === 'ki') {
+    const e = amZug();
+    G.pause -= dt;
+    if (G.pause <= 0) {
+      if (!G.kiPlan) {
+        if (G.laufRest > 0) { e.blick = Math.sign(G.spieler.x - e.x) || -1; if (!laufen(e, e.blick, dt)) G.laufRest = 0; G.pause = 0; return; }
+        G.kiPlan = kiZielen(e); G.pause = 0.9;
+      } else {
+        const T = GEGNER_TYPEN[e.typ], p = G.kiPlan;
+        for (let i = 0; i < (T.waffe.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e, winkel: p.winkel, kraft: p.kraft, waffe: T.waffe, schaden: T.waffe.schaden });
+        G.phase = 'flug'; G.kiPlan = null;
+      }
+    } else if (G.kiPlan) {
+      // Rohr langsam auf das Ziel drehen
+      e.winkel += (G.kiPlan.winkel - e.winkel) * Math.min(1, dt * 5);
+      e.kraft += (G.kiPlan.kraft - e.kraft) * Math.min(1, dt * 5);
+      e.blick = G.kiPlan.blick;
+    }
+  }
+
+  // Schüsse abfeuern (Salven nacheinander)
+  for (const w of G.warteschuesse) { w.t -= dt; if (w.t <= 0 && w.e.hp > 0) abschuss(w.e, w.winkel, w.kraft, w.waffe, w.schaden); }
+  G.warteschuesse = G.warteschuesse.filter(w => w.t > 0 && w.e.hp > 0);
+
+  // Flug
+  const ax = G.wind * 60;
+  for (const g of G.geschosse) {
+    for (let i = 0; i < 4 && !g.weg; i++) {
+      const h = dt / 4;
+      g.vx += ax * h; g.vy += GRAV * h; g.x += g.vx * h; g.y += g.vy * h; g.alter += h;
+      if (g.x < -200 || g.x > B + 200 || g.y > H + 50) { g.weg = true; break; }
+      // Cluster teilt sich am höchsten Punkt
+      if (g.waffe.splitter && !g.geteilt && g.vy > 0) {
+        g.weg = true;
+        for (let j = 0; j < g.waffe.splitter; j++) G.geschosse.push({ x: g.x, y: g.y, vx: g.vx + (j - (g.waffe.splitter - 1) / 2) * 45, vy: g.vy, waffe: g.waffe, schaden: g.schaden, von: g.von, geteilt: true, alter: 0 });
+        boom(g.x, g.y, '#7df9ff', 10); break;
+      }
+      // if-Zünder: explodiert, sobald ein gegnerisches Ziel nah ist
+      const nahZiel = g.waffe.nah && G.einheiten.some(e => e.hp > 0 && e.team !== g.von.team && Math.hypot(e.x - g.x, e.y - 12 - g.y) < g.waffe.nah);
+      const trifftEinheit = g.alter > 0.08 && G.einheiten.some(e => e.hp > 0 && Math.hypot(e.x - g.x, e.y - 12 - g.y) < (e.gross ? 24 : 14));
+      if (nahZiel || trifftEinheit || g.y >= hoehe(g.x)) { explosion(g.x, g.y, g.waffe, g.schaden, g.von); g.weg = true; }
+    }
+    if (!g.weg && Math.random() < 0.6) G.partikel.push({ x: g.x, y: g.y, vx: 0, vy: 0, leben: 0.3, farbe: g.von.team === 'spieler' ? '#7df9ff' : '#ff9f43' });
+  }
+  G.geschosse = G.geschosse.filter(g => !g.weg);
+
+  // Einheiten fallen auf den Boden
+  let ruhig = true;
+  for (const e of G.einheiten) {
+    if (e.hp <= 0) continue;
+    const t = hoehe(e.x);
+    if (e.y < t - 0.5) { e.vy += GRAV * dt; e.y = Math.min(t, e.y + e.vy * dt); ruhig = false; }
+    else { e.y = t; e.vy = 0; }
+  }
+
+  G.partikel.forEach(q => { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 200 * dt; q.leben -= dt; });
+  G.partikel = G.partikel.filter(q => q.leben > 0);
+  G.texte.forEach(q => { q.y -= 25 * dt; q.leben -= dt; });
+  G.texte = G.texte.filter(q => q.leben > 0);
+  G.blitz = Math.max(0, (G.blitz || 0) - dt);
+
+  if (G.phase === 'flug' && !G.geschosse.length && !G.warteschuesse.length && ruhig) {
+    G.phase = 'warten'; G.pause = 0.7;
+  }
+  if (G.phase === 'warten') { G.pause -= dt; if (G.pause <= 0) naechsterZug(); }
+}
+
+function laufen(e, r, dt) {
+  if (G.laufRest <= 0) return false;
+  const schritt = 70 * dt, nx = Math.max(12, Math.min(B - 12, e.x + r * schritt)), nt = hoehe(nx);
+  if (nt < e.y - 4 || nx === e.x) return false; // zu steil
+  e.x = nx; G.laufRest -= schritt;
+  if (nt > e.y) e.y = Math.min(nt, e.y + 4); else e.y = nt;
+  return true;
+}
+
+// KI: Flugbahnen durchprobieren, die beste nehmen und dann absichtlich etwas daneben zielen.
+function flugbahn(e, winkel, kraft, blick, maxT = 6) {
+  const r = winkel * Math.PI / 180, v = kraft / 100 * VMAX;
+  let x = e.x + Math.cos(r) * 18 * blick, y = e.y - 14 - Math.sin(r) * 18, vx = Math.cos(r) * v * blick, vy = -Math.sin(r) * v;
+  const h = 1 / 60, pkte = [];
+  for (let t = 0; t < maxT; t += h) {
+    vx += G.wind * 60 * h; vy += GRAV * h; x += vx * h; y += vy * h;
+    pkte.push([x, y]);
+    if (x < -200 || x > B + 200 || y > H + 50 || y >= hoehe(x)) break;
+  }
+  return pkte;
+}
+function kiZielen(e) {
+  const ziel = G.spieler, blick = Math.sign(ziel.x - e.x) || -1;
+  let best = null;
+  const probe = (w, k) => {
+    const b = flugbahn(e, w, k, blick), [x, y] = b[b.length - 1];
+    const d = Math.hypot(x - ziel.x, y - ziel.y);
+    if (!best || d < best.d) best = { d, winkel: w, kraft: k };
+  };
+  for (let w = 15; w <= 80; w += 5) for (let k = 20; k <= 100; k += 4) probe(w, k);
+  const grob = { ...best };
+  for (let w = grob.winkel - 4; w <= grob.winkel + 4; w += 1) for (let k = grob.kraft - 4; k <= grob.kraft + 4; k += 0.5) probe(w, k);
+  const T = GEGNER_TYPEN[e.typ] || { ungenau: 0 };
+  const fehler = Math.max(0.5, 6 - 1.5 * G.staerke + T.ungenau);
+  return { blick, winkel: Math.max(5, Math.min(85, best.winkel + (Math.random() * 2 - 1) * fehler)),
+    kraft: Math.max(15, Math.min(100, best.kraft + (Math.random() * 2 - 1) * fehler * 0.6)) };
+}
+
+function boom(x, y, farbe, anz) {
+  for (let i = 0; i < anz; i++) {
+    const w = Math.random() * 6.3, v = 40 + Math.random() * 160;
+    G.partikel.push({ x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v - 60, leben: 0.4 + Math.random() * 0.4, farbe });
+  }
+}
+function schweben(x, y, text, farbe) { G.texte.push({ x, y, text, farbe, leben: 1.6 }); }
+
+// ── Zeichnen ──
+function kampfZeichnen() {
+  const c = document.getElementById('spielfeld').getContext('2d');
+  c.clearRect(0, 0, B, H);
+  c.fillStyle = G.blitz > 0 ? 'rgba(60,30,10,0.85)' : 'rgba(5,8,22,0.86)'; c.fillRect(0, 0, B, H);
+
+  // Gelände
+  const grad = c.createLinearGradient(0, H * 0.4, 0, H);
+  grad.addColorStop(0, '#0f3b4a'); grad.addColorStop(1, '#06141c');
+  c.fillStyle = grad;
+  c.beginPath(); c.moveTo(0, H);
+  for (let x = 0; x < B; x += 2) c.lineTo(x, G.top[x]);
+  c.lineTo(B, H); c.closePath(); c.fill();
+  c.save(); c.clip();
+  c.strokeStyle = 'rgba(125,249,255,0.07)';
+  for (let x = 0; x < B; x += 48) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  for (let y = 0; y < H; y += 48) { c.beginPath(); c.moveTo(0, y); c.lineTo(B, y); c.stroke(); }
+  c.restore();
+  c.strokeStyle = '#2ee6d6'; c.lineWidth = 2; c.shadowColor = '#2ee6d6'; c.shadowBlur = 8;
+  c.beginPath(); for (let x = 0; x < B; x += 2) c.lineTo(x, G.top[x]); c.stroke();
+  c.shadowBlur = 0; c.lineWidth = 1;
+
+  // Zielhilfe
+  const s = G.spieler;
+  if (spielerAmZug() && lv('zielhilfe')) {
+    const b = flugbahn(s, s.winkel, s.kraft, s.blick, [0, 0.35, 0.7, 1.2][lv('zielhilfe')]);
+    c.fillStyle = 'rgba(125,249,255,0.7)';
+    b.forEach(([x, y], i) => { if (i % 4 === 0) { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); } });
+  }
+
+  // Einheiten
+  for (const e of G.einheiten) {
+    if (e.hp <= 0) continue;
+    const r = e.gross ? 22 : 14, cy = e.y - r;
+    const rw = (e.team === 'spieler' && spielerAmZug() ? e.winkel : e.winkel) * Math.PI / 180;
+    c.strokeStyle = e.farbe; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(e.x, cy); c.lineTo(e.x + Math.cos(rw) * (r + 12) * e.blick, cy - Math.sin(rw) * (r + 12)); c.stroke(); c.lineWidth = 1;
+    c.shadowColor = e.farbe; c.shadowBlur = 14; c.fillStyle = e.team === 'spieler' ? '#0aa' : e.farbe;
+    c.beginPath();
+    if (e.team === 'spieler') for (let i = 0; i < 6; i++) c.lineTo(e.x + Math.cos(i * Math.PI / 3) * r, cy + Math.sin(i * Math.PI / 3) * r);
+    else c.arc(e.x, cy, r, 0, 7);
+    c.closePath(); c.fill(); c.shadowBlur = 0;
+    c.font = `${e.gross ? 24 : 15}px sans-serif`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(e.icon, e.x, cy + (e.gross ? 8 : 5));
+    // Name und Leben
+    c.font = '12px sans-serif'; c.fillText(`${e.name} ${Math.ceil(e.hp)}`, e.x, cy - r - 14);
+    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(e.x - 25, cy - r - 10, 50, 5);
+    c.fillStyle = e.team === 'spieler' ? '#2ee6d6' : '#ff4757'; c.fillRect(e.x - 25, cy - r - 10, 50 * e.hp / e.max, 5);
+    if (e === amZug() && !G.ende) { c.fillStyle = '#ffd166'; c.font = '16px sans-serif'; c.fillText('▼', e.x, cy - r - 30 + Math.sin(performance.now() / 200) * 3); }
+  }
+
+  // Kraftanzeige am Spieler
+  if (spielerAmZug()) {
+    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(s.x - 25, s.y + 6, 50, 5);
+    c.fillStyle = '#ffd166'; c.fillRect(s.x - 25, s.y + 6, 50 * s.kraft / 100, 5);
+  }
+
+  G.geschosse.forEach(g => { c.fillStyle = '#fff'; c.beginPath(); c.arc(g.x, g.y, g.geteilt ? 3 : 4.5, 0, 7); c.fill(); });
+  G.partikel.forEach(q => { c.globalAlpha = Math.min(1, q.leben * 2.5); c.fillStyle = q.farbe; c.fillRect(q.x - 2, q.y - 2, 4, 4); });
+  c.globalAlpha = 1;
+  G.texte.forEach(q => { c.globalAlpha = Math.min(1, q.leben); c.fillStyle = q.farbe; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText(q.text, q.x, q.y); });
+  c.globalAlpha = 1;
+
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.font = 'bold 18px sans-serif'; c.textAlign = 'left';
+  c.fillText('⚠️ ' + G.k.angriff, 16, 80);
+}
+
+// ── Ende ──
+function kampfEnde(sieg) {
+  if (G.ende) return;
+  G.ende = true;
+  const g = G;
+  S.versuche[S.schritt] = (S.versuche[S.schritt] || 0) + 1;
+  setTimeout(() => {
+    const zu = () => {
+      document.getElementById('spielfeld').hidden = true; document.getElementById('kampf-panel').hidden = true;
+      document.getElementById('icons').hidden = false; G = null;
+    };
+    if (sieg) {
+      if (!g) return;
+      const lohn = 40 + 20 * g.k.gegner.length + 10 * g.staerke;
+      S.credits += lohn; speichern();
+      alarm('🛡️ Angriff abgewehrt!', `<p>Alle Viren gelöscht. Dein Rechner ist sicher – vorerst.</p><p>Belohnung: <b>+${lohn} 🪙</b></p>`,
+        [['Weiter', () => { zu(); weiter(); }, 'gross']]);
+    } else {
+      speichern();
+      const tipps = [];
+      const kaufbar = [...WAFFEN.filter(x => x.max), ...UPGRADES].filter(u => kann(u.braucht) && lv(u.id) < u.max && upgradePreis(u, lv(u.id)) <= S.credits);
+      if (kaufbar.length) tipps.push(`🛡️ Du kannst dir gerade leisten: ${kaufbar.map(u => u.icon + ' ' + u.name).join(', ')}`);
+      const neben = postfachEintraege().neben.filter(a => !(S.auftraege[a.id] || {}).basis);
+      if (neben.length) tipps.push(`💼 ${neben.length} Nebenjob${neben.length > 1 ? 's' : ''} im Postfach bringen Geld.`);
+      const boni = AUFTRAEGE.filter(a => (S.auftraege[a.id] || {}).basis && !(S.auftraege[a.id].versteckt && S.auftraege[a.id].sauber)).length;
+      if (boni) tipps.push(`✨ Bei ${boni} Aufträgen fehlen noch Boni für fehlerfreien oder sauberen Code.`);
+      if (!lv('zielhilfe')) tipps.push('🎯 Die Zielhilfe zeigt dir, wohin dein Schuss fliegt.');
+      alarm('💥 Systemabsturz', `<p>Die Viren haben gewonnen. Rüste auf und versuch es nochmal!</p>${tipps.length ? '<div class="tipps">' + tipps.join('<br>') + '</div>' : ''}`,
+        [['📧 Zum Postfach', () => { zu(); kampagneZeigen(); fensterOeffnen('w-postfach'); }], ['🛡️ Aufrüsten', () => { zu(); kampagneZeigen(); fensterOeffnen('w-firewall'); }], ['⚔️ Nochmal', () => { zu(); angriffStarten(); }, 'gross']]);
+    }
+  }, 1300);
+}

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firewall</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="desktop">
+  <div id="kampagne-leiste"></div>
+
+  <div id="icons">
+    <button class="icon" data-oeffne="w-postfach"><span class="ic">📧</span><span>Aufträge</span><span class="badge" id="badge-post" hidden></span></button>
+    <button class="icon" data-oeffne="w-ide"><span class="ic">🐍</span><span>Code-Editor</span></button>
+    <button class="icon" data-oeffne="w-firewall"><span class="ic">🛡️</span><span>Firewall</span></button>
+    <button class="icon alarm" id="icon-angriff" hidden><span class="ic">⚠️</span><span>Angriff abwehren</span></button>
+  </div>
+
+  <div class="fenster" id="w-postfach" data-titel="📧 Aufträge" style="left:150px; top:70px; width:380px;">
+    <div class="titelleiste"><span>📧 Aufträge</span><button class="zu" title="Schließen">✕</button></div>
+    <div class="inhalt" id="postfach"></div>
+  </div>
+
+  <div class="fenster" id="w-ide" data-titel="🐍 Code-Editor" style="left:300px; top:90px; width:min(980px, calc(100vw - 340px));">
+    <div class="titelleiste"><span>🐍 Code-Editor</span><button class="zu" title="Schließen">✕</button></div>
+    <div class="inhalt ide">
+      <div class="ide-auftrag">
+        <div id="a-leer" class="leise">Öffne einen Auftrag im Postfach 📧.</div>
+        <div id="a-voll" hidden>
+          <div id="a-art" class="a-art"></div>
+          <div id="a-kunde" class="a-kunde"></div>
+          <div id="a-story" class="story"></div>
+          <div id="a-aufgabe" class="aufgabe"></div>
+          <div class="leise">Beispiele:</div>
+          <div id="a-beispiele" class="beispiele"></div>
+          <div id="a-lohn" class="lohn"></div>
+        </div>
+      </div>
+      <div class="ide-code">
+        <div class="editor-kopf"><span id="dateiname">ohne_titel.py</span><span id="zeilen"></span></div>
+        <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="knoepfe">
+          <button id="testen" class="lauf">▶ Testen <span class="leise">(Strg+Enter)</span></button>
+          <button id="abgeben" class="lauf haupt">📤 Abgeben</button>
+          <button id="zuruecksetzen" class="klein">↺ Anfangscode</button>
+        </div>
+        <div id="ergebnis"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fenster" id="w-firewall" data-titel="🛡️ Firewall" style="left:420px; top:60px; width:560px;">
+    <div class="titelleiste"><span>🛡️ Firewall aufrüsten</span><button class="zu" title="Schließen">✕</button></div>
+    <div class="inhalt">
+      <div id="upgrades"></div>
+    </div>
+  </div>
+
+  <div id="alarm-hinter" hidden>
+    <div class="fenster alarm-fenster" id="w-alarm">
+      <div class="titelleiste"><span id="alarm-titel"></span></div>
+      <div class="inhalt" id="alarm-inhalt"></div>
+    </div>
+  </div>
+
+  <canvas id="spielfeld" hidden></canvas>
+  <div id="kampf-panel" hidden>
+    <div id="k-zug" class="k-zug"></div>
+    <div id="k-waffen" class="k-waffen"></div>
+    <label>Winkel <input type="range" id="k-winkel" min="0" max="90" value="45"><b id="k-winkel-w">45°</b></label>
+    <label>Kraft <input type="range" id="k-kraft" min="10" max="100" value="60"><b id="k-kraft-w">60</b></label>
+    <button id="k-richtung" title="Richtung wechseln">↔</button>
+    <button id="k-feuer" class="haupt">🔥 Feuer!</button>
+    <div id="k-wind" class="k-wind"></div>
+    <button id="k-aufgeben" class="klein">🏳️ Aufgeben</button>
+    <div class="k-hilfe leise">← → laufen · ↑ ↓ Winkel · W S Kraft · Leertaste feuern</div>
+  </div>
+</div>
+
+<footer id="taskleiste">
+  <div class="logo">🔥 FirewallOS</div>
+  <div id="task-fenster"></div>
+  <div class="rechts">
+    <span id="pystatus" class="leise"></span>
+    <span id="k-credits" class="credits"></span>
+    <button id="info" class="klein" title="Über das Spiel">ℹ️ work in progress</button>
+    <button id="neustart" class="klein" title="Spielstand löschen">↺</button>
+  </div>
+</footer>
+
+<script src="js/auftraege.js"></script>
+<script src="js/kampagne.js"></script>
+<script src="js/python.js"></script>
+<script src="js/spielstand.js"></script>
+<script src="js/desktop.js"></script>
+<script src="js/ide.js"></script>
+<script src="js/laden.js"></script>
+<script src="js/angriff.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

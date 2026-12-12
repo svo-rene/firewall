@@ -28,7 +28,7 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 .linie { width: 10px; height: 2px; background: #2a3c70; }
 @keyframes blinken { 50% { background: #c92a2a; } }
 
-#icons { position: absolute; left: 16px; top: 16px; display: flex; flex-direction: column; gap: 10px; z-index: 1; }
+#icons { position: absolute; left: 16px; top: 16px; bottom: 16px; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 6px 10px; z-index: 1; }
 .icon { position: relative; width: 96px; background: transparent; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 8px 4px; border-radius: 8px; text-shadow: 0 1px 3px #000; font-size: .9em; }
 .icon:hover { background: rgba(255,255,255,.12); }
@@ -138,3 +138,66 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 .antwort-box ol, .antwort-box ul { margin: 4px 0; padding-left: 20px; }
 .akzeptiert { color: #2f9e44; font-size: .85em; margin-bottom: 4px; }
 .such-tipp { margin-top: 8px; background: #edf2ff; color: #1d2b5a; }
+
+/* ── Bytezon (erfundener Shop) ── */
+.inhalt.shop { flex: 1; padding: 0; background: #fff; }
+.bz-kopf { background: #131a2a; color: #fff; padding: 10px 16px; display: flex; align-items: baseline; gap: 14px; }
+.bz-logo { font-size: 28px; font-weight: 800; letter-spacing: -1px; font-family: Georgia, serif; }
+.bz-pfeil { color: #ff9a1f; }
+.bz-claim { color: #ffcf8a; font-size: .9em; font-style: italic; }
+.bz-kategorie { background: #232f45; color: #dde; padding: 5px 16px; font-size: .85em; }
+.ebit .bz-kategorie { background: #f1f3f5; color: #444; }
+#bytezon-liste, #ebit-liste { padding: 8px 14px; }
+.produkt, .angebot { display: flex; gap: 14px; padding: 12px 4px; border-bottom: 1px solid #eee; }
+.produkt.gesperrt, .angebot.gesperrt { opacity: .6; }
+.p-bild, .a-bild { width: 74px; height: 74px; flex: none; display: grid; place-items: center; font-size: 44px; background: #f6f6f6; border-radius: 8px; }
+.p-text, .a-text { flex: 1; font-size: .92em; line-height: 1.45; }
+.p-name, .a-name { font-weight: 700; color: #0f5a9c; }
+.p-sterne { color: #f59f00; }
+.p-werbung { margin: 2px 0; }
+.p-rezension { font-style: italic; color: #666; font-size: .92em; }
+.p-stufe { font-size: .85em; color: #1c7ed6; }
+.p-gesperrt { color: #c92a2a; font-size: .88em; }
+.p-kauf, .a-kauf { width: 130px; flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: right; }
+.p-preis, .a-preis { font-size: 1.3em; font-weight: 800; }
+.p-prime { font-size: .75em; color: #1c7ed6; }
+.p-kauf button { background: #ffd814; border-radius: 20px; font-weight: 700; }
+.p-kauf button:disabled { background: #eee; }
+
+/* ── eBit (erfundener Marktplatz) ── */
+.eb-kopf { padding: 10px 16px 6px; display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid #eee; }
+.eb-logo { font-size: 32px; font-weight: 800; letter-spacing: -2px; font-family: 'Segoe UI', sans-serif; }
+.eb-logo span:nth-child(1) { color: #12b886; } .eb-logo span:nth-child(2) { color: #7048e8; }
+.eb-logo span:nth-child(3) { color: #f76707; } .eb-logo span:nth-child(4) { color: #1098ad; }
+.eb-claim { color: #666; font-size: .9em; }
+.a-zustand { font-size: .85em; color: #2b8a3e; font-weight: 600; }
+.a-verkaeufer { font-size: .82em; color: #555; }
+.a-kauf button { background: #7048e8; color: #fff; border-radius: 20px; font-weight: 700; }
+.a-kauf button:disabled { background: #ddd; color: #666; }
+
+/* ── Sparbyte (Banking-App) ── */
+.inhalt.bank { flex: 1; background: #f4f6fb; }
+.bank-kopf { background: linear-gradient(135deg, #0b7285, #1864ab); color: #fff; border-radius: 14px; padding: 14px 18px; }
+.bank-kopf .leise { color: #d0ebff; opacity: 1; font-size: .8em; }
+.bank-logo { font-weight: 800; font-size: 1.2em; }
+.bank-stand-text { margin-top: 12px; font-size: .85em; opacity: .85; }
+.bank-stand { font-size: 2em; font-weight: 800; }
+.bank-summe { font-size: .85em; }
+.bank-summe .plus { color: #b2f2bb; } .bank-summe .minus { color: #ffc9c9; }
+.umsatz { display: flex; gap: 10px; align-items: center; background: #fff; border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; font-size: .9em; }
+.u-datum { width: 46px; flex: none; font-size: .85em; text-align: center; }
+.u-text { flex: 1; min-width: 0; }
+.u-betrag { font-weight: 800; white-space: nowrap; }
+.u-betrag.plus { color: #2b8a3e; } .u-betrag.minus { color: #c92a2a; }
+#k-credits { cursor: pointer; }
+
+/* ── Einführung ── */
+#tour { position: absolute; inset: 0; z-index: 1500; background: rgba(5,10,30,.35); }
+#tour-blase { position: absolute; width: 340px; background: #fff; border-radius: 12px; padding: 14px 16px; box-shadow: 0 10px 40px rgba(0,0,0,.5); line-height: 1.5; }
+#tour-blase.mitte { left: 50% !important; top: 40% !important; transform: translate(-50%, -50%); width: 420px; }
+.tour-titel { font-weight: 800; font-size: 1.1em; margin-bottom: 6px; }
+.tour-fuss { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tour-fuss .leise { flex: 1; white-space: nowrap; }
+.tour-ziel { position: relative; z-index: 1600 !important; outline: 3px solid #ffd166; outline-offset: 3px; border-radius: 10px; box-shadow: 0 0 24px #ffd166; }
+#icons:has(.tour-ziel) { z-index: 1600; }
+#taskleiste:has(.tour-ziel) { position: relative; z-index: 2600; }

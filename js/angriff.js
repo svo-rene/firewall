@@ -413,21 +413,21 @@ function kampfEnde(sieg) {
     if (sieg) {
       if (!g) return;
       const lohn = 40 + 20 * g.k.gegner.length + 10 * g.staerke;
-      S.credits += lohn; speichern();
+      buchen(lohn, "CERT – Computer-Notfallteam", `Kopfgeld: ${g.k.angriff}`); speichern();
       alarm('🛡️ Angriff abgewehrt!', `<p>Alle Viren gelöscht. Dein Rechner ist sicher – vorerst.</p><p>Belohnung: <b>+${lohn} 🪙</b></p>`,
         [['Weiter', () => { zu(); weiter(); }, 'gross']]);
     } else {
       speichern();
       const tipps = [];
       const kaufbar = [...WAFFEN.filter(x => x.max), ...UPGRADES].filter(u => kann(u.braucht) && lv(u.id) < u.max && upgradePreis(u, lv(u.id)) <= S.credits);
-      if (kaufbar.length) tipps.push(`🛡️ Du kannst dir gerade leisten: ${kaufbar.map(u => u.icon + ' ' + u.name).join(', ')}`);
+      if (kaufbar.length) tipps.push(`🛒 Du kannst dir gerade leisten: ${kaufbar.map(u => u.icon + ' ' + u.name).join(', ')}`);
       const neben = postfachEintraege().neben.filter(a => !(S.auftraege[a.id] || {}).basis);
       if (neben.length) tipps.push(`💼 ${neben.length} Nebenjob${neben.length > 1 ? 's' : ''} im Postfach bringen Geld.`);
       const boni = AUFTRAEGE.filter(a => (S.auftraege[a.id] || {}).basis && !(S.auftraege[a.id].versteckt && S.auftraege[a.id].sauber)).length;
       if (boni) tipps.push(`✨ Bei ${boni} Aufträgen fehlen noch Boni für fehlerfreien oder sauberen Code.`);
       if (!lv('zielhilfe')) tipps.push('🎯 Die Zielhilfe zeigt dir, wohin dein Schuss fliegt.');
       alarm('💥 Systemabsturz', `<p>Die Viren haben gewonnen. Rüste auf und versuch es nochmal!</p>${tipps.length ? '<div class="tipps">' + tipps.join('<br>') + '</div>' : ''}`,
-        [['📧 Zum Postfach', () => { zu(); kampagneZeigen(); fensterOeffnen('w-postfach'); }], ['🛡️ Aufrüsten', () => { zu(); kampagneZeigen(); fensterOeffnen('w-firewall'); }], ['⚔️ Nochmal', () => { zu(); angriffStarten(); }, 'gross']]);
+        [['📧 Zum Postfach', () => { zu(); kampagneZeigen(); fensterOeffnen('w-postfach'); }], ['🛒 Einkaufen', () => { zu(); kampagneZeigen(); fensterOeffnen('w-bytezon'); }], ['⚔️ Nochmal', () => { zu(); angriffStarten(); }, 'gross']]);
     }
   }, 1300);
 }

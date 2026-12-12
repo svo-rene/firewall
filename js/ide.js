@@ -93,7 +93,9 @@ async function ausfuehren(abgeben) {
     else if (!lohn) z.push('Nichts Neues verdient – dieser Stand wurde schon bezahlt.');
     if (sichtbarOk && !verstecktOk) z.push('💡 Denk an Randfälle – leere Texte, 0, genau die Grenze …');
     if (sichtbarOk && zeilenZahl(code) > a.zeilen) z.push(`💡 Geht es kürzer? Der Kunde erwartet höchstens ${a.zeilen} Zeilen.`);
-    S.credits += lohn; speichern();
+    const teile = [r.basis && z[0].startsWith("✅") ? "Auftrag" : null, verstecktOk && z.some(t => t.startsWith("🛡️")) ? "Bonus fehlerfrei" : null, z.some(t => t.startsWith("✨")) ? "Bonus sauber" : null].filter(Boolean);
+    if (lohn) { buchen(lohn, a.kunde.replace(/^\S+\s/, ""), `Rechnung ${a.funktion}() – ${teile.join(", ")}`); z.push(`🏦 Überwiesen auf dein Sparbyte-Konto.`); }
+    speichern();
     html = `<div class="abrechnung">${z.join('<br>')}</div>` + html;
     auftragOeffnen(a);
     kampagneZeigen(); postfachZeigen();

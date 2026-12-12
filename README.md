@@ -2,7 +2,7 @@
 
 Ein Lernspiel für den Informatikunterricht, das im Browser läuft (**work in progress**).
 
-Du bist Freelancer und programmierst Aufträge für Kunden in Python. Mit dem verdienten Geld rüstest du deine Firewall auf, denn immer wieder greifen Viren deinen Rechner an. Dann wird der Desktop zum Schlachtfeld: Im Rundenkampf wählst du eine Waffe, stellst Winkel und Kraft ein und feuerst, danach sind die Viren dran. Waffen wie die Schleifen-Salve (`for`) oder der if-Zünder gibt es erst, wenn du den passenden Programmierbegriff in einer Mission gelernt hast.
+Du bist Freelancer und programmierst Aufträge für Kunden in Python. Der Lohn landet auf deinem Konto bei der Sparbyte-Bank, und in den Online-Shops Bytezon und eBit rüstest du deine Firewall auf, denn immer wieder greifen Viren deinen Rechner an. Dann wird der Desktop zum Schlachtfeld: Im Rundenkampf wählst du eine Waffe, stellst Winkel und Kraft ein und feuerst, danach sind die Viren dran. Waffen wie die Schleifen-Salve (`for`) oder der if-Zünder gibt es erst, wenn du den passenden Programmierbegriff in einer Mission gelernt hast.
 
 **Spielen:** https://svo-rene.github.io/firewall/
 

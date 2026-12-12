@@ -14,7 +14,9 @@
     <button class="icon" data-oeffne="w-postfach"><span class="ic">📧</span><span>Aufträge</span><span class="badge" id="badge-post" hidden></span></button>
     <button class="icon" data-oeffne="w-ide"><span class="ic">🐍</span><span>Code-Editor</span></button>
     <button class="icon" id="icon-suche"><span class="ic">🔎</span><span>Suchfix</span></button>
-    <button class="icon" data-oeffne="w-firewall"><span class="ic">🛡️</span><span>Firewall</span></button>
+    <button class="icon" id="icon-bytezon" data-oeffne="w-bytezon"><span class="ic">🛒</span><span>Bytezon</span></button>
+    <button class="icon" id="icon-ebit" data-oeffne="w-ebit"><span class="ic">🏷️</span><span>eBit</span></button>
+    <button class="icon" id="icon-bank" data-oeffne="w-bank"><span class="ic">🏦</span><span>Sparbyte</span></button>
     <button class="icon alarm" id="icon-angriff" hidden><span class="ic">⚠️</span><span>Angriff abwehren</span></button>
   </div>
 
@@ -51,10 +53,36 @@
     </div>
   </div>
 
-  <div class="fenster" id="w-firewall" data-titel="🛡️ Firewall" style="left:420px; top:60px; width:560px;">
-    <div class="titelleiste"><span>🛡️ Firewall aufrüsten</span><button class="zu" title="Schließen">✕</button></div>
-    <div class="inhalt">
-      <div id="upgrades"></div>
+  <div class="fenster" id="w-bytezon" data-titel="🛒 Bytezon" style="left:380px; top:60px; width:680px; height:min(660px, calc(100% - 80px));">
+    <div class="titelleiste"><span>🛒 bytezon.example</span><button class="zu" title="Schließen">✕</button></div>
+    <div class="inhalt shop bytezon">
+      <div class="bz-kopf"><span class="bz-logo">bytezon<span class="bz-pfeil">.</span></span><span class="bz-claim">Alles von A bis Zero-Day</span></div>
+      <div class="bz-kategorie">Kategorie: <b>Waffen für Firewalls</b> · Kunden, die Viren hassen, kauften auch …</div>
+      <div id="bytezon-liste"></div>
+    </div>
+  </div>
+
+  <div class="fenster" id="w-ebit" data-titel="🏷️ eBit" style="left:420px; top:80px; width:640px; height:min(640px, calc(100% - 100px));">
+    <div class="titelleiste"><span>🏷️ ebit.example</span><button class="zu" title="Schließen">✕</button></div>
+    <div class="inhalt shop ebit">
+      <div class="eb-kopf"><span class="eb-logo"><span>e</span><span>B</span><span>i</span><span>t</span></span><span class="eb-claim">Gebrauchte Bits von privat</span></div>
+      <div class="bz-kategorie">Verbesserungen für deine Firewall · Sofort-Kaufen · Abholung im Netz</div>
+      <div id="ebit-liste"></div>
+    </div>
+  </div>
+
+  <div class="fenster" id="w-bank" data-titel="🏦 Sparbyte" style="left:600px; top:70px; width:420px; height:min(600px, calc(100% - 90px));">
+    <div class="titelleiste"><span>🏦 Sparbyte Banking</span><button class="zu" title="Schließen">✕</button></div>
+    <div class="inhalt bank">
+      <div class="bank-kopf">
+        <div class="bank-logo">🐷 Sparbyte</div>
+        <div class="leise">Girokonto Freelancer · IBAN XX00 1010 0110 1001</div>
+        <div class="bank-stand-text">Kontostand</div>
+        <div id="bank-stand" class="bank-stand"></div>
+        <div id="bank-summe" class="bank-summe"></div>
+      </div>
+      <h3>Umsätze</h3>
+      <div id="bank-liste"></div>
     </div>
   </div>
 
@@ -76,6 +104,8 @@
       <div class="inhalt" id="alarm-inhalt"></div>
     </div>
   </div>
+
+  <div id="tour" hidden><div id="tour-blase"></div></div>
 
   <canvas id="spielfeld" hidden></canvas>
   <div id="kampf-panel" hidden>
@@ -109,6 +139,7 @@
 <script src="js/ide.js"></script>
 <script src="js/hilfe.js"></script>
 <script src="js/laden.js"></script>
+<script src="js/tour.js"></script>
 <script src="js/angriff.js"></script>
 <script src="js/main.js"></script>
 </body>

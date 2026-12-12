@@ -5,7 +5,15 @@
 ## Bildschirm
 
 Alles spielt auf einem einzigen Desktop („FirewallOS“):
-- Icons links: 📧 Aufträge, 🐍 Code-Editor, 🛡️ Firewall (Laden), bei Angriff ⚠️ Angriff abwehren
+- Icons links:
+  - 📧 Aufträge (Postfach), 🐍 Code-Editor
+  - 🔎 **Suchfix**: Suchmaschine mit Forum-Antworten zu typischen Fehlern („meine Funktion gibt None zurück“) – Tipps, keine Lösungen
+  - 🛒 **Bytezon**: Online-Shop für Waffen (mit Bewertungen und Rezensionen)
+  - 🏷️ **eBit**: Marktplatz für gebrauchte Verbesserungen (Sofort-Kaufen, Verkäufer mit Bewertung)
+  - 🏦 **Sparbyte**: Banking-App mit Kontostand und allen Umsätzen (Lohn der Kunden, Kopfgeld für Angriffe, Einkäufe)
+  - bei Angriff ⚠️ Angriff abwehren
+- Alle Namen und Logos sind erfunden und erinnern nur an echte Seiten.
+- **Einführung beim ersten Start**: erklärt Schritt für Schritt alle Icons, die Leiste oben und den Kontostand (später über ℹ️ wieder aufrufbar)
 - Fenster lassen sich verschieben und schließen, die Taskleiste zeigt offene Fenster und das Geld 🪙
 - Oben die **Kampagnen-Leiste**: 📧 Mission, 🦠 Angriff, 🔒 Boss – man sieht immer, was als Nächstes kommt
 - Bei einem Angriff wird der Desktop selbst zum Schlachtfeld
@@ -45,9 +53,9 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 | 🐴 Trojaner | zielt besonders genau |
 | 🔒 Ransomware | Boss, 200 Leben, riesige Explosion |
 
-## Laden (Firewall-Fenster)
+## Einkaufen: Bytezon (Waffen) und eBit (Verbesserungen)
 
-| Waffe | Wirkung | Braucht |
+| Waffe (Bytezon) | Wirkung | Braucht |
 |---|---|---|
 | 🔹 Ping | Standard, unbegrenzt | – |
 | 💣 Datenbombe | großer Krater, viel Schaden | – |
@@ -57,7 +65,7 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 
 Waffen-Stufe = Schüsse pro Kampf.
 
-| Verbesserung | Wirkung |
+| Verbesserung (eBit) | Wirkung |
 |---|---|
 | 💾 Speicher | +25 Leben |
 | #️⃣ Prüfsumme | +20 % Schaden |

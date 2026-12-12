@@ -6,7 +6,20 @@ if (BILD) {
   speichern = () => {};
   Object.assign(S, neuerStand(), { schritt: 6, credits: 240, konzepte: ['if', 'for'],
     gekauft: { speicher: 1, bombe: 2, salve: 1, zielhilfe: 2 },
-    auftraege: { gruss: { basis: true, versteckt: true, sauber: true }, einlass: { basis: true, versteckt: true }, summe: { basis: true, sauber: true } } });
+    auftraege: { gruss: { basis: true, versteckt: true, sauber: true }, einlass: { basis: true, versteckt: true }, summe: { basis: true, sauber: true } },
+    tourGesehen: true });
+  const t0 = Date.now() - 3600e3;
+  S.buchungen = [
+    { zeit: t0, betrag: 60, gegen: 'Café Bytebohne', zweck: 'Rechnung gruss() – Auftrag, Bonus fehlerfrei, Bonus sauber' },
+    { zeit: t0 + 6e5, betrag: 90, gegen: 'CERT – Computer-Notfallteam', zweck: 'Kopfgeld: Erster Kontakt' },
+    { zeit: t0 + 9e5, betrag: -50, gegen: 'Bytezon', zweck: 'Bestellung: Datenbombe (Stufe 1)' },
+    { zeit: t0 + 15e5, betrag: 60, gegen: 'LAN-Party „Lagfrei“', zweck: 'Rechnung darf_rein() – Auftrag, Bonus fehlerfrei' },
+    { zeit: t0 + 21e5, betrag: 83, gegen: 'Statistikamt Bitfeld', zweck: 'Rechnung summe() – Auftrag, Bonus sauber' },
+    { zeit: t0 + 25e5, betrag: -40, gegen: 'eBit · ram_rainer', zweck: 'Bestellung: Speicher (Stufe 1)' },
+    { zeit: t0 + 30e5, betrag: 110, gegen: 'CERT – Computer-Notfallteam', zweck: 'Kopfgeld: Wurmbefall' },
+    { zeit: t0 + 31e5, betrag: -73, gegen: 'Bytezon', zweck: 'Bestellung: Schleifen-Salve (Stufe 1)' },
+  ];
+  S.credits = S.buchungen.reduce((s, b) => s + b.betrag, 0);
 }
 
 const INFO_TEXT = `<p><b>Firewall</b> ist ein Lernspiel für den Informatikunterricht und noch in Arbeit (<b>work in progress</b>). Es wird laufend erweitert, manches ist noch nicht fertig ausbalanciert.</p>
@@ -15,7 +28,8 @@ const INFO_TEXT = `<p><b>Firewall</b> ist ein Lernspiel für den Informatikunter
   <p class="leise">© 2026 René Richter · Code: GPL-3.0-or-later · Inhalte: CC BY-SA 4.0 ·
   <a href="https://github.com/svo-rene/firewall" target="_blank" rel="noopener">Quellcode und Lizenzen</a> ·
   Python im Browser: Pyodide (MPL-2.0)</p>`;
-document.getElementById('info').onclick = () => alarm('ℹ️ Über das Spiel', INFO_TEXT, [['OK']]);
+document.getElementById('info').onclick = () => alarm('ℹ️ Über das Spiel', INFO_TEXT, [['🧭 Einführung nochmal', tourStarten], ['OK', null, 'gross']]);
+document.getElementById('k-credits').onclick = () => fensterOeffnen('w-bank');
 
 fensterEinrichten();
 editorEinrichten();
@@ -36,11 +50,8 @@ document.getElementById('neustart').onclick = () => {
 
 const k = aktSchritt();
 if (BILD === 'editor') { S.schritt = 5; kampagneZeigen(); fensterOeffnen('w-postfach'); auftragOeffnen(auftragById('vokale')); document.getElementById('editor').value = 'def vokale(text):\n    anzahl = 0\n    for zeichen in text:\n        if zeichen.lower() in "aeiou":\n            anzahl += 1\n    return anzahl'; zeilenAnzeigen(); }
-else if (BILD === 'laden') { fensterOeffnen('w-postfach'); fensterOeffnen('w-firewall'); }
+else if (BILD === 'laden') { fensterOeffnen('w-bank'); fensterOeffnen('w-bytezon'); }
 else if (BILD === 'kampf') { S.schritt = 6; kampagneZeigen(); angriffStarten(); }
-else if (S.schritt === 0 && !Object.keys(S.auftraege).length) {
-  alarm('🔥 Willkommen bei FirewallOS', `<p>Du bist Freelancer und programmierst Aufträge für Kunden – in Python.</p>
-    <p>Mit dem Geld rüstest du deine <b>Firewall</b> auf. Denn immer wieder greifen Viren deinen Rechner an, und dann musst du sie abwehren: Waffe wählen, Winkel und Kraft einstellen, feuern!</p>`,
-    [['📧 Ersten Auftrag öffnen', () => auftragOeffnen(auftragById(KAMPAGNE[0].mission)), 'gross']]);
-} else if (k && k.angriff) angriffWarnen();
+else if (!S.tourGesehen) tourStarten();
+else if (k && k.angriff) angriffWarnen();
 else fensterOeffnen('w-postfach');

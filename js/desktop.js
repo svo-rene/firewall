@@ -9,7 +9,9 @@ function fensterOeffnen(id) {
   const r = f.getBoundingClientRect(), d = document.getElementById('desktop').clientWidth;
   if (r.right > d) f.style.left = Math.max(110, d - r.width - 10) + 'px';
   if (id === 'w-postfach') postfachZeigen();
-  if (id === 'w-firewall') ladenZeigen();
+  if (id === 'w-bytezon') bytezonZeigen();
+  if (id === 'w-ebit') ebitZeigen();
+  if (id === 'w-bank') bankZeigen();
   taskleisteZeigen();
 }
 function fensterSchliessen(id) { document.getElementById(id).classList.remove('offen'); taskleisteZeigen(); }
@@ -43,6 +45,7 @@ function taskleisteZeigen() {
     t.appendChild(b);
   });
   document.getElementById('k-credits').textContent = `🪙 ${S.credits}`;
+  shopsZeigen();
 }
 
 // Leiste oben: wo stehe ich in der Kampagne?
@@ -117,7 +120,7 @@ function angriffWarnen() {
   const rek = S.versuche[S.schritt] ? `<p class="leise">Versuch ${S.versuche[S.schritt] + 1}.</p>` : '';
   alarm('⚠️ Virenangriff: ' + k.angriff,
     `<p>${k.text || 'Viren greifen an!'}</p><p>Gegner: <b>${namen}</b></p>${rek}`,
-    [['🛡️ Erst aufrüsten', () => fensterOeffnen('w-firewall')], ['⚔️ Abwehren!', angriffStarten, 'gross']]);
+    [['🛒 Erst einkaufen', () => fensterOeffnen('w-bytezon')], ['⚔️ Abwehren!', angriffStarten, 'gross']]);
 }
 
 // Nach einer erledigten Mission oder einem gewonnenen Angriff

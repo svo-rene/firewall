@@ -31,7 +31,9 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 ## Kampf
 
 - Gelände wie bei Tank Wars: Höhenkarte, Krater bei jeder Explosion
-- Steuerung: ← → laufen (begrenzt pro Zug), ↑ ↓ Winkel, W S Kraft, Leertaste feuern – oder alles mit der Maus im Panel
+- Die Firewall steht fest (sie ist ja eine Mauer). Nur Winkel, Kraft und Waffe werden eingestellt: ↑ ↓ Winkel, ← → Kraft, 1–5 Waffe, Leertaste feuern – oder alles mit der Maus im Panel
+- Damit sie nie hinter einem Berg festsitzt, wird das Gelände direkt vor ihr beim Start abgeflacht
+- Bewegen können sich nur die Viren: Der Wurm kriecht jeden Zug näher
 - **Wind** erst ab Stärke 2 (die ersten Angriffe sind windstill)
 - Viren zielen per Simulation und machen absichtlich Fehler; je höher die Stärke, desto genauer
 - Teams sind allgemein gehalten (`spieler` / `virus`) → **2-Spieler-Modus** am selben Rechner ist später leicht möglich
@@ -60,7 +62,7 @@ Waffen-Stufe = Schüsse pro Kampf.
 | 💾 Speicher | +25 Leben |
 | #️⃣ Prüfsumme | +20 % Schaden |
 | 🎯 Zielhilfe | zeigt den Anfang der Flugbahn |
-| 📶 Bandbreite | weiter laufen pro Zug |
+| 🧱 Firewall-Mauer | Erdwall vor der Firewall, fängt flache Schüsse ab |
 | 🔐 Verschlüsselung | −15 % Schaden |
 | 🩹 Auto-Patch | heilt zu Beginn jedes Zugs (braucht if) |
 

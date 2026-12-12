@@ -24,6 +24,20 @@ addEventListener('keydown', e => {
   tasten[k] = true;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (k === ' ' && spielerAmZug()) feuern();
+  // Pfeiltasten: jeder Druck (auch gedrückt halten = Tastenwiederholung) ändert um 1
+  if (spielerAmZug() && k.startsWith('arrow')) {
+    const s = G.spieler;
+    if (k === 'arrowup') s.winkel = Math.min(90, Math.round(s.winkel) + 1);
+    if (k === 'arrowdown') s.winkel = Math.max(0, Math.round(s.winkel) - 1);
+    if (k === 'arrowright') s.kraft = Math.min(100, Math.round(s.kraft) + 1);
+    if (k === 'arrowleft') s.kraft = Math.max(10, Math.round(s.kraft) - 1);
+    reglerSetzen();
+  }
+  // Zifferntasten 1–5: Waffe wählen
+  if (/^[1-9]$/.test(k) && spielerAmZug()) {
+    const b = document.querySelectorAll('#k-waffen button')[+k - 1];
+    if (b) b.click();
+  }
 });
 addEventListener('keyup', e => { tasten[e.key.toLowerCase()] = false; });
 
@@ -38,6 +52,26 @@ function hoehe(x) { x = Math.round(x); return x < 0 || x >= B ? H + 100 : G.top[
 function ebnen(x, breite) {
   const y = hoehe(x);
   for (let i = -breite; i <= breite; i++) { const xi = Math.round(x + i); if (xi >= 0 && xi < B) G.top[xi] = y; }
+}
+// Die Firewall läuft nicht. Damit sie nie hinter einem riesigen Berg festsitzt:
+// Gelände vor ihr darf höchstens 40 px über ihrer Höhe liegen (weich auslaufend).
+function freieSchussbahn(sp) {
+  const y0 = hoehe(sp.x), bis = Math.min(B - 1, Math.round(sp.x + B * 0.22));
+  for (let x = Math.round(sp.x); x <= bis; x++) {
+    const anteil = (x - sp.x) / (bis - sp.x);          // 0 nah, 1 fern
+    const grenze = y0 - 8 - anteil * anteil * H * 0.3; // nah fast eben, weiter weg darf es höher sein
+    if (G.top[x] < grenze) G.top[x] = grenze;
+  }
+  // Firewall leicht erhöht hinstellen, damit flache Schüsse möglich sind
+  for (let x = 0; x <= Math.round(sp.x + 16); x++) G.top[x] = Math.min(G.top[x], y0);
+}
+// 🧱 Firewall-Mauer: Erdwall direkt vor der Firewall, fängt flache Schüsse ab
+function mauerBauen(sp, stufe) {
+  const mitte = sp.x + 48, hoch = 25 + 18 * stufe, breite = 10 + 2 * stufe;
+  for (let x = Math.round(mitte - breite); x <= Math.round(mitte + breite); x++) {
+    const rund = Math.min(1, 1.8 * Math.cos((x - mitte) / breite * Math.PI / 2)); // Mauer mit flacher Krone
+    G.top[x] = Math.min(G.top[x], hoehe(sp.x) - hoch * rund);
+  }
 }
 function krater(cx, cy, r) {
   for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(B - 1, Math.ceil(cx + r)); x++) {
@@ -71,6 +105,9 @@ function angriffStarten() {
     G.einheiten.push({ team: 'virus', typ, name: T.name, icon: T.icon, farbe: T.farbe, x, hp: T.hp, max: T.hp, blick: -1, winkel: 45, kraft: 60, gross: T.gross });
   });
   G.einheiten.forEach(e => { ebnen(e.x, 14); e.y = hoehe(e.x); e.vy = 0; });
+  freieSchussbahn(sp);
+  if (lv('mauer')) mauerBauen(sp, lv('mauer'));
+  sp.y = hoehe(sp.x);
 
   waffenLeisteZeigen();
   naechsterZug();
@@ -97,7 +134,7 @@ function naechsterZug() {
   const e = amZug();
   // Wind erst ab Stärke 2 (die ersten Angriffe sind windstill)
   G.wind = G.staerke < 2 ? 0 : Math.round((Math.random() * 2 - 1) * (0.2 * G.staerke) * 10) / 10;
-  G.laufRest = e.team === 'spieler' ? 60 + 50 * lv('bandbreite') : GEGNER_TYPEN[e.typ].laufen;
+  G.laufRest = e.team === 'spieler' ? 0 : GEGNER_TYPEN[e.typ].laufen; // nur Viren bewegen sich (der Wurm kriecht heran)
   if (e.team === 'spieler') {
     if (lv('patch') && e.hp < e.max) { const h = Math.min(e.max - e.hp, 8 * lv('patch')); e.hp += h; schweben(e.x, e.y - 40, `🩹 +${h}`, '#8ce99a'); }
     G.phase = 'zielen';
@@ -130,7 +167,7 @@ function panelZeigen() {
     b.classList.toggle('aktiv', G.waffe === wf.id);
     b.disabled = !sp || !m;
   });
-  ['k-winkel', 'k-kraft', 'k-richtung', 'k-feuer'].forEach(id => document.getElementById(id).disabled = !sp);
+  ['k-winkel', 'k-kraft', 'k-feuer'].forEach(id => document.getElementById(id).disabled = !sp);
   const wd = G.wind;
   document.getElementById('k-wind').innerHTML = `💨 Wind ${wd === 0 ? '–' : (wd < 0 ? '◀'.repeat(Math.ceil(Math.abs(wd) * 3)) : '▶'.repeat(Math.ceil(wd * 3)))}`;
 }
@@ -142,7 +179,6 @@ function reglerSetzen() {
 function panelEinrichten() {
   document.getElementById('k-winkel').oninput = (e) => { G.spieler.winkel = +e.target.value; reglerSetzen(); };
   document.getElementById('k-kraft').oninput = (e) => { G.spieler.kraft = +e.target.value; reglerSetzen(); };
-  document.getElementById('k-richtung').onclick = () => { G.spieler.blick *= -1; };
   document.getElementById('k-feuer').onclick = () => feuern();
   document.getElementById('k-aufgeben').onclick = () => { if (G && !G.ende && confirm('Kampf aufgeben?')) kampfEnde(false); };
 }
@@ -182,28 +218,13 @@ function explosion(x, y, wf, schaden, von) {
 }
 
 function kampfUpdate(dt) {
-  // Tastatur: laufen, zielen
-  if (spielerAmZug()) {
-    const s = G.spieler;
-    if (tasten['arrowup']) s.winkel = Math.min(90, s.winkel + 40 * dt);
-    if (tasten['arrowdown']) s.winkel = Math.max(0, s.winkel - 40 * dt);
-    if (tasten['w']) s.kraft = Math.min(100, s.kraft + 30 * dt);
-    if (tasten['s']) s.kraft = Math.max(10, s.kraft - 30 * dt);
-    if (tasten['arrowup'] || tasten['arrowdown'] || tasten['w'] || tasten['s']) {
-      s.winkel = Math.round(s.winkel * 10) / 10; s.kraft = Math.round(s.kraft * 10) / 10;
-      document.getElementById('k-winkel').value = s.winkel; document.getElementById('k-winkel-w').textContent = Math.round(s.winkel) + '°';
-      document.getElementById('k-kraft').value = s.kraft; document.getElementById('k-kraft-w').textContent = Math.round(s.kraft);
-    }
-    const r = (tasten['arrowright'] ? 1 : 0) - (tasten['arrowleft'] ? 1 : 0);
-    if (r) { s.blick = r; laufen(s, r, dt); }
-  }
-
   // KI
   if (G.phase === 'ki') {
     const e = amZug();
     G.pause -= dt;
     if (G.pause <= 0) {
       if (!G.kiPlan) {
+        if (Math.abs(e.x - G.spieler.x) < 110) G.laufRest = 0; // nicht bis in die Firewall kriechen
         if (G.laufRest > 0) { e.blick = Math.sign(G.spieler.x - e.x) || -1; if (!laufen(e, e.blick, dt)) G.laufRest = 0; G.pause = 0; return; }
         G.kiPlan = kiZielen(e); G.pause = 0.9;
       } else {
@@ -299,7 +320,7 @@ function kiZielen(e) {
   const grob = { ...best };
   for (let w = grob.winkel - 4; w <= grob.winkel + 4; w += 1) for (let k = grob.kraft - 4; k <= grob.kraft + 4; k += 0.5) probe(w, k);
   const T = GEGNER_TYPEN[e.typ] || { ungenau: 0 };
-  const fehler = Math.max(0.5, 6 - 1.5 * G.staerke + T.ungenau);
+  const fehler = Math.max(0.5, 7 - 1.5 * G.staerke + T.ungenau);
   return { blick, winkel: Math.max(5, Math.min(85, best.winkel + (Math.random() * 2 - 1) * fehler)),
     kraft: Math.max(15, Math.min(100, best.kraft + (Math.random() * 2 - 1) * fehler * 0.6)) };
 }

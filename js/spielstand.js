@@ -14,7 +14,7 @@ const UPGRADES = [
   { id: 'speicher', icon: '💾', name: 'Speicher', text: '+25 Leben', max: 4, preis: 40 },
   { id: 'pruefsumme', icon: '#️⃣', name: 'Prüfsumme', text: '+20 % Schaden für alle Waffen', max: 4, preis: 50 },
   { id: 'zielhilfe', icon: '🎯', name: 'Zielhilfe', text: 'Zeigt den Anfang der Flugbahn – je Stufe länger', max: 3, preis: 45 },
-  { id: 'bandbreite', icon: '📶', name: 'Bandbreite', text: 'Pro Zug weiter laufen', max: 3, preis: 30 },
+  { id: 'mauer', icon: '🧱', name: 'Firewall-Mauer', text: 'Vor dir wächst ein Erdwall, der flache Schüsse abfängt – je Stufe höher', max: 3, preis: 45 },
   { id: 'schild', icon: '🔐', name: 'Verschlüsselung', text: '−15 % Schaden, den du bekommst', max: 3, preis: 60 },
   { id: 'patch', icon: '🩹', name: 'Auto-Patch', text: 'if beschaedigt: reparieren() – +8 Leben zu Beginn jedes eigenen Zugs', max: 3, preis: 55, braucht: 'if' },
 ];
@@ -37,6 +37,12 @@ let S = (() => {
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && 'schritt' in s) return Object.assign(neuerStand(), s); } catch (e) {}
   return neuerStand();
 })();
+
+// „Bandbreite“ (Laufen) gibt es nicht mehr: bereits bezahltes Geld zurückgeben
+if (S.gekauft.bandbreite) {
+  for (let i = 0; i < S.gekauft.bandbreite; i++) S.credits += Math.round(30 * Math.pow(1.6, i));
+  delete S.gekauft.bandbreite;
+}
 
 function speichern() { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
 function lv(id) { return S.gekauft[id] || 0; }

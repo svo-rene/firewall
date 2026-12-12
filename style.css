@@ -106,7 +106,6 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 .k-waffen button { background: #1b2752; color: #fff; padding: 4px 8px; font-size: 1.2em; display: flex; align-items: center; gap: 3px; }
 .k-waffen button small { font-size: .6em; color: #9fb0e0; }
 .k-waffen button.aktiv { outline: 2px solid #ffd166; background: #2c3f80; }
-#k-richtung { background: #1b2752; color: #fff; }
 .k-wind { min-width: 90px; }
 .k-hilfe { width: 100%; text-align: center; font-size: .8em; }
 

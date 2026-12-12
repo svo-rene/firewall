@@ -50,7 +50,7 @@ document.getElementById('neustart').onclick = () => {
 
 const k = aktSchritt();
 if (BILD === 'editor') { S.schritt = 5; kampagneZeigen(); fensterOeffnen('w-postfach'); auftragOeffnen(auftragById('vokale')); document.getElementById('editor').value = 'def vokale(text):\n    anzahl = 0\n    for zeichen in text:\n        if zeichen.lower() in "aeiou":\n            anzahl += 1\n    return anzahl'; zeilenAnzeigen(); }
-else if (BILD === 'laden') { fensterOeffnen('w-bank'); fensterOeffnen('w-bytezon'); }
+else if (BILD === 'laden') { const bz = document.getElementById('w-bytezon'); bz.style.left = '150px'; fensterOeffnen('w-bytezon'); document.getElementById('w-bank').style.left = (innerWidth - 440) + 'px'; fensterOeffnen('w-bank'); }
 else if (BILD === 'kampf') { S.schritt = 6; kampagneZeigen(); angriffStarten(); }
 else if (!S.tourGesehen) tourStarten();
 else if (k && k.angriff) angriffWarnen();

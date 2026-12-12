@@ -19,6 +19,8 @@ document.getElementById('info').onclick = () => alarm('ℹ️ Über das Spiel', 
 
 fensterEinrichten();
 editorEinrichten();
+sucheEinrichten();
+document.getElementById('icon-suche').onclick = () => sucheOeffnen();
 panelEinrichten();
 kampagneZeigen();
 

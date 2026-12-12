@@ -116,3 +116,25 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 #task-fenster button { background: #1b2752; color: #fff; padding: 5px 12px; font-size: .9em; white-space: nowrap; }
 #taskleiste .rechts { display: flex; gap: 14px; align-items: center; }
 #taskleiste .credits { font-weight: 800; color: #ffd166; font-size: 1.05em; }
+
+/* ── Suchfix ── */
+.inhalt.suche { flex: 1; background: #fff; }
+.such-logo { text-align: center; font-size: 38px; font-weight: 800; letter-spacing: -1px; margin: 4px 0 10px; font-family: 'Segoe UI', system-ui, sans-serif; }
+.such-logo span:nth-child(5n+1) { color: #3b5bdb; } .such-logo span:nth-child(5n+2) { color: #e03131; }
+.such-logo span:nth-child(5n+3) { color: #f08c00; } .such-logo span:nth-child(5n+4) { color: #2f9e44; } .such-logo span:nth-child(5n) { color: #ae3ec9; }
+.such-zeile { display: flex; gap: 6px; margin-bottom: 10px; }
+#such-feld { flex: 1; font: inherit; padding: 9px 16px; border: 1px solid #ced4da; border-radius: 22px; outline: none; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+#such-feld:focus { border-color: #4c6ef5; }
+#such-los { border-radius: 22px; }
+.treffer { margin: 12px 0 16px; }
+.t-url { font-size: .78em; color: #2b8a3e; }
+.t-titel { background: none; padding: 0; color: #1a0dab; font-size: 1.08em; text-align: left; border-radius: 0; }
+.t-titel:hover { text-decoration: underline; filter: none; }
+.t-vorschau { font-size: .82em; color: #666; }
+.t-antwort { margin-top: 8px; font-size: .93em; }
+.frage-box { background: #f8f9fa; border-left: 3px solid #adb5bd; padding: 6px 10px; margin-bottom: 6px; }
+.antwort-box { border-left: 3px solid #2f9e44; padding: 6px 10px; background: #f4fbf5; line-height: 1.5; }
+.antwort-box pre { background: #121826; color: #e6edf7; padding: 8px 10px; border-radius: 6px; overflow-x: auto; font-size: .92em; }
+.antwort-box ol, .antwort-box ul { margin: 4px 0; padding-left: 20px; }
+.akzeptiert { color: #2f9e44; font-size: .85em; margin-bottom: 4px; }
+.such-tipp { margin-top: 8px; background: #edf2ff; color: #1d2b5a; }

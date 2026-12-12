@@ -13,6 +13,7 @@
   <div id="icons">
     <button class="icon" data-oeffne="w-postfach"><span class="ic">📧</span><span>Aufträge</span><span class="badge" id="badge-post" hidden></span></button>
     <button class="icon" data-oeffne="w-ide"><span class="ic">🐍</span><span>Code-Editor</span></button>
+    <button class="icon" id="icon-suche"><span class="ic">🔎</span><span>Suchfix</span></button>
     <button class="icon" data-oeffne="w-firewall"><span class="ic">🛡️</span><span>Firewall</span></button>
     <button class="icon alarm" id="icon-angriff" hidden><span class="ic">⚠️</span><span>Angriff abwehren</span></button>
   </div>
@@ -57,6 +58,18 @@
     </div>
   </div>
 
+  <div class="fenster" id="w-suche" data-titel="🔎 Suchfix" style="left:520px; top:110px; width:600px; height:min(620px, calc(100% - 140px));">
+    <div class="titelleiste"><span>🔎 Suchfix – Web</span><button class="zu" title="Schließen">✕</button></div>
+    <div class="inhalt suche">
+      <div class="such-logo"><span>S</span><span>u</span><span>c</span><span>h</span><span>f</span><span>i</span><span>x</span></div>
+      <div class="such-zeile">
+        <input id="such-feld" type="search" placeholder="Frage oder Fehlermeldung eingeben … z. B. „meine Funktion gibt None zurück“" autocomplete="off">
+        <button id="such-los">🔎</button>
+      </div>
+      <div id="such-ergebnis"></div>
+    </div>
+  </div>
+
   <div id="alarm-hinter" hidden>
     <div class="fenster alarm-fenster" id="w-alarm">
       <div class="titelleiste"><span id="alarm-titel"></span></div>
@@ -94,6 +107,7 @@
 <script src="js/spielstand.js"></script>
 <script src="js/desktop.js"></script>
 <script src="js/ide.js"></script>
+<script src="js/hilfe.js"></script>
 <script src="js/laden.js"></script>
 <script src="js/angriff.js"></script>
 <script src="js/main.js"></script>

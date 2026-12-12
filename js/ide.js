@@ -67,6 +67,9 @@ async function ausfuehren(abgeben) {
       (t.ok ? '' : verst ? ' – ein Randfall stimmt nicht' : ` → erwartet <code>${w(pyRepr(tt.erwartet))}</code>, bekommen <code>${w(t.bekommen)}</code>`) + '</div>';
   });
   if (res.ausgabe) html += `<pre class="ausgabe">${w(res.ausgabe)}</pre>`;
+  const suchtipp = suchVorschlagFuer(res);
+  if (suchtipp) html += `<button class="such-tipp" data-q="${w(suchtipp)}">🔎 Im Netz suchen: „${w(suchtipp)}“</button>`;
+  else if (res.tests.some(t => !t.ok) || res.fehler) html += `<button class="such-tipp" data-q="">🔎 Hilfe zu diesem Auftrag suchen</button>`;
 
   let missionFertig = false;
   if (abgeben && !res.fehler) {
@@ -96,6 +99,7 @@ async function ausfuehren(abgeben) {
     kampagneZeigen(); postfachZeigen();
   }
   erg.innerHTML = html;
+  erg.querySelectorAll('.such-tipp').forEach(b => b.onclick = () => sucheOeffnen(b.dataset.q));
   if (missionFertig) weiter();
 }
 

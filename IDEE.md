@@ -69,6 +69,7 @@ Waffen-Stufe = Schüsse pro Kampf.
 ## Ideen für später
 
 - 2-Spieler-Modus (abwechselnd an einem Rechner)
+- **🔎 Suchfix** (gebaut): Suchmaschine auf dem Desktop mit Forum-Antworten zu typischen Fehlern, ohne Lösungen zu verraten
 - **Programmierte Schüsse:** Winkel und Kraft per Python berechnen lassen (`def zielen(abstand, wind): …`) – als eigene Waffe oder Mission
 - Mehr Missionen, nach Klassenstufen sortiert (wie die Burgen in automate-the-castle)
 - Lehrkraft-Ansicht, eigene Kampagnen

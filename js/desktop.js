@@ -5,6 +5,9 @@ function fensterOeffnen(id) {
   const f = document.getElementById(id);
   f.classList.add('offen');
   f.style.zIndex = ++zOben;
+  // Fenster ganz auf den Bildschirm holen (kleine Bildschirme)
+  const r = f.getBoundingClientRect(), d = document.getElementById('desktop').clientWidth;
+  if (r.right > d) f.style.left = Math.max(110, d - r.width - 10) + 'px';
   if (id === 'w-postfach') postfachZeigen();
   if (id === 'w-firewall') ladenZeigen();
   taskleisteZeigen();

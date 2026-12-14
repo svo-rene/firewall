@@ -50,7 +50,7 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 /* Postfach */
 #postfach h3:first-child { margin-top: 0; }
 .karte { display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #e2dccd; padding: 8px 12px; margin-bottom: 8px; }
-.karte.haupt { border-color: #f59f00; background: #fff9db; }
+.karte.haupt { border-color: #f59f00; background: #fff9db; color: #1d2433; font-weight: normal; }
 .karte.klein { padding: 5px 10px; }
 .karte .kunde { font-weight: 700; }
 .karte .fn { font-family: Consolas, monospace; margin: 2px 0; }

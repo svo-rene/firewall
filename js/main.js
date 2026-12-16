@@ -44,6 +44,13 @@ document.getElementById('abgeben').onclick = () => ausfuehren(true);
 document.getElementById('zuruecksetzen').onclick = () => {
   if (aktAuftrag && confirm('Code dieses Auftrags auf den Anfang zurücksetzen?')) { document.getElementById('editor').value = aktAuftrag.start; zeilenAnzeigen(); }
 };
+document.getElementById('stand-sichern').onclick = spielstandSichern;
+document.getElementById('stand-laden').onclick = () => document.getElementById('stand-datei').click();
+document.getElementById('stand-datei').onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (f) spielstandLaden(await f.text());
+};
 document.getElementById('neustart').onclick = () => {
   if (confirm('Ganzes Spiel neu starten? Der Spielstand wird gelöscht.')) { localStorage.removeItem(SAVE_KEY); location.reload(); }
 };

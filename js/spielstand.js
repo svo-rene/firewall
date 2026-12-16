@@ -74,6 +74,26 @@ if (S.gekauft.bandbreite) {
 }
 
 function speichern() { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+
+// 💾 Spielstand als JSON-Datei herunterladen (z. B. für USB-Stick oder anderen Rechner) …
+function spielstandSichern() {
+  speichern();
+  const datei = { app: 'firewall', version: 1, datum: new Date().toISOString(), stand: S };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(datei, null, 1)], { type: 'application/json' }));
+  a.download = `firewall-spielstand-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+// … und 📂 wieder einspielen: ersetzt den Stand in diesem Browser und lädt neu.
+function spielstandLaden(text) {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { alert('Das ist keine Spielstand-Datei.'); return; }
+  if (!d || d.app !== 'firewall' || !d.stand || typeof d.stand !== 'object' || !('schritt' in d.stand)) { alert('Das ist keine Spielstand-Datei von Firewall.'); return; }
+  if (!confirm('Spielstand aus der Datei laden? Dein aktueller Stand in diesem Browser wird ersetzt.')) return;
+  localStorage.setItem(SAVE_KEY, JSON.stringify(d.stand));
+  location.reload();
+}
 function lv(id) { return S.gekauft[id] || 0; }
 function kann(konzept) { return !konzept || konzept === 'start' || S.konzepte.includes(konzept); }
 function aktSchritt() { return KAMPAGNE[S.schritt] || null; }

@@ -9,9 +9,9 @@ function aktPreis(u) {
 }
 function neuesAngebot() {
   const kandidaten = [...WAFFEN.filter(x => x.max), ...UPGRADES].filter(u => kann(u.braucht) && lv(u.id) < u.max);
-  if (!kandidaten.length) { S.angebot = null; return; }
+  if (!kandidaten.length || Math.random() < 0.5) { S.angebot = null; return; } // nur ab und zu, sonst ist es nichts Besonderes
   const u = kandidaten[Math.floor(Math.random() * kandidaten.length)];
-  S.angebot = { id: u.id, rabatt: [20, 25, 30, 40][Math.floor(Math.random() * 4)] };
+  S.angebot = { id: u.id, rabatt: [20, 25, 30][Math.floor(Math.random() * 3)] };
 }
 function ladenVon(u) { return WAFFEN.includes(u) ? 'Bytezon' : 'eBit'; }
 function angebotHinweis() {
@@ -50,7 +50,7 @@ function bytezonZeigen() {
         <div class="p-sterne">${sterneHtml(u.sterne)} <span class="leise">${u.bewertungen.toLocaleString('de-DE')} Bewertungen</span></div>
         <div class="p-werbung">${u.werbung}</div>
         <div class="p-rezension">${u.rezension}</div>
-        <div class="p-stufe">Im Arsenal: ${'■'.repeat(st)}${'□'.repeat(u.max - st)} <span class="leise">(■ = Schüsse pro Kampf)</span></div>
+        <div class="p-stufe">Im Arsenal: ${'■'.repeat(st)}${'□'.repeat(u.max - st)} <span class="leise">(jede Stufe = 1 Schuss pro Kampf)</span></div>
         ${frei ? '' : `<div class="p-gesperrt">Nicht lieferbar: Du brauchst erst <b>${KONZEPTE[u.braucht]}</b> aus einer Mission.</div>`}
       </div>
       <div class="p-kauf">

@@ -34,7 +34,10 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 - Jeder Auftrag zeigt klar: 📋 Aufgabe, 📥 was die Funktion bekommt, 📤 was sie zurückgibt, ⚠️ Stolperfallen, Beispiele
 - 💡 **Tipps in Stufen**: erst ein Denkanstoß, zuletzt ein Gerüst mit Lücken (nie die ganze Lösung)
 - Stimmt ein Beispiel nicht, erklärt ein Satz den Unterschied (fehlendes `return`, Leerzeichen, Satzzeichen, Groß/klein, Text statt Zahl …); bei versteckten Tests steht, welcher Randfall es ist (z. B. „genau 16“)
-- Nach dem Lösen landen die Lern-Seiten des Auftrags im 📒 Hefter
+- Typische Fehler werden im Code erkannt und erklärt: `return` in der Schleife, `range(1, n)`, `range(n, 0)` ohne `-1`, Komma in Kommazahlen, `== "a" or "e"`, fehlende Klammern bei `.lower`, Zahl + Text, fehlendes `.lower()`/`.startswith()`
+- `pflicht: ['for']` verlangt eine Schleife, `verboten` sperrt Abkürzungen wie `max(`/`sorted(`
+- Die Lern-Seiten eines Auftrags stehen im 📒 Hefter, sobald man ihn geöffnet hat
+- Für Schnelle: schwerere Nebenjobs in der Listen-Phase (Durchschnitt, Palindrom, längstes Wort)
 - Alle sichtbaren Beispiele stimmen → **Grundlohn**
 - Auch die versteckten Tests (Randfälle) stimmen → **Bonus 🛡️ fehlerfrei**
 - Höchstens so viele Zeilen wie erwartet → **Bonus ✨ sauber**
@@ -47,7 +50,9 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 - Die Firewall steht fest (sie ist ja eine Mauer). Nur Winkel, Kraft und Waffe werden eingestellt: ↑ ↓ Winkel, ← → Kraft, 1–9/0 Waffe, Leertaste feuern – oder alles mit der Maus im Panel
 - Damit sie nie hinter einem Berg festsitzt, wird das Gelände direkt vor ihr beim Start abgeflacht
 - Bewegen können sich nur die Viren: Der Wurm kriecht jeden Zug näher
-- **Wind** erst ab Stärke 2 (die ersten Angriffe sind windstill)
+- **Wind** erst ab Stärke 2 (die ersten Angriffe sind windstill), angezeigt als Stufe 1–3 mit Richtung; er bleibt mindestens drei eigene Züge gleich und dreht dann höchstens um eine Stufe
+- Krater sind begrenzt: unter der Firewall höchstens 6 px, sonst höchstens 45 px tiefer als am Anfang (niemand versinkt in einer Grube)
+- Eigene Schüsse fliegen durch die eigene 🧱 Mauer; Spezialwaffen springen nach dem Schuss auf Ping zurück
 - Viren zielen per Simulation und machen absichtlich Fehler; je höher die Stärke, desto genauer
 - Teams sind allgemein gehalten (`spieler` / `virus`) → **2-Spieler-Modus** am selben Rechner ist später leicht möglich
 

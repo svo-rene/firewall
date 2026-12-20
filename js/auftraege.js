@@ -192,7 +192,7 @@ const AUFTRAEGE = [
       '<code>for i in range(1, 4):</code> lässt <code>i</code> nacheinander 1, 2, 3 sein. In der Schleife: <code>ergebnis += i</code> (heißt: ergebnis = ergebnis + i).',
       'Gerüst für die leere Zeile:<pre>    for i in range(___, ___):\n        ergebnis += i</pre>',
     ],
-    funktion: 'summe',
+    funktion: 'summe', pflicht: ['for'],
     start: 'def summe(n):\n    ergebnis = 0\n    \n    return ergebnis',
     tests: [
       { args: [3], erwartet: 6 },
@@ -223,9 +223,9 @@ const AUFTRAEGE = [
     hinweise: [
       'Rückwärts zählen: <code>range(start, stop, -1)</code>. Der stop-Wert ist – wie immer – <b>nicht</b> mehr dabei.',
       'In der Schleife hängst du an <code>text</code> jeweils die Zahl und ein Leerzeichen an: <code>text += str(i) + " "</code>.',
-      'Gerüst:<pre>    for i in range(n, ___, -1):\n        text += ___ + " "</pre>',
+      'Gerüst:<pre>    for i in range(n, 0, -1):\n        text += ___ + " "</pre>Die <code>0</code> ist der stop-Wert und kommt selbst nicht mehr vor – darum endet es bei 1. Für ___ brauchst du die Zahl als Text.',
     ],
-    funktion: 'countdown',
+    funktion: 'countdown', pflicht: ['for'],
     start: 'def countdown(n):\n    text = ""\n    \n    return text + "Start"',
     tests: [
       { args: [3], erwartet: '3 2 1 Start' },
@@ -289,7 +289,7 @@ const AUFTRAEGE = [
     aufgabe: 'Die Funktion <code>maximum(liste)</code> soll die größte Zahl aus einer Liste finden – <b>ohne</b> <code>max()</code>.',
     eingabe: '<code>liste</code> – eine Liste mit mindestens einer Zahl, z. B. <code>[3, 9, 2]</code>',
     rueckgabe: 'die größte Zahl der Liste (für <code>[3, 9, 2]</code>: <code>9</code>)',
-    achtung: ['<code>max(</code> darf nicht im Code vorkommen.', 'Die Liste kann auch nur negative Zahlen enthalten.'],
+    achtung: ['<code>max()</code> und Sortieren (<code>sorted</code>, <code>.sort</code>) sind verboten – der Kunde will eine Schleife sehen.', 'Die Liste kann auch nur negative Zahlen enthalten.'],
     hinweise: [
       'Idee: Merke dir „die größte Zahl bisher“. Am Anfang ist das das erste Element <code>liste[0]</code> (steht schon da).',
       'Gehe mit <code>for zahl in liste:</code> alle Zahlen durch. Ist eine Zahl größer als <code>groesste</code>, wird sie die neue <code>groesste</code>.',
@@ -297,7 +297,7 @@ const AUFTRAEGE = [
     ],
     funktion: 'maximum',
     start: 'def maximum(liste):\n    groesste = liste[0]\n    \n    return groesste',
-    verboten: ['max('],
+    verboten: ['max(', 'sorted(', '.sort('], pflicht: ['for'],
     tests: [
       { args: [[3, 9, 2]], erwartet: 9 },
       { args: [[12, 5, 7, 1]], erwartet: 12 },
@@ -322,7 +322,7 @@ const AUFTRAEGE = [
     aufgabe: 'Die Funktion <code>fehler_zaehlen(zeilen)</code> soll zählen, wie viele Logbuch-Zeilen mit <code>"ERROR"</code> anfangen.',
     eingabe: '<code>zeilen</code> – eine Liste von Texten, z. B. <code>["ERROR Platte voll", "INFO alles gut"]</code>',
     rueckgabe: 'die Anzahl der Texte, die mit <code>"ERROR"</code> beginnen',
-    achtung: ['Nur der Anfang zählt – und nur in Großbuchstaben: <code>"error klein"</code> zählt <b>nicht</b>.',
+    achtung: ['Nur der <b>Anfang</b> zählt: <code>"INFO kein ERROR"</code> zählt nicht, <code>"error klein"</code> auch nicht.',
       'Die Liste kann auch leer sein.'],
     hinweise: [
       'Du brauchst wieder einen Zähler: vor der Schleife <code>anzahl = 0</code>, am Ende <code>return anzahl</code>.',
@@ -333,7 +333,7 @@ const AUFTRAEGE = [
     start: 'def fehler_zaehlen(zeilen):\n    ',
     tests: [
       { args: [['ERROR Platte voll', 'INFO alles gut', 'ERROR Virus']], erwartet: 2 },
-      { args: [['INFO Start']], erwartet: 0 },
+      { args: [['INFO Start', 'INFO kein ERROR']], erwartet: 0 },
     ],
     versteckt: [
       { args: [[]], erwartet: 0, was: 'leere Liste' },
@@ -366,11 +366,12 @@ const AUFTRAEGE = [
     tests: [
       { args: ['GRATIS Handy!!!'], erwartet: true },
       { args: ['Treffen morgen'], erwartet: false },
+      { args: ['Bitte sofort antworten'], erwartet: true },
     ],
     versteckt: [
-      { args: ['Dein Gewinnspiel'], erwartet: true, was: 'Wort steckt in einem längeren Wort' },
+      { args: ['Dein Gewinnspiel'], erwartet: true, was: '„gewinn“ großgeschrieben in „Gewinnspiel“' },
       { args: [''], erwartet: false, was: 'leerer Betreff' },
-      { args: ['Bitte sofort antworten'], erwartet: true, was: 'drittes Wort der Liste' },
+      { args: ['Gratis und SOFORT'], erwartet: true, was: 'mehrere Wörter, alles groß' },
     ],
     lernen: [
       { titel: 'Früh zurückgeben in Schleifen',
@@ -436,7 +437,7 @@ const AUFTRAEGE = [
       '<code>for i in range(n):</code> wiederholt n-mal. In der Schleife: <code>text += "*"</code>.',
       'Gerüst für die leere Zeile:<pre>    for i in range(___):\n        text += ___</pre>',
     ],
-    funktion: 'sterne',
+    funktion: 'sterne', pflicht: ['for'],
     start: 'def sterne(n):\n    text = ""\n    \n    return text',
     tests: [{ args: [3], erwartet: '***' }, { args: [5], erwartet: '*****' }],
     versteckt: [{ args: [0], erwartet: '', was: 'n = 0' }, { args: [1], erwartet: '*', was: 'n = 1' }],
@@ -444,6 +445,76 @@ const AUFTRAEGE = [
       { titel: 'Einen Text in der Schleife wachsen lassen',
         text: 'Auch Texte können Sammelvariablen sein: leer starten, in der Schleife mit <code>+=</code> verlängern.',
         code: 'def balken(n):\n    text = ""\n    for i in range(n):\n        text += "#"\n    return text\n\nbalken(4)   # "####"' },
+    ],
+  },
+  // ── Schwerere Nebenjobs für Schnelle (erst, wenn Listen gelernt sind) ──
+  {
+    id: 'schnitt', kunde: '🏫 Schule am Bitbach', konzept: 'listen', lohn: 70, zeilen: 4,
+    story: 'Unser Notenprogramm soll den Durchschnitt einer Klassenarbeit ausrechnen.',
+    aufgabe: 'Die Funktion <code>durchschnitt(noten)</code> soll den Mittelwert aller Noten zurückgeben, gerundet auf eine Nachkommastelle.',
+    eingabe: '<code>noten</code> – eine Liste von Zahlen, z. B. <code>[1, 2, 3]</code>',
+    rueckgabe: 'Summe geteilt durch Anzahl, gerundet auf 1 Stelle (für <code>[1, 2, 2]</code>: <code>1.7</code>). Bei einer <b>leeren Liste</b>: <code>0</code>',
+    achtung: ['Durch 0 teilen geht nicht – die leere Liste musst du vorher abfangen.', 'Hier darfst du <code>sum()</code> und <code>len()</code> benutzen.'],
+    hinweise: [
+      '<code>sum(liste)</code> addiert alle Zahlen, <code>len(liste)</code> zählt sie.',
+      'Fang zuerst den Sonderfall ab: <code>if len(noten) == 0: return 0</code> (oder kürzer <code>if not noten:</code>).',
+      'Gerüst:<pre>    if ___:\n        return 0\n    return round(___ / ___, 1)</pre>',
+    ],
+    funktion: 'durchschnitt',
+    start: 'def durchschnitt(noten):\n    ',
+    tests: [{ args: [[1, 2, 3]], erwartet: 2.0 }, { args: [[1, 2, 2]], erwartet: 1.7 }],
+    versteckt: [{ args: [[]], erwartet: 0, was: 'leere Liste' }, { args: [[4]], erwartet: 4.0, was: 'nur eine Note' }, { args: [[1, 1, 2, 6]], erwartet: 2.5, was: 'vier Noten' }],
+    lernen: [
+      { titel: 'sum, len und der Durchschnitt',
+        text: '<code>sum(liste)</code> ist die Summe, <code>len(liste)</code> die Anzahl. Durchschnitt = Summe / Anzahl. Vorsicht: Bei einer leeren Liste wäre das „durch 0 teilen“ (ZeroDivisionError).',
+        code: 'werte = [3, 4, 8]\nsum(werte)                # 15\nsum(werte) / len(werte)   # 5.0' },
+      { titel: 'Sonderfälle zuerst abfangen',
+        text: 'Ein bewährter Trick: Ungewöhnliche Eingaben (leer, 0, negativ) gleich am Anfang mit <code>if … return</code> erledigen. Danach kann der Rest der Funktion davon ausgehen, dass alles normal ist.',
+        code: 'def kehrwert(x):\n    if x == 0:\n        return None\n    return 1 / x' },
+    ],
+  },
+  {
+    id: 'palindrom', kunde: '🔤 Rätselheft Wortsalat', konzept: 'listen', lohn: 80, zeilen: 3,
+    story: 'Für unsere Rätselseite suchen wir Palindrome: Wörter, die rückwärts gleich bleiben – wie „Otto“ oder „Rentner“.',
+    aufgabe: 'Die Funktion <code>ist_palindrom(wort)</code> soll prüfen, ob ein Wort vorwärts und rückwärts gleich gelesen wird.',
+    eingabe: '<code>wort</code> – ein Wort, z. B. <code>"Otto"</code>',
+    rueckgabe: '<code>True</code>, wenn das Wort rückwärts gleich ist (Groß/klein egal), sonst <code>False</code>',
+    achtung: ['„Otto“ ist ein Palindrom, obwohl vorne ein großes O steht – mach erst alles klein.', 'Ein leeres Wort zählt als Palindrom.'],
+    hinweise: [
+      'Mit <code>text[::-1]</code> bekommst du einen Text rückwärts: <code>"Hallo"[::-1]</code> ist <code>"ollaH"</code>.',
+      'Mach das Wort zuerst klein (<code>.lower()</code>) und vergleiche es dann mit sich selbst rückwärts.',
+      'Gerüst:<pre>    w = wort.lower()\n    return w == ___</pre>',
+    ],
+    funktion: 'ist_palindrom',
+    start: 'def ist_palindrom(wort):\n    ',
+    tests: [{ args: ['Otto'], erwartet: true }, { args: ['Python'], erwartet: false }, { args: ['Rentner'], erwartet: true }],
+    versteckt: [{ args: [''], erwartet: true, was: 'leeres Wort' }, { args: ['a'], erwartet: true, was: 'ein Buchstabe' }, { args: ['ab'], erwartet: false, was: 'zwei verschiedene Buchstaben' }],
+    lernen: [
+      { titel: 'Teile von Texten: Slicing',
+        text: 'Mit eckigen Klammern holst du einzelne Zeichen oder Stücke aus einem Text (oder einer Liste): <code>[start:stop]</code>, stop ist nicht dabei. Mit <code>[::-1]</code> geht es rückwärts.',
+        code: 'w = "Python"\nw[0]      # "P"\nw[-1]     # "n"\nw[0:3]    # "Pyt"\nw[::-1]   # "nohtyP"' },
+    ],
+  },
+  {
+    id: 'laengstes', kunde: '📰 Zeitung Tageblatt', konzept: 'listen', lohn: 85, zeilen: 6,
+    story: 'Unsere Überschriften werden zu breit. Welches Wort einer Überschrift ist das längste?',
+    aufgabe: 'Die Funktion <code>laengstes_wort(satz)</code> soll das längste Wort eines Satzes zurückgeben.',
+    eingabe: '<code>satz</code> – ein Text aus Wörtern mit Leerzeichen dazwischen, z. B. <code>"Viren greifen Rechenzentrum an"</code>',
+    rueckgabe: 'das längste Wort (bei Gleichstand das <b>erste</b> davon). Bei leerem Satz: <code>""</code>',
+    achtung: ['<code>max()</code> und <code>sorted</code> sind verboten – programmiere die Suche selbst.', 'Bei Gleichstand gewinnt das Wort, das zuerst kommt.'],
+    hinweise: [
+      '<code>satz.split()</code> zerlegt den Satz in eine <b>Liste</b> von Wörtern.',
+      'Dann geht es wie bei der Wetterstation: „das Längste bisher“ merken und jedes Wort damit vergleichen (<code>len(wort) &gt; len(bisher)</code>). Starte mit <code>bisher = ""</code>.',
+      'Gerüst:<pre>    bisher = ""\n    for wort in satz.split():\n        if ___:\n            bisher = wort\n    return bisher</pre>Warum <code>&gt;</code> und nicht <code>&gt;=</code>? Denk an den Gleichstand!',
+    ],
+    funktion: 'laengstes_wort', verboten: ['max(', 'sorted(', '.sort('], pflicht: ['for'],
+    start: 'def laengstes_wort(satz):\n    ',
+    tests: [{ args: ['Viren greifen Rechenzentrum an'], erwartet: 'Rechenzentrum' }, { args: ['Ein kurzer Satz'], erwartet: 'kurzer' }],
+    versteckt: [{ args: [''], erwartet: '', was: 'leerer Satz' }, { args: ['ab cd ef'], erwartet: 'ab', was: 'Gleichstand – das erste gewinnt' }, { args: ['Firewall'], erwartet: 'Firewall', was: 'nur ein Wort' }],
+    lernen: [
+      { titel: 'Texte zerlegen mit split',
+        text: '<code>text.split()</code> zerlegt einen Text an den Leerzeichen und gibt eine <b>Liste</b> zurück. Mit <code>split(",")</code> wird an Kommas zerlegt.',
+        code: '"Hallo schöne Welt".split()   # ["Hallo", "schöne", "Welt"]\n"1,2,3".split(",")             # ["1", "2", "3"]' },
     ],
   },
 ];

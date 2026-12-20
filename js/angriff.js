@@ -66,19 +66,33 @@ function freieSchussbahn(sp) {
   for (let x = 0; x <= Math.round(sp.x + 16); x++) G.top[x] = Math.min(G.top[x], y0);
 }
 // 🧱 Firewall-Mauer: Erdwall direkt vor der Firewall, fängt flache Schüsse ab
+// Eigene Schüsse fliegen durch die Mauer hindurch (sie ist ja deine): G.mauerBoden merkt sich den Boden ohne Mauer.
 function mauerBauen(sp, stufe) {
   const mitte = sp.x + 48, hoch = 25 + 18 * stufe, breite = 10 + 2 * stufe;
+  G.mauerBoden = {};
   for (let x = Math.round(mitte - breite); x <= Math.round(mitte + breite); x++) {
+    G.mauerBoden[x] = G.top[x];
     const rund = Math.min(1, 1.8 * Math.cos((x - mitte) / breite * Math.PI / 2)); // Mauer mit flacher Krone
     G.top[x] = Math.min(G.top[x], hoehe(sp.x) - hoch * rund);
   }
 }
+// Krater dürfen nicht beliebig tief werden: unter der Firewall höchstens 6 px, sonst höchstens 45 px unter dem Anfangsgelände.
+// So sinkt niemand in eine Grube, aus der man nicht mehr herausschießen (oder in die man nicht mehr hineintreffen) kann.
 function krater(cx, cy, r) {
   for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(B - 1, Math.ceil(cx + r)); x++) {
     const dy = Math.sqrt(Math.max(0, r * r - (x - cx) * (x - cx)));
-    if (cy + dy > G.top[x]) G.top[x] = Math.min(H - 12, Math.max(G.top[x], cy + dy));
+    const grenze = G.top0 ? G.top0[x] + (Math.abs(x - G.spieler.x) < 32 ? 6 : 45) : H - 12;
+    if (cy + dy > G.top[x]) G.top[x] = Math.min(H - 12, grenze, Math.max(G.top[x], cy + dy));
+    if (G.mauerBoden && G.mauerBoden[x] !== undefined) G.mauerBoden[x] = Math.max(G.mauerBoden[x], Math.min(H - 12, grenze, cy + dy));
   }
 }
+// Boden für ein Geschoss: eigene Schüsse ignorieren die eigene Mauer
+function bodenFuer(g, x) {
+  const xi = Math.round(x), t = hoehe(x);
+  return g.von.team === 'spieler' && G.mauerBoden && G.mauerBoden[xi] !== undefined ? Math.max(t, G.mauerBoden[xi]) : t;
+}
+// Wind: ganze Stufen (−3 … 3), bleibt drei Runden gleich, dann dreht er höchstens um eine Stufe
+function windSetzen(stufe) { G.windStufe = stufe; G.wind = stufe * 0.25; }
 
 // ── Start ──
 function angriffStarten() {
@@ -110,6 +124,9 @@ function angriffStarten() {
   freieSchussbahn(sp);
   if (lv('mauer')) mauerBauen(sp, lv('mauer'));
   sp.y = hoehe(sp.x);
+  G.top0 = Float32Array.from(G.top);
+  const wmax = Math.max(0, G.staerke - 1);
+  windSetzen(Math.round((Math.random() * 2 - 1) * wmax)); G.windRunden = 0;
 
   waffenLeisteZeigen();
   naechsterZug();
@@ -134,8 +151,12 @@ function naechsterZug() {
   if (!lebend('spieler').length) return kampfEnde(false);
   do { G.zug = (G.zug + 1) % G.einheiten.length; } while (G.einheiten[G.zug].hp <= 0);
   const e = amZug();
-  // Wind erst ab Stärke 2 (die ersten Angriffe sind windstill)
-  G.wind = G.staerke < 2 ? 0 : Math.round((Math.random() * 2 - 1) * (0.2 * G.staerke) * 10) / 10;
+  // Wind erst ab Stärke 2; er dreht alle 3 eigenen Züge um höchstens eine Stufe
+  if (e.team === 'spieler' && G.staerke >= 2 && ++G.windRunden > 3) {
+    G.windRunden = 1;
+    const wmax = G.staerke - 1, neu = Math.max(-wmax, Math.min(wmax, G.windStufe + (Math.random() < 0.5 ? -1 : 1)));
+    if (neu !== G.windStufe) { windSetzen(neu); schweben(B / 2, 120, '💨 Der Wind dreht!', '#9fd3ff'); }
+  }
   G.laufRest = e.team === 'spieler' ? 0 : GEGNER_TYPEN[e.typ].laufen; // nur Viren bewegen sich (der Wurm kriecht heran)
   if (e.team === 'spieler') {
     if (lv('patch') && e.hp < e.max) { const h = Math.min(e.max - e.hp, 8 * lv('patch')); e.hp += h; schweben(e.x, e.y - 40, `🩹 +${h}`, '#8ce99a'); }
@@ -171,9 +192,10 @@ function panelZeigen() {
     b.disabled = !sp || !m;
   });
   ['k-winkel', 'k-kraft', 'k-feuer'].forEach(id => document.getElementById(id).disabled = !sp);
-  const wd = G.wind;
   if (sp) document.getElementById('k-waffen').title = wahl.name + ': ' + wahl.text;
-  document.getElementById('k-wind').innerHTML = `💨 Wind ${wd === 0 ? '–' : (wd < 0 ? '◀'.repeat(Math.ceil(Math.abs(wd) * 3)) : '▶'.repeat(Math.ceil(wd * 3)))}`;
+  const st = G.windStufe || 0;
+  document.getElementById('k-wind').innerHTML = st === 0 ? '💨 Kein Wind' :
+    `💨 Wind <b>${Math.abs(st)}</b> ${st < 0 ? '◀'.repeat(-st) + ' nach links' : '▶'.repeat(st) + ' nach rechts'}${G.staerke >= 2 ? `<br><small>dreht frühestens in ${4 - G.windRunden} Zug/Zügen</small>` : ''}`;
 }
 function reglerSetzen() {
   const s = G.spieler;
@@ -191,7 +213,7 @@ function panelEinrichten() {
 function abschuss(e, winkel, kraft, waffe, schaden) {
   const r = winkel * Math.PI / 180, v = kraft / 100 * VMAX;
   const ox = e.x + Math.cos(r) * 18 * e.blick, oy = e.y - 14 - Math.sin(r) * 18;
-  G.geschosse.push({ x: ox, y: oy, vx: Math.cos(r) * v * e.blick, vy: -Math.sin(r) * v, waffe, schaden, von: e, alter: 0, winkel, kraft });
+  G.geschosse.push({ x: ox, y: oy, vx: Math.cos(r) * v * e.blick, vy: -Math.sin(r) * v, waffe, schaden, von: e, alter: 0, schuss: { winkel, kraft } });
 }
 function feuern() {
   if (!spielerAmZug()) return;
@@ -200,13 +222,14 @@ function feuern() {
   G.munition[wf.id]--;
   const dmg = wf.schaden * (1 + 0.2 * lv('pruefsumme'));
   for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e: s, winkel: s.winkel, kraft: s.kraft, waffe: wf, schaden: dmg });
+  if (wf.max) G.waffe = 'ping'; // Spezialwaffen nicht aus Versehen doppelt verbrauchen
   G.phase = 'flug'; panelZeigen();
 }
 
 function explosion(x, y, wf, schaden, von, g) {
   krater(x, y, wf.radius);
   // 📍 Einschlag-Marker: erster Einschlag eines eigenen Schusses
-  if (von.team === 'spieler' && g && !g.geteilt && !g.markiert) { g.markiert = true; G.marker = { x, y, winkel: g.winkel, kraft: g.kraft }; }
+  if (von.team === 'spieler' && g && g.schuss && !g.schuss.markiert) { g.schuss.markiert = true; G.marker = { x, y, winkel: g.schuss.winkel, kraft: g.schuss.kraft }; }
   for (const e of G.einheiten) {
     if (e.hp <= 0) continue;
     const d = Math.hypot(e.x - x, e.y - 12 - y), r = wf.radius + (e.gross ? 22 : 12);
@@ -264,29 +287,33 @@ function kampfUpdate(dt) {
       const h = dt / 4;
       g.vx += ax * h; g.vy += GRAV * (g.waffe.schwer || 1) * h; g.x += g.vx * h; g.y += g.vy * h; g.alter += h;
       if (g.x < -200 || g.x > B + 200 || g.y > H + 50) { g.weg = true; break; }
-      // 🎯 Lenkrakete: lenkt nach kurzer Zeit auf das nächste gegnerische Ziel zu
-      if (g.waffe.lenkt && g.alter > 0.3) {
-        const ziele = G.einheiten.filter(e => e.hp > 0 && e.team !== g.von.team);
-        if (ziele.length) {
-          const z = ziele.reduce((a, b) => Math.abs(a.x - g.x) < Math.abs(b.x - g.x) ? a : b);
-          g.vx += Math.sign(z.x - g.x) * g.waffe.lenkt * h;
-          g.vx = Math.max(-VMAX, Math.min(VMAX, g.vx));
+      // 🎯 Lenkrakete: steuert im Sinkflug auf ein Virus zu, das waagerecht höchstens 260 px entfernt ist
+      if (g.waffe.lenkt && g.vy > 0) {
+        let z = null, best = 260;
+        for (const e of G.einheiten) { if (e.hp > 0 && e.team !== g.von.team) { const d = Math.abs(e.x - g.x); if (d < best && e.y > g.y) { best = d; z = e; } } }
+        if (z) {
+          // Wie lange fällt die Rakete noch bis auf Höhe des Virus? So schnell muss sie seitlich werden.
+          const dy = Math.max(1, z.y - 12 - g.y), gr = GRAV * (g.waffe.schwer || 1);
+          const tRest = Math.max(0.12, (-g.vy + Math.sqrt(g.vy * g.vy + 2 * gr * dy)) / gr);
+          const soll = Math.max(-g.waffe.lenkt, Math.min(g.waffe.lenkt, (z.x - g.x) / tRest));
+          g.vx += (soll - g.vx) * Math.min(1, 6 * h);
+          if (!g.gelenkt) { g.gelenkt = true; schweben(g.x, g.y - 16, '🎯 Ziel erfasst', '#ffd166'); }
         }
       }
       // Cluster teilt sich am höchsten Punkt
       if (g.waffe.splitter && !g.geteilt && g.vy > 0) {
         g.weg = true;
-        for (let j = 0; j < g.waffe.splitter; j++) G.geschosse.push({ x: g.x, y: g.y, vx: g.vx + (j - (g.waffe.splitter - 1) / 2) * 45, vy: g.vy, waffe: g.waffe, schaden: g.schaden, von: g.von, geteilt: true, alter: 0 });
+        for (let j = 0; j < g.waffe.splitter; j++) G.geschosse.push({ x: g.x, y: g.y, vx: g.vx + (j - (g.waffe.splitter - 1) / 2) * 32, vy: g.vy, waffe: g.waffe, schaden: g.schaden, von: g.von, geteilt: true, alter: 0, schuss: g.schuss });
         boom(g.x, g.y, '#7df9ff', 10); break;
       }
       // if-Zünder: explodiert, sobald ein gegnerisches Ziel nah ist
       const nahZiel = g.waffe.nah && G.einheiten.some(e => e.hp > 0 && e.team !== g.von.team && Math.hypot(e.x - g.x, e.y - 12 - g.y) < g.waffe.nah);
       const trifftEinheit = g.alter > 0.08 && G.einheiten.some(e => e.hp > 0 && Math.hypot(e.x - g.x, e.y - 12 - g.y) < (e.gross ? 24 : 14));
-      let amBoden = g.y >= hoehe(g.x);
+      let amBoden = g.y >= bodenFuer(g, g.x);
       // 🏀 while-Springer: prallt vom Boden ab, solange noch Sprünge übrig sind
       if (amBoden && !trifftEinheit && !nahZiel && g.waffe.spruenge && (g.sprung || 0) < g.waffe.spruenge) {
         g.sprung = (g.sprung || 0) + 1; g.y = hoehe(g.x) - 1;
-        g.vy = -Math.max(140, Math.abs(g.vy) * 0.65); g.vx *= 0.8;
+        g.vy = -Math.min(260, Math.max(120, Math.abs(g.vy) * 0.45)); g.vx *= 0.55;
         boom(g.x, g.y, '#ffa94d', 8); schweben(g.x, g.y - 20, `hüpf ${g.sprung}`, '#ffa94d');
         amBoden = false;
       }
@@ -469,7 +496,7 @@ function kampfEnde(sieg) {
     };
     if (sieg) {
       if (!g) return;
-      const grund = 40 + 20 * g.k.gegner.length + 10 * g.staerke;
+      const grund = 25 + 15 * g.k.gegner.length + 10 * g.staerke + (g.k.gegner.includes('ransomware') ? 80 : 0);
       const lohn = Math.round(grund * (1 + 0.25 * lv('kopfgeld')));
       buchen(lohn, "CERT – Computer-Notfallteam", `Kopfgeld: ${g.k.angriff}`); speichern();
       alarm('🛡️ Angriff abgewehrt!', `<p>Alle Viren gelöscht. Dein Rechner ist sicher – vorerst.</p><p>Belohnung: <b>+${lohn} 🪙</b>${lohn > grund ? ` <span class="leise">(davon ${lohn - grund} 🪙 💰 Bug-Bounty)</span>` : ''}</p>`,

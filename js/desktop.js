@@ -15,7 +15,7 @@ function fensterOeffnen(id) {
   if (id === 'w-hefter') hefterZeigen();
   taskleisteZeigen();
 }
-function fensterSchliessen(id) { document.getElementById(id).classList.remove('offen'); taskleisteZeigen(); }
+function fensterSchliessen(id) { document.getElementById(id).classList.remove('offen'); if (id === 'w-hefter') hefterAlleGelesen(); taskleisteZeigen(); }
 
 function fensterEinrichten() {
   document.querySelectorAll('.fenster:not(.alarm-fenster)').forEach(f => {
@@ -73,10 +73,12 @@ function postfachEintraege() {
   const k = aktSchritt(), haupt = hauptMissionen();
   return {
     haupt: k && k.mission ? auftragById(k.mission) : null,
-    neben: AUFTRAEGE.filter(a => !haupt.includes(a.id) && kann(a.konzept)),
+    neben: AUFTRAEGE.filter(a => !haupt.includes(a.id) && kann(a.konzept)).sort((x, y) => fertig(x) - fertig(y)),
     erledigt: AUFTRAEGE.filter(a => haupt.includes(a.id) && S.auftraege[a.id] && S.auftraege[a.id].basis),
   };
 }
+
+function fertig(a) { const r = S.auftraege[a.id] || {}; return r.basis && r.versteckt && r.sauber ? 1 : 0; }
 
 function sterne(r) {
   r = r || {};
@@ -94,8 +96,9 @@ function postfachZeigen() {
   else html += '<p class="leise">Alle Missionen erledigt! 🏆</p>';
   html += '<h3>💼 Nebenjobs <span class="leise">(nur Geld)</span></h3>';
   html += e.neben.length ? e.neben.map(a => karte(a)).join('') : '<p class="leise">Gerade keine – lerne neue Programmierbegriffe.</p>';
-  if (e.erledigt.length) html += '<h3>✅ Erledigt <span class="leise">(Boni noch holbar)</span></h3>' + e.erledigt.map(a => karte(a, 'klein')).join('');
-  html += `<p class="konzepte">Kann ich schon: ${S.konzepte.length ? S.konzepte.map(c => `<span class="tag">${KONZEPTE[c]}</span>`).join(' ') : '<span class="leise">noch nichts</span>'}</p>`;
+  if (e.erledigt.length) html += `<h3>✅ Erledigt${e.erledigt.some(a => !fertig(a)) ? ' <span class="leise">(▫️ = Bonus noch holbar)</span>' : ''}</h3>` + e.erledigt.map(a => karte(a, 'klein')).join('');
+  const gelernt = [...(AUFTRAEGE.some(a => a.konzept === 'start' && (S.auftraege[a.id] || {}).basis) ? ['start'] : []), ...S.konzepte];
+  html += `<p class="konzepte">Kann ich schon: ${gelernt.length ? gelernt.map(c => `<span class="tag">${KONZEPTE[c]}</span>`).join(' ') : '<span class="leise">noch nichts</span>'}</p>`;
   const p = document.getElementById('postfach');
   p.innerHTML = html;
   p.querySelectorAll('[data-auftrag]').forEach(b => b.onclick = () => auftragOeffnen(auftragById(b.dataset.auftrag)));

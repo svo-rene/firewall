@@ -15,6 +15,7 @@ function istHaupt(a) { const k = aktSchritt(); return k && k.mission === a.id; }
 
 function auftragOeffnen(a) {
   aktAuftrag = a;
+  if (!S.auftraege[a.id]) { S.auftraege[a.id] = {}; speichern(); hefterBadge(); } // schaltet die Hefter-Seiten frei
   const r = S.auftraege[a.id] || {};
   document.getElementById('a-leer').hidden = true;
   document.getElementById('a-voll').hidden = false;
@@ -31,7 +32,7 @@ function auftragOeffnen(a) {
     `<div><code>${a.funktion}(${t.args.map(pyRepr).join(', ')})</code> → <code>${w(pyRepr(t.erwartet))}</code></div>`).join('') +
     `<div class="leise bsp-fuss">Links der Aufruf, rechts das, was <code>return</code> liefern muss. Beim Abgeben kommen noch versteckte Tests (Randfälle) dazu.</div>`;
   tippsZeigen(a);
-  const bonus = Math.round(a.lohn / 2);
+  const bonus = Math.round(a.lohn * 0.3);
   document.getElementById('a-lohn').innerHTML =
     `<div>✅ Beispiele stimmen: <b>${a.lohn} 🪙</b> ${r.basis ? '✔' : ''}</div>
      <div>🛡️ auch versteckte Tests: <b>+${bonus} 🪙</b> ${r.versteckt ? '✔' : ''}</div>
@@ -66,6 +67,54 @@ function reprArt(r) {
   if (r.startsWith('Fehler')) return { art: 'fehler' };
   return { art: 'anderes' };
 }
+// Code ohne Texte in Anführungszeichen und ohne Kommentare (für die Mustersuche)
+function ohneTexte(code) { return code.replace(/#.*$/gm, '').replace(/"[^"\n]*"|'[^'\n]*'/g, '""'); }
+
+// Typische Anfängerfehler direkt im Code erkennen. Liefert einen Hinweis oder ''.
+function codeTipp(a, code, res) {
+  const c = ohneTexte(code), zeilen = c.split('\n');
+  const falsch = res.fehler || res.tests.some(t => !t.ok);
+  if (!falsch) return '';
+  if (/\d,\d+(\s*[^)\d\s]|\s*$)/m.test(c)) return 'Steht da eine Kommazahl mit <b>Komma</b>? In Python schreibt man Kommazahlen mit <b>Punkt</b>: <code>1.19</code> statt <code>1,19</code>.';
+  if (/==\s*""\s+or\s+""/.test(c)) return '<code>x == "a" or "e"</code> prüft nicht, ob x gleich "e" ist – <code>"e"</code> allein gilt immer als wahr. Schreib es aus (<code>x == "a" or x == "e"</code>) oder kürzer: <code>x in "ae"</code>.';
+  if (/\.(lower|upper|startswith|endswith|strip|split)(?!\s*\()/.test(c)) return 'Bei <code>.lower</code> & Co. fehlen die <b>Klammern</b>: <code>text.lower()</code>.';
+  // return in einer Schleife (tiefer eingerückt als das for)
+  for (let i = 0; i < zeilen.length; i++) {
+    const m = zeilen[i].match(/^(\s*)(for|while)\b/); if (!m) continue;
+    const tiefe = m[1].length;
+    for (let j = i + 1; j < zeilen.length; j++) {
+      if (!zeilen[j].trim()) continue;
+      const t = zeilen[j].match(/^\s*/)[0].length;
+      if (t <= tiefe) break;
+      if (/^\s*return\b/.test(zeilen[j]) && !/return\s+True\b/.test(zeilen[j]))
+        return 'In deiner Schleife steht ein <code>return</code>. Das beendet die Funktion <b>sofort, schon im ersten Durchlauf</b>. Gehört es nicht <b>nach</b> die Schleife (weniger weit eingerückt)?';
+    }
+  }
+  const r = c.match(/range\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)/);
+  if (r) {
+    const [, start, stop] = r;
+    if (/^[a-z_]\w*$/i.test(start) && /^-?\d+$/.test(stop) && +stop <= 1) return `<code>range(${start}, ${stop})</code> läuft <b>kein einziges Mal</b>, weil es nur aufwärts zählt. Rückwärts braucht range einen Schritt <code>-1</code>: <code>range(start, stop, -1)</code> – und stop ist nicht mehr dabei.`;
+    if (/^\d+$/.test(start) && /^[a-z_]\w*$/i.test(stop) && a.achtung && a.achtung.join(' ').includes('n + 1')) return `<code>range(${start}, ${stop})</code> hört <b>vor</b> ${stop} auf – die letzte Zahl fehlt. Schau unter „⚠️ Achte auf“.`;
+  }
+  if (/range\(\s*\w+\s*,\s*\w+\s*\)/.test(c) && a.achtung && a.achtung.join(' ').includes('-1')) return 'Rückwärts zählen geht nur mit einem dritten Wert: <code>range(start, stop, -1)</code>.';
+  const tipps = (a.achtung || []).join(' ') + (a.hinweise || []).join(' ');
+  if (tipps.includes('startswith') && !c.includes('startswith')) return 'Gezählt werden soll nur, was mit dem Wort <b>anfängt</b> – nicht, was es irgendwo enthält. Dafür gibt es <code>text.startswith("…")</code>.';
+  if (tipps.includes('.lower()') && !/\.(lower|upper)\(\)/.test(c)) return 'Denk an <b>Groß- und Kleinschreibung</b>: Mit <code>.lower()</code> wird alles klein, dann musst du nur noch kleine Buchstaben prüfen.';
+  return '';
+}
+
+// Englische Python-Fehler zusätzlich in Schülersprache erklären
+function fehlerTipp(f) {
+  if (!f) return '';
+  if (/can only concatenate str|unsupported operand type\(s\) for \+: 'int' and 'str'|for \+: 'float' and 'str'/.test(f)) return 'Du willst eine <b>Zahl</b> und einen <b>Text</b> mit <code>+</code> verbinden. Wandle die Zahl erst um: <code>str(zahl)</code>.';
+  if (/builtin_function_or_method|method' object/.test(f)) return 'Da fehlen wohl <b>Klammern</b> hinter einer Methode: <code>.lower()</code> statt <code>.lower</code>.';
+  if (/round\(\) takes at most 2 arguments/.test(f)) return 'Kommazahlen schreibt man mit <b>Punkt</b>: <code>1.19</code>, nicht <code>1,19</code> (das Komma trennt sonst zwei Werte).';
+  if (/expected ':'/.test(f)) return 'Am Ende der Zeile mit <code>def</code>, <code>if</code>, <code>else</code> oder <code>for</code> fehlt der <b>Doppelpunkt</b>.';
+  if (/is not defined/.test(f)) return 'Python kennt diesen Namen nicht: Tippfehler? Anführungszeichen vergessen? Groß/klein beachten!';
+  if (/'<' not supported|'>' not supported/.test(f)) return 'Du vergleichst zwei Dinge, die nicht zusammenpassen (z. B. eine Liste mit einer Zahl). Prüfe, welche Variable du vergleichst.';
+  return '';
+}
+
 // Erklärt in einem Satz, warum ein sichtbarer Test nicht stimmt
 function vergleichTipp(erwartet, bekommen) {
   const b = reprArt(bekommen);
@@ -73,7 +122,7 @@ function vergleichTipp(erwartet, bekommen) {
   if (b.art === 'none') return 'Deine Funktion gibt nichts zurück (None). Fehlt <code>return</code>? <code>print</code> reicht nicht.';
   if (typeof erwartet === 'boolean') {
     if (b.art === 'text') return 'Du gibst einen Text zurück. Gemeint ist <code>True</code> / <code>False</code> ohne Anführungszeichen.';
-    if (b.art === 'bool') return 'Genau andersherum – prüfe deine Bedingung (&gt; oder &gt;=? &lt; oder &gt;?).';
+    if (b.art === 'bool') return 'Genau andersherum (True statt False oder umgekehrt). Prüfe deine Bedingung – und überlege, was bei genau diesem Beispiel passiert.';
     return 'Erwartet wird <code>True</code> oder <code>False</code>.';
   }
   if (typeof erwartet === 'number') {
@@ -112,17 +161,23 @@ async function ausfuehren(abgeben) {
   erg.innerHTML = '<p class="leise">⏳ Läuft …</p>';
   document.querySelectorAll('.lauf').forEach(b => b.disabled = true);
 
-  const verboten = (a.verboten || []).find(v => code.includes(v));
+  const verboten = (a.verboten || []).find(v => ohneTexte(code).includes(v));
+  const fehlt = (a.pflicht || []).find(p => !new RegExp('\\b' + p + '\\b').test(ohneTexte(code)));
   const tests = abgeben ? [...a.tests, ...a.versteckt] : a.tests;
-  const res = verboten ? { fehler: `Der Kunde hat ${verboten} verboten.`, tests: [] } : await PY.pruefe(code, a.funktion, tests);
+  const res = verboten ? { fehler: `Der Kunde hat ${verboten} verboten – er will sehen, dass du es selbst programmierst.`, tests: [] }
+    : fehlt ? { fehler: `Der Kunde möchte eine ${fehlt}-Schleife in deinem Code sehen.`, tests: [] }
+    : await PY.pruefe(code, a.funktion, tests);
   document.querySelectorAll('.lauf').forEach(b => b.disabled = false);
 
   let html = '';
   if (res.fehler) html += `<div class="fehler">❌ ${w(res.fehler)}</div>`;
+  const fehlerAusTests = res.fehler || (res.tests.find(t => !t.ok && t.bekommen.startsWith('Fehler')) || {}).bekommen;
+  const ftipp = fehlerTipp(fehlerAusTests), ctipp = ftipp ? '' : codeTipp(a, code, res), hauptTipp = ftipp || ctipp;
+  if (hauptTipp) html += `<div class="test-tipp gross">💡 ${hauptTipp}</div>`;
   res.tests.forEach((t, i) => {
     const tt = tests[i], verst = i >= a.tests.length;
     const aufruf = verst ? `🛡️ versteckter Test ${i - a.tests.length + 1}` : `<code>${a.funktion}(${tt.args.map(pyRepr).join(', ')})</code>`;
-    const tipp = !t.ok && !verst ? vergleichTipp(tt.erwartet, t.bekommen) : '';
+    const tipp = !t.ok && !verst && !hauptTipp ? vergleichTipp(tt.erwartet, t.bekommen) : '';
     html += `<div class="test ${t.ok ? 'gut' : 'schlecht'}">${t.ok ? '✔' : '✘'} ${aufruf}` +
       (verst && tt.was ? ` <span class="leise">(${w(tt.was)})</span>` : '') +
       (t.ok ? '' : verst ? (t.bekommen.startsWith('Fehler') ? ` – ${w(t.bekommen)}` : ' – stimmt nicht. Probiere diesen Fall selbst mit <code>print(…)</code> aus.')
@@ -139,7 +194,7 @@ async function ausfuehren(abgeben) {
     const sichtbarOk = res.tests.slice(0, a.tests.length).every(t => t.ok);
     const verstecktOk = sichtbarOk && res.tests.slice(a.tests.length).every(t => t.ok);
     const sauberOk = sichtbarOk && zeilenZahl(code) <= a.zeilen;
-    const r = S.auftraege[a.id], bonus = Math.round(a.lohn / 2);
+    const r = S.auftraege[a.id], bonus = Math.round(a.lohn * 0.3);
     let lohn = 0; const z = [];
     if (sichtbarOk && !r.basis) {
       r.basis = true; lohn += a.lohn; z.push(`✅ Auftrag erledigt: +${a.lohn} 🪙`);
@@ -149,7 +204,7 @@ async function ausfuehren(abgeben) {
         const neu = [...WAFFEN, ...UPGRADES].filter(u => u.braucht === a.konzept).map(u => u.icon + ' ' + u.name);
         z.push(`🎓 Neu gelernt: <b>${KONZEPTE[a.konzept]}</b>` + (neu.length ? ` – im Shop freigeschaltet: ${neu.join(', ')}` : ''));
       }
-      if (a.lernen && a.lernen.length) z.push(`📒 Neu in deinem Hefter: ${a.lernen.map(l => '<i>' + l.titel + '</i>').join(', ')} <button class="klein hefter-link">📒 Ansehen</button>`);
+      if (a.lernen && a.lernen.length) z.push(`📒 Dazu in deinem Hefter: ${a.lernen.map(l => '<i>' + l.titel + '</i>').join(', ')} <button class="klein hefter-link">📒 Ansehen</button>`);
     }
     if (verstecktOk && !r.versteckt) { r.versteckt = true; lohn += bonus; z.push(`🛡️ Fehlerfrei, auch bei Randfällen: +${bonus} 🪙`); }
     if (sauberOk && !r.sauber) { r.sauber = true; lohn += bonus; z.push(`✨ Sauberer, kurzer Code: +${bonus} 🪙`); }

@@ -30,7 +30,10 @@ const HEFTER_GRUNDLAGEN = [
     <ul>
       <li>↑ ↓ Winkel · ← → Kraft · Zifferntasten Waffe · Leertaste feuern</li>
       <li>Zu kurz? Mehr Kraft oder einen Winkel näher an 45°. Zu weit? Weniger Kraft.</li>
-      <li>Ab dem dritten Angriff weht <b>Wind</b> (💨 ▶ = nach rechts). Er schiebt deine Schüsse.</li>
+      <li>Ab dem dritten Angriff weht <b>Wind</b>. Die Zahl sagt, wie stark (1 bis 3), die Pfeile, wohin. Gegen den Wind brauchst du mehr Kraft, mit dem Wind weniger. Er bleibt mindestens drei Züge gleich – merk dir, was geklappt hat!</li>
+      <li>Steht ein <b>Hügel</b> zwischen dir und dem Virus, schieß <b>steiler</b> (60–70°) und mit mehr Kraft.</li>
+      <li>Deine 🧱 Mauer fängt nur Schüsse der Viren ab – deine eigenen fliegen hindurch.</li>
+      <li>Spezialwaffen springen nach dem Schuss wieder auf 🔹 Ping zurück.</li>
       <li>Merke dir Winkel und Kraft von guten Schüssen – hier im Hefter ist Platz dafür!</li>
     </ul>
     Neue Waffen gibt es bei 🛒 Bytezon, Verbesserungen bei 🏷️ eBit. Manche gibt es erst, wenn du einen neuen Programmierbegriff gelernt hast.`,
@@ -51,7 +54,7 @@ function hefterSeiten() {
   HEFTER_GRUNDLAGEN.forEach(g => seiten.push({ ...g, gruppe: '🧭 Grundlagen', art: 'grundlage' }));
   Object.keys(KONZEPTE).forEach(k => {
     AUFTRAEGE.filter(a => a.konzept === k && (a.lernen || []).length).forEach(a => {
-      const geloest = S.auftraege[a.id] && S.auftraege[a.id].basis;
+      const geloest = !!S.auftraege[a.id]; // Seiten gibt es, sobald man den Auftrag geöffnet hat
       a.lernen.forEach((l, i) => seiten.push({ ...l, id: `${a.id}-${i}`, gruppe: '🎓 ' + KONZEPTE[k], art: 'gelernt', auftrag: a, gesperrt: !geloest }));
     });
   });
@@ -109,7 +112,7 @@ function hefterZeigen() {
     html += `<button class="h-eintrag ${s.id === hefterAktiv ? 'aktiv' : ''}" data-id="${s.id}">${w(s.titel)}${notiz}${neu ? ' <span class="h-neu">neu</span>' : ''}</button>`;
   });
   const gesperrt = alle.filter(s => s.gesperrt).length;
-  if (gesperrt && !filter) html += `<div class="h-gesperrt">🔒 ${gesperrt} Seiten kommen noch dazu, wenn du weitere Aufträge löst.</div>`;
+  if (gesperrt && !filter) html += `<div class="h-gesperrt">🔒 ${gesperrt} Seiten kommen noch dazu, wenn du neue Aufträge öffnest.</div>`;
   const liste = document.getElementById('h-liste');
   liste.innerHTML = html;
   liste.querySelectorAll('.h-eintrag').forEach(b => b.onclick = () => { hefterAktiv = b.dataset.id; hefterZeigen(); });
@@ -146,6 +149,13 @@ function hefterZeigen() {
   });
   box.scrollTop = 0;
   hefterBadge();
+}
+
+// Beim Schließen gelten alle sichtbaren Seiten als gesehen (der „neu“-Marker bleibt nicht ewig stehen)
+function hefterAlleGelesen() {
+  const h = hefterStand();
+  hefterSeiten().filter(s => s.art === 'gelernt' && !s.gesperrt && !h.gelesen.includes(s.id)).forEach(s => h.gelesen.push(s.id));
+  speichern(); hefterBadge();
 }
 
 function hefterEinrichten() {

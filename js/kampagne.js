@@ -29,7 +29,7 @@ const KAMPAGNE = [
   { mission: 'logs' },
   { angriff: 'Angriff aus dem Botnetz', gegner: ['spam', 'trojaner', 'wurm'], staerke: 3 },
   { mission: 'spam' },
-  { angriff: 'Finale: Ransomware', gegner: ['ransomware', 'spam'], staerke: 3,
+  { angriff: 'Finale: Ransomware', gegner: ['ransomware', 'spam'], staerke: 4,
     text: 'Die Ransomware will alle Dateien verschlüsseln. Letzter Kampf!' },
 ];
 

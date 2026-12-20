@@ -253,3 +253,4 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 .p-bild, .a-bild { position: relative; }
 .deal-badge { position: absolute; top: -6px; right: -8px; background: #e64980; color: #fff; font-size: 12px; font-weight: 800; padding: 2px 6px; border-radius: 10px; transform: rotate(8deg); }
 .k-zug small { color: #9fb0e0; }
+.test-tipp.gross { margin: 6px 0; background: #fff3bf; border-left: 3px solid #fab005; border-radius: 4px; padding: 6px 10px; }

@@ -31,8 +31,15 @@ const WAFFEN = [
   { id: 'regen', icon: '🌧️', name: 'Datenregen', text: 'for x in [x-60, x-20, x+20, x+60]: – am Einschlag regnen 4 Pakete vom Himmel', schaden: 16, radius: 26, regen: 4, max: 3, preis: 130, braucht: 'listen',
     werbung: 'Eine Liste voller Überraschungen. Regenschirm nicht im Lieferumfang.', sterne: 4.7, bewertungen: 640,
     rezension: '„Erst ein kleiner Knall, dann Platzregen. Der Spam-Bot war sofort gelöscht.“' },
-  { id: 'mega', icon: '☢️', name: 'Format C:', text: 'Riesige Explosion mit sehr großem Umkreis – trifft fast immer', schaden: 55, radius: 70, max: 1, preis: 220,
-    werbung: 'Für alle, die wirklich aufräumen wollen. Bitte vorher Backup machen!', sterne: 4.9, bewertungen: 99,
+  { id: 'entschl', icon: '🔑', name: 'Entschlüsseler', text: 'schluessel["schild"] → weg: knackt Schilde und Tarnung, fliegt durch Pop-ups', schaden: 30, radius: 30, knackt: true, max: 3, preis: 120, braucht: 'dict',
+    werbung: 'Ein Schlüssel für jedes Schloss. Wörterbuch im Lieferumfang.', sterne: 4.8, bewertungen: 777,
+    rezension: '„Die Ransomware hat ihr Schild hochgefahren. Ich hatte den Schlüssel. Tschüss, Schild.“' },
+  // Einweg-Waffen: keine Stufen, sondern Vorrat. Jeder Schuss muss nachgekauft werden.
+  { id: 'emp', icon: '🌀', name: 'EMP-Stoß', text: 'Legt alle Viren lahm: Sie setzen ihren nächsten Zug aus (wenig Schaden)', schaden: 10, radius: 34, emp: true, einweg: true, preis: 75,
+    werbung: 'Einmal kurz Strom weg – und Ruhe ist. Einweg-Artikel, nicht wiederaufladbar.', sterne: 4.6, bewertungen: 412,
+    rezension: '„Alle Viren standen da wie eingefroren. Ich habe in Ruhe einen Tee getrunken und dann gezielt.“' },
+  { id: 'mega', icon: '☢️', name: 'Format C:', text: 'Riesige Explosion mit sehr großem Umkreis – trifft fast immer', schaden: 55, radius: 70, einweg: true, preis: 90,
+    werbung: 'Für alle, die wirklich aufräumen wollen. Bitte vorher Backup machen! Einweg-Artikel.', sterne: 4.9, bewertungen: 99,
     rezension: '„Virus weg. Berg weg. Mein Mittagessen auch weg. 5 Sterne.“' },
 ];
 
@@ -62,9 +69,52 @@ const UPGRADES = [
     verkaeufer: 'sandkasten_sam', zustand: 'neu – Sand inklusive', werbung: 'Viren spielen im Sandkasten, deine Firewall bleibt sauber.' },
   { id: 'stoersender', icon: '📡', name: 'Störsender', text: 'Stört die Zielcomputer aller Viren in der Liste – sie zielen ungenauer', max: 3, preis: 70, braucht: 'listen',
     verkaeufer: 'funk_frieda', zustand: 'gebraucht – rauscht ein bisschen', werbung: 'Geht jedes Virus in der Liste durch und verstellt sein Zielfernrohr.' },
+  { id: 'kisten', icon: '📦', name: 'Kistenfinder', text: '+1 Datenkiste pro Kampf (Geld, Munition oder Reparatur)', max: 2, preis: 70,
+    verkaeufer: 'schatz_sina', zustand: 'gebraucht – Antenne mit Klebeband', werbung: 'Piept, wenn irgendwo eine Kiste rumliegt. Piept auch bei Brotdosen.' },
+  { id: 'gluecksbit', icon: '🍀', name: 'Glücks-Bit', text: 'Datenkisten enthalten mehr: doppeltes Geld, 2 Schuss statt 1, mehr Reparatur', max: 1, preis: 110,
+    verkaeufer: 'kleeblatt_kim', zustand: 'neu – vierblättrig', werbung: 'Ein Bit, das immer auf 1 fällt. Wissenschaftlich unerklärlich.' },
+  { id: 'werkstatt', icon: '🔧', name: 'Waffen-Tuning', text: 'Alle Spezialwaffen: +15 % Explosionsradius pro Stufe', max: 3, preis: 90, braucht: 'dict',
+    verkaeufer: 'schrauber_sven', zustand: 'gebraucht – ölverschmiert', werbung: 'Holt aus jeder Bombe noch was raus. Garantie erlischt sofort.' },
 ];
 
+// 🎨 PixelPracht: Aussehen der Firewall. Kostet nur Geld (und manchmal ⭐ Sterne aus Kämpfen), bringt keine Vorteile.
+const DESIGN = [
+  { art: 'farbe', id: 'cyan', name: 'Eisblau', wert: '#0ff', preis: 0 },
+  { art: 'farbe', id: 'lava', name: 'Lava', wert: '#ff6b35', preis: 80 },
+  { art: 'farbe', id: 'matrix', name: 'Matrix-Grün', wert: '#39ff14', preis: 120 },
+  { art: 'farbe', id: 'lila', name: 'Neon-Lila', wert: '#c77dff', preis: 120 },
+  { art: 'farbe', id: 'gold', name: 'Gold', wert: '#ffd700', preis: 250, sterne: 10 },
+  { art: 'farbe', id: 'regenbogen', name: 'Regenbogen', wert: 'regenbogen', preis: 400, sterne: 20 },
+  { art: 'symbol', id: 'feuer', name: 'Flamme', wert: '🔥', preis: 0 },
+  { art: 'symbol', id: 'schild', name: 'Schild', wert: '🛡️', preis: 60 },
+  { art: 'symbol', id: 'roboter', name: 'Roboter', wert: '🤖', preis: 100 },
+  { art: 'symbol', id: 'fuchs', name: 'Fuchs', wert: '🦊', preis: 100 },
+  { art: 'symbol', id: 'katze', name: 'Katze', wert: '🐱', preis: 100 },
+  { art: 'symbol', id: 'drache', name: 'Drache', wert: '🐉', preis: 180, sterne: 6 },
+  { art: 'symbol', id: 'krone', name: 'Krone', wert: '👑', preis: 300, sterne: 15 },
+  { art: 'spur', id: 'normal', name: 'Leuchtspur', wert: 'normal', preis: 0 },
+  { art: 'spur', id: 'funken', name: 'Funken', wert: 'funken', preis: 90 },
+  { art: 'spur', id: 'bits', name: '0101-Bits', wert: 'bits', preis: 120 },
+  { art: 'spur', id: 'herzen', name: 'Herzchen', wert: 'herzen', preis: 90 },
+  { art: 'spur', id: 'regenbogen', name: 'Regenbogen', wert: 'regenbogen', preis: 220, sterne: 8 },
+  { art: 'jubel', id: 'kein', name: 'Kein Jubel', wert: 'kein', preis: 0 },
+  { art: 'jubel', id: 'konfetti', name: 'Konfetti', wert: 'konfetti', preis: 100 },
+  { art: 'jubel', id: 'feuerwerk', name: 'Feuerwerk', wert: 'feuerwerk', preis: 180, sterne: 4 },
+  { art: 'hintergrund', id: 'standard', name: 'Nachtblau', wert: '', preis: 0 },
+  { art: 'hintergrund', id: 'sonne', name: 'Sonnenuntergang', wert: 'radial-gradient(ellipse at 70% 80%, #ff9e5e 0%, #c2456b 40%, #2b1748 100%)', preis: 70 },
+  { art: 'hintergrund', id: 'wald', name: 'Pixelwald', wert: 'radial-gradient(ellipse at 30% 20%, #3f8f5a 0%, #1d4d34 45%, #0b2116 100%)', preis: 70 },
+  { art: 'hintergrund', id: 'weltall', name: 'Weltall', wert: 'radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 70% 60%, #fff 0 1px, transparent 2px), radial-gradient(circle at 45% 80%, #fff 0 1px, transparent 2px), radial-gradient(ellipse at 60% 40%, #3a1f6e 0%, #120a2e 60%, #05030f 100%)', preis: 110 },
+];
+const DESIGN_ARTEN = { farbe: '🎨 Farbe', symbol: '😀 Symbol', spur: '✨ Schussspur', jubel: '🎉 Siegesjubel', hintergrund: '🖼️ Desktop-Hintergrund' };
+
 function artikel(id) { return WAFFEN.find(u => u.id === id) || UPGRADES.find(u => u.id === id); }
+// Spezialwaffen mit Stufen (nicht Ping, nicht Einweg)
+function stufenWaffen() { return WAFFEN.filter(u => u.max); }
+function vorrat(id) { return (S.vorrat || {})[id] || 0; }
+// 📦 Nachschub: Extra-Schüsse, die bleiben, bis man sie verschießt (für Stufen-Waffen 40 % vom Grundpreis)
+function nachschubPreis(u) { return u.einweg ? u.preis : Math.round(u.preis * 0.4); }
+function sterneGesamt() { return Object.values(S.sterne || {}).reduce((s, n) => s + n, 0); }
+function design(art) { const id = (S.design || {})[art]; return DESIGN.find(d => d.art === art && d.id === id) || DESIGN.find(d => d.art === art && !d.preis); }
 
 function upgradePreis(u, stufe) { return Math.round(u.preis * Math.pow(1.6, stufe)); }
 
@@ -81,6 +131,9 @@ function neuerStand() {
     tourGesehen: false,
     hefter: { notizen: {}, eigene: [], gelesen: [] }, // 📒 eigene Notizen und Seiten, gelesene Seiten
     angebot: null,     // ⚡ Blitzangebot im Shop: { id, rabatt }
+    sterne: {},        // schritt → beste Sterne (1–3) in diesem Angriff
+    vorrat: {},        // waffe-id → Extra-Schüsse (Nachschub und Einweg-Waffen)
+    design: { besitz: [] }, // 🎨 gekauftes Aussehen; farbe/symbol/spur/jubel/hintergrund → id
   };
 }
 
@@ -106,6 +159,9 @@ if (S.gekauft.bandbreite) {
   buchen(summe, 'eBit', 'Erstattung: Bandbreite (Artikel nicht mehr verfügbar)');
   delete S.gekauft.bandbreite;
 }
+
+// Format C: ist jetzt eine Einweg-Waffe: gekaufte Stufen werden zu Vorrat
+if (S.gekauft.mega) { S.vorrat.mega = (S.vorrat.mega || 0) + 2 * S.gekauft.mega; delete S.gekauft.mega; }
 
 function speichern() { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
 

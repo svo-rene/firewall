@@ -22,6 +22,7 @@ _DE = {
     'AttributeError': 'Unbekannte Methode/Eigenschaft',
     'ValueError': 'Ungültiger Wert',
     'UnboundLocalError': 'Variable hat noch keinen Startwert',
+    'KeyError': 'Schlüssel nicht im Wörterbuch',
 }
 
 def _fehlertext(e):

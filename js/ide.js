@@ -8,6 +8,7 @@ function pyRepr(v) {
   if (v === false) return 'False';
   if (typeof v === 'string') return JSON.stringify(v);
   if (Array.isArray(v)) return '[' + v.map(pyRepr).join(', ') + ']';
+  if (v && typeof v === 'object') return '{' + Object.entries(v).map(([k, x]) => pyRepr(k) + ': ' + pyRepr(x)).join(', ') + '}';
   return String(v);
 }
 
@@ -64,6 +65,7 @@ function reprArt(r) {
   if (/^['"]/.test(r)) return { art: 'text', wert: r.slice(1, -1).replace(/\\'/g, "'").replace(/\\\\/g, '\\') };
   if (/^-?\d+(\.\d+)?(e-?\d+)?$/.test(r)) return { art: 'zahl', wert: +r };
   if (r.startsWith('[')) return { art: 'liste' };
+  if (r.startsWith('{')) return { art: 'dict' };
   if (r.startsWith('Fehler')) return { art: 'fehler' };
   return { art: 'anderes' };
 }
@@ -117,6 +119,7 @@ function fehlerTipp(f, code) {
   if (/builtin_function_or_method|method' object/.test(f)) return 'Da fehlen wohl <b>Klammern</b> hinter einer Methode: <code>.lower()</code> statt <code>.lower</code>.';
   if (/round\(\) takes at most 2 arguments/.test(f)) return 'Kommazahlen schreibt man mit <b>Punkt</b>: <code>1.19</code>, nicht <code>1,19</code> (das Komma trennt sonst zwei Werte).';
   if (/expected ':'/.test(f)) return 'Am Ende der Zeile mit <code>def</code>, <code>if</code>, <code>else</code> oder <code>for</code> fehlt der <b>Doppelpunkt</b>.';
+  if (/KeyError/.test(f)) return 'Diesen <b>Schlüssel</b> gibt es im Wörterbuch nicht. Prüfe vorher mit <code>if schluessel in woerterbuch:</code> oder nimm <code>woerterbuch.get(schluessel, 0)</code>.';
   if (/is not defined/.test(f)) return 'Python kennt diesen Namen nicht: Tippfehler? Anführungszeichen vergessen? Groß/klein beachten!';
   if (/'<' not supported|'>' not supported/.test(f)) return 'Du vergleichst zwei Dinge, die nicht zusammenpassen (z. B. eine Liste mit einer Zahl). Prüfe, welche Variable du vergleichst.';
   return '';
@@ -135,10 +138,16 @@ function vergleichTipp(erwartet, bekommen) {
   if (typeof erwartet === 'number') {
     if (b.art === 'text') return 'Du gibst einen Text zurück, erwartet ist eine Zahl. Lass die Anführungszeichen weg.';
     if (b.art === 'bool') return 'Du gibst True/False zurück, erwartet ist eine Zahl.';
+    if (b.art === 'liste') return 'Du gibst eine Liste zurück, erwartet ist eine <b>einzelne Zahl</b>. Zähle oder addiere in einer Variable.';
     if (b.art === 'zahl') {
       if (Math.abs(b.wert - erwartet) < 0.05) return 'Fast! Hast du richtig gerundet?';
       return `Deine Zahl ist zu ${b.wert > erwartet ? 'groß' : 'klein'}. Rechne das Beispiel einmal im Kopf oder mit <code>print</code> nach.`;
     }
+  }
+  if (erwartet && typeof erwartet === 'object' && !Array.isArray(erwartet)) {
+    if (b.art === 'liste') return 'Du gibst eine Liste <code>[…]</code> zurück, erwartet ist ein Wörterbuch <code>{…}</code>.';
+    if (b.art !== 'dict') return 'Erwartet wird ein Wörterbuch (dict) mit geschweiften Klammern <code>{…}</code>.';
+    return 'Vergleiche Eintrag für Eintrag: Fehlt ein Wort, ist eine Anzahl falsch oder stimmt die Schreibweise eines Schlüssels nicht?';
   }
   if (typeof erwartet === 'string') {
     if (b.art !== 'text') return 'Erwartet wird ein Text (in Anführungszeichen).';

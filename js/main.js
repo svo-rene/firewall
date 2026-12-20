@@ -35,6 +35,7 @@ fensterEinrichten();
 editorEinrichten();
 sucheEinrichten();
 hefterEinrichten();
+hintergrundSetzen();
 document.getElementById('icon-suche').onclick = () => sucheOeffnen();
 panelEinrichten();
 kampagneZeigen();

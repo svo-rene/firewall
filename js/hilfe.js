@@ -318,6 +318,71 @@ Probiere sie mit <code>print(...)</code> unter deiner Funktion aus.`,
     autor: 'algo_anton', punkte: 610,
     antwort: `Du greifst auf eine Stelle zu, die es nicht gibt. Eine Liste mit 3 Elementen hat die Indizes 0, 1, 2 – <code>liste[3]</code> gibt den Fehler. Auch <code>liste[0]</code> geht schief, wenn die Liste leer ist.`,
   },
+  {
+    frage: 'Was ist ein Wörterbuch (dict) und wie lege ich Einträge an?',
+    stichworte: ['dict', 'wörterbuch', 'woerterbuch', 'dictionary', 'schlüssel', 'schluessel', 'wert', 'geschweifte klammern', '{}', 'eintrag'],
+    themen: ['dict', 'woerter', 'lager', 'telefon', 'wahl'],
+    autor: 'lehrer_lempel', punkte: 1520,
+    antwort: `Ein Wörterbuch speichert <b>Paare</b>: Schlüssel → Wert. Statt einer Nummer wie bei Listen benutzt du den Schlüssel, um an den Wert zu kommen.
+<pre>farben = {}                 # leeres Wörterbuch
+farben["Himmel"] = "blau"   # neuer Eintrag
+farben["Gras"] = "grün"
+print(farben["Himmel"])     # blau
+print("Sonne" in farben)    # False</pre>
+Geschweifte Klammern <code>{}</code>, nicht eckige!`,
+  },
+  {
+    frage: 'Wie zähle ich mit einem dict, wie oft etwas vorkommt?',
+    stichworte: ['zählen', 'zaehlen', 'wie oft', 'häufigkeit', 'haeufigkeit', 'dict', 'wörter zählen', 'vorkommen', 'anzahl'],
+    themen: ['woerter', 'wahl', 'dict'],
+    autor: 'zaehl_zora', punkte: 980,
+    antwort: `Das klassische Muster: Neue Dinge bekommen 1, bekannte werden um 1 erhöht.
+<pre>zaehler = {}
+for farbe in ["rot", "blau", "rot"]:
+    if farbe in zaehler:
+        zaehler[farbe] += 1
+    else:
+        zaehler[farbe] = 1
+# {"rot": 2, "blau": 1}</pre>
+Kürzer geht es mit <code>zaehler[farbe] = zaehler.get(farbe, 0) + 1</code>.`,
+  },
+  {
+    frage: 'KeyError – was heißt das?',
+    stichworte: ['keyerror', 'key error', 'schlüssel fehlt', 'dict absturz', 'gibt es nicht', 'get'],
+    themen: ['lager', 'telefon', 'dict'],
+    autor: 'bug_basti', punkte: 870,
+    antwort: `Du hast in einem Wörterbuch nach einem Schlüssel gefragt, den es nicht gibt.
+<pre>alter = {"Ada": 36}
+alter["Bob"]            # KeyError: 'Bob'
+if "Bob" in alter:      # erst prüfen …
+    print(alter["Bob"])
+alter.get("Bob", 0)     # … oder get mit Standardwert</pre>`,
+  },
+  {
+    frage: 'Liste in einer Liste – wie komme ich an die einzelnen Werte?',
+    stichworte: ['liste in liste', 'verschachtelt', 'tabelle', 'zwei schleifen', 'schleife in schleife', 'reihe', 'saal', 'matrix', '[][]'],
+    themen: ['beste_reihe', 'kinosaal'],
+    autor: 'py_oma', punkte: 1210,
+    antwort: `Mit zwei Klammern: zuerst die äußere Liste (z. B. die Zeile), dann die innere (die Spalte).
+<pre>feld = [["X", "O"], ["O", "X"]]
+feld[1][0]          # "O"
+for zeile in feld:
+    for zeichen in zeile:
+        print(zeichen)</pre>
+Brauchst du die <b>Nummer</b> der Zeile, nimm <code>for i in range(len(feld)):</code> und dann <code>feld[i]</code>.`,
+  },
+  {
+    frage: 'Wie komme ich nach z wieder zu a? (Buchstaben verschieben)',
+    stichworte: ['caesar', 'verschlüsseln', 'verschluesseln', 'buchstaben verschieben', 'alphabet', 'nach z', 'index', 'modulo', '%', 'im kreis'],
+    themen: ['caesar'],
+    autor: 'krypto_karl', punkte: 1404,
+    antwort: `Rechne mit <b>Positionen</b> statt mit Buchstaben und nimm am Ende den Rest beim Teilen durch 26:
+<pre>abc = "abcdefghijklmnopqrstuvwxyz"
+pos = abc.index("y")      # 24
+neu = (pos + 4) % 26      # 28 % 26 = 2
+print(abc[neu])           # c</pre>
+Das ist wie bei einer Uhr: Nach 23 Uhr kommt 0 Uhr.`,
+  },
 ];
 
 // ── Suche ──

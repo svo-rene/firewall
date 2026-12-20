@@ -13,6 +13,8 @@ function fensterOeffnen(id) {
   if (id === 'w-ebit') ebitZeigen();
   if (id === 'w-bank') bankZeigen();
   if (id === 'w-hefter') hefterZeigen();
+  if (id === 'w-arena') arenaZeigen();
+  if (id === 'w-design') designZeigen();
   taskleisteZeigen();
 }
 function fensterSchliessen(id) { document.getElementById(id).classList.remove('offen'); if (id === 'w-hefter') hefterAlleGelesen(); taskleisteZeigen(); }
@@ -57,8 +59,9 @@ function kampagneZeigen() {
     const art = k.mission ? 'mission' : (k.gegner || []).includes('ransomware') ? 'boss' : 'angriff';
     const icon = art === 'mission' ? '📧' : art === 'boss' ? '🔒' : '🦠';
     const zustand = i < S.schritt ? 'fertig' : i === S.schritt ? 'jetzt' : 'spaeter';
-    const titel = k.mission ? 'Mission: ' + auftragById(k.mission).kunde : 'Angriff: ' + k.angriff;
-    return `<span class="schritt ${art} ${zustand}" title="${titel}">${i < S.schritt ? '✔' : icon}</span>`;
+    const st = S.sterne[i] || 0;
+    const titel = k.mission ? 'Mission: ' + auftragById(k.mission).kunde : 'Angriff: ' + k.angriff + (i < S.schritt ? ' ' + '⭐'.repeat(st) + '☆'.repeat(3 - st) : '');
+    return `<span class="schritt ${art} ${zustand}" title="${titel}">${i < S.schritt ? '✔' : icon}${k.angriff && i < S.schritt ? `<i class="mini-sterne">${'★'.repeat(st)}</i>` : ''}</span>`;
   }).join('<span class="linie"></span>');
   const k = aktSchritt();
   document.getElementById('icon-angriff').hidden = !(k && k.angriff);
@@ -121,11 +124,14 @@ function alarm(titel, html, knoepfe) {
 
 function angriffWarnen() {
   const k = aktSchritt(); if (!k || !k.angriff) return;
-  const namen = k.gegner.map(g => GEGNER_TYPEN[g].icon + ' ' + GEGNER_TYPEN[g].name).join(', ');
-  const rek = S.versuche[S.schritt] ? `<p class="leise">Versuch ${S.versuche[S.schritt] + 1}.</p>` : '';
+  const typen = [...new Set(k.gegner)];
+  const namen = typen.map(g => { const T = GEGNER_TYPEN[g], n = k.gegner.filter(x => x === g).length;
+    return `<li>${T.icon} <b>${n > 1 ? n + '× ' : ''}${T.name}</b> – ${T.verhalten}</li>`; }).join('');
+  const rek = S.versuche[S.schritt] ? `<p class="leise">Versuch ${S.versuche[S.schritt] + 1}. Das Gelände ist diesmal flacher.</p>` : '';
   alarm('⚠️ Virenangriff: ' + k.angriff,
-    `<p>${k.text || 'Viren greifen an!'}</p><p>Gegner: <b>${namen}</b></p>${rek}${angebotHinweis()}`,
-    [['🛒 Erst einkaufen', () => fensterOeffnen('w-bytezon')], ['⚔️ Abwehren!', angriffStarten, 'gross']]);
+    `<p>${k.text || 'Viren greifen an!'}</p><ul class="gegner-liste">${namen}</ul>
+    <p class="leise">⭐ Sterne: gewinnen · am Ende noch mindestens die Hälfte deiner Leben · höchstens ${k.zuege || zuegeZiel(k)} Schüsse</p>${rek}${angebotHinweis()}`,
+    [['🛒 Erst einkaufen', () => fensterOeffnen('w-bytezon')], ['🎯 Erst üben', () => fensterOeffnen('w-arena')], ['⚔️ Abwehren!', () => angriffStarten(), 'gross']]);
 }
 
 // Nach einer erledigten Mission oder einem gewonnenen Angriff

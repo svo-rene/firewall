@@ -18,6 +18,8 @@
     <button class="icon" id="icon-bytezon" data-oeffne="w-bytezon"><span class="ic">🛒</span><span>Bytezon</span></button>
     <button class="icon" id="icon-ebit" data-oeffne="w-ebit"><span class="ic">🏷️</span><span>eBit</span></button>
     <button class="icon" id="icon-bank" data-oeffne="w-bank"><span class="ic">🏦</span><span>Sparbyte</span></button>
+    <button class="icon" id="icon-arena" data-oeffne="w-arena"><span class="ic">🎯</span><span>Schießstand</span></button>
+    <button class="icon" id="icon-design" data-oeffne="w-design"><span class="ic">🎨</span><span>PixelPracht</span></button>
     <button class="icon alarm" id="icon-angriff" hidden><span class="ic">⚠️</span><span>Angriff abwehren</span></button>
   </div>
 
@@ -119,6 +121,20 @@
     </div>
   </div>
 
+  <div class="fenster" id="w-arena" data-titel="🎯 Schießstand" style="left:340px; top:70px; width:520px; height:min(620px, calc(100% - 90px));">
+    <div class="titelleiste"><span>🎯 Schießstand &amp; Sterne</span><button class="zu" title="Schließen">✕</button></div>
+    <div class="inhalt" id="arena"></div>
+  </div>
+
+  <div class="fenster" id="w-design" data-titel="🎨 PixelPracht" style="left:400px; top:60px; width:620px; height:min(660px, calc(100% - 80px));">
+    <div class="titelleiste"><span>🎨 pixelpracht.example</span><button class="zu" title="Schließen">✕</button></div>
+    <div class="inhalt shop design">
+      <div class="pp-kopf"><span class="pp-logo">Pixel<b>Pracht</b></span><span class="leise">Sieht gut aus. Bringt nichts. Will man trotzdem.</span></div>
+      <div id="design-vorschau" class="design-vorschau"></div>
+      <div id="design-liste"></div>
+    </div>
+  </div>
+
   <div id="alarm-hinter" hidden>
     <div class="fenster alarm-fenster" id="w-alarm">
       <div class="titelleiste"><span id="alarm-titel"></span></div>
@@ -136,6 +152,7 @@
     <label>Kraft <input type="range" id="k-kraft" min="10" max="100" value="60"><b id="k-kraft-w">60</b></label>
     <button id="k-feuer" class="haupt">🔥 Feuer!</button>
     <div id="k-wind" class="k-wind"></div>
+    <div id="k-sterne" class="k-sterne"></div>
     <button id="k-aufgeben" class="klein">🏳️ Aufgeben</button>
     <div class="k-hilfe leise">↑ ↓ Winkel · ← → Kraft · 1–9, 0 Waffe · Leertaste feuern</div>
   </div>
@@ -164,6 +181,7 @@
 <script src="js/hilfe.js"></script>
 <script src="js/hefter.js"></script>
 <script src="js/laden.js"></script>
+<script src="js/design.js"></script>
 <script src="js/tour.js"></script>
 <script src="js/angriff.js"></script>
 <script src="js/main.js"></script>

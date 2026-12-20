@@ -1,4 +1,4 @@
-# Firewall – Idee (Stand 2026-12-12)
+# Firewall – Idee (Stand 2026-12-20)
 
 **Du bist Freelancer und programmierst Aufträge in Python. Mit dem Geld rüstest du deine Firewall auf, denn immer wieder greifen Viren deinen Rechner an. Dann wird es ein Rundenkampf im Stil von Tank Wars / Worms (eigene Figuren, eigener Look): Waffe wählen, Winkel und Kraft einstellen, feuern – danach sind die Viren dran.**
 
@@ -26,7 +26,7 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 📧 Mission → 🦠 Angriff → 📧 📧 zwei Missionen → 🦠 Angriff → 📧 lange Mission → 🦠 große Viruswelle → …
 
 - **Mission** (`{ mission: 'id' }`): Hauptauftrag, danach geht es weiter.
-- **Angriff** (`{ angriff, gegner, staerke, text }`): Rundenkampf. Wer verliert, rüstet auf und versucht es nochmal.
+- **Angriff** (`{ angriff, gegner, staerke, zuege, text }`): Rundenkampf. Wer verliert, rüstet auf und versucht es nochmal. `zuege` ist das Schussziel für den dritten ⭐ Stern.
 - **Nebenjobs**: Alle Aufträge, die nicht in der Kampagne stehen. Jederzeit machbar (sobald man das Konzept kann), bringen nur Geld – damit kommt man nach einer Niederlage weiter.
 
 ## Aufträge (Code-Editor)
@@ -37,7 +37,8 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 - Typische Fehler werden im Code erkannt und erklärt: `return` in der Schleife, `range(1, n)`, `range(n, 0)` ohne `-1`, Komma in Kommazahlen, `== "a" or "e"`, fehlende Klammern bei `.lower`, Zahl + Text, fehlendes `.lower()`/`.startswith()`
 - `pflicht: ['for']` verlangt eine Schleife, `verboten` sperrt Abkürzungen wie `max(`/`sorted(`
 - Die Lern-Seiten eines Auftrags stehen im 📒 Hefter, sobald man ihn geöffnet hat
-- Für Schnelle: schwerere Nebenjobs in der Listen-Phase (Durchschnitt, Palindrom, längstes Wort)
+- Für Schnelle: schwerere Nebenjobs (Schaltjahr, Quersumme, Durchschnitt, Palindrom, längstes Wort, Doppelte, Kinosaal, Telefonbuch, Wahlsieger)
+- **Späte Kampagne** mit schwereren Hauptmissionen: Wörterbücher (`haeufigkeit`, `lagerwert`), Caesar-Verschlüsselung, Liste in Liste (`beste_reihe`). Diese neuen Aufträge prüfen **nur über Tests** (viele Randfälle), ohne `pflicht`/`verboten` – wer anders programmiert (z. B. mit `get`, `Counter`, `enumerate`, `max(…, key=…)`), kommt genauso durch.
 - Alle sichtbaren Beispiele stimmen → **Grundlohn**
 - Auch die versteckten Tests (Randfälle) stimmen → **Bonus 🛡️ fehlerfrei**
 - Höchstens so viele Zeilen wie erwartet → **Bonus ✨ sauber**
@@ -50,6 +51,7 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 - Die Firewall steht fest (sie ist ja eine Mauer). Nur Winkel, Kraft und Waffe werden eingestellt: ↑ ↓ Winkel, ← → Kraft, 1–9/0 Waffe, Leertaste feuern – oder alles mit der Maus im Panel
 - Damit sie nie hinter einem Berg festsitzt, wird das Gelände direkt vor ihr beim Start abgeflacht
 - Bewegen können sich nur die Viren: Der Wurm kriecht jeden Zug näher
+- **Züge wie bei Worms:** Nach jedem Schuss der Firewall ist *ein* Virus dran, reihum. So bleiben Kämpfe gegen viele Viren fair.
 - **Wind** erst ab Stärke 2 (die ersten Angriffe sind windstill), angezeigt als Stufe 1–3 mit Richtung; er bleibt mindestens drei eigene Züge gleich und dreht dann höchstens um eine Stufe
 - Krater sind begrenzt: unter der Firewall höchstens 6 px, sonst höchstens 45 px tiefer als am Anfang (niemand versinkt in einer Grube)
 - Eigene Schüsse fliegen durch die eigene 🧱 Mauer; Spezialwaffen springen nach dem Schuss auf Ping zurück
@@ -59,9 +61,20 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 | Gegner | Besonderheit |
 |---|---|
 | ✉️ Spam-Bot | schwach, schießt zwei kleine Schüsse, ungenau |
-| 🐛 Wurm | kriecht jeden Zug auf dich zu |
-| 🐴 Trojaner | zielt besonders genau |
-| 🔒 Ransomware | Boss, 200 Leben, riesige Explosion |
+| 🐛 Wurm | kriecht heran, **teilt sich** bei halbem Leben in ein 🪱 Wurmteil |
+| 🐴 Trojaner | zielt genau, **tarnt sich** jeden zweiten Zug als 📄 Datei (dann halber Schaden) |
+| 📢 Adware | stellt **Pop-up-Fenster** in die Luft, die eigene Schüsse abfangen |
+| 🔒 Ransomware | Boss mit **3 Phasen**: ab ⅔ Leben Schild (30) + Spam-Bot, ab ⅓ Panik-Salven (3 Schüsse) |
+
+- **⭐ Sterne** pro Angriff: gewonnen · am Ende noch mindestens die halben Leben · höchstens `zuege` Schüsse. Jeder neue Stern bringt 10 🪙. Sterne schalten Designs bei 🎨 PixelPracht frei.
+- **📦 Datenkisten** im Gelände: Ein eigener Treffer öffnet sie (Geld, Munition für irgendeine freigeschaltete Waffe, Reparatur), Treffer der Viren zerstören sie.
+- **🌀 EMP**: alle Viren setzen einen Zug aus. **🔑 Entschlüsseler**: knackt Schild und Tarnung, fliegt durch Pop-ups.
+- Kopfgeld steigt mit jedem Angriff: 30 + 25 × Nummer des Angriffs (Boss +80).
+
+## 🎯 Schießstand
+
+- **Training**: Zielscheiben (eine schwebt am Ballon), Wind wählbar, eigene Waffen unbegrenzt, alle anderen je ein Probeschuss. Kein Geld, kein Risiko.
+- **Kämpfe wiederholen**: Jeder gewonnene Angriff lässt sich nochmal spielen, um fehlende Sterne zu holen. Verlieren kostet nichts, es gibt kein Kopfgeld.
 
 ## Einkaufen: Bytezon (Waffen) und eBit (Verbesserungen)
 
@@ -77,9 +90,11 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 | 🏀 while-Springer | springt zweimal vom Boden ab, dann Explosion | for |
 | 🎯 Lenkrakete | lenkt im Flug auf das nächste Virus zu | if |
 | 🌧️ Datenregen | am Einschlag fallen 4 Pakete vom Himmel | Listen |
-| ☢️ Format C: | riesige Explosion, teuer | – |
+| 🔑 Entschlüsseler | knackt Schilde und Tarnung, fliegt durch Pop-ups | dict |
+| 🌀 EMP-Stoß | **Einweg**: alle Viren setzen einen Zug aus | – |
+| ☢️ Format C: | **Einweg**: riesige Explosion | – |
 
-Waffen-Stufe = Schüsse pro Kampf.
+Waffen-Stufe = Schüsse in jedem Kampf. Dazu gibt es **📦 Nachschub**: Extra-Schüsse (40 % vom Grundpreis), die bleiben, bis man sie verschießt. **Einweg-Waffen** haben keine Stufen, jeder Schuss wird einzeln gekauft und ist danach weg.
 
 | Verbesserung (eBit) | Wirkung |
 |---|---|
@@ -95,6 +110,11 @@ Waffen-Stufe = Schüsse pro Kampf.
 | 🧯 Notfall-Backup | einmal pro Kampf: nach Systemabsturz mit 30/50 Leben weiter |
 | 📦 Sandbox | die ersten 1–2 Treffer prallen ab (braucht for) |
 | 📡 Störsender | Viren zielen ungenauer (braucht Listen) |
+| 📦 Kistenfinder | +1 Datenkiste pro Kampf |
+| 🍀 Glücks-Bit | Kisten enthalten mehr |
+| 🔧 Waffen-Tuning | +15 % Radius für Spezialwaffen (braucht dict) |
+
+**🎨 PixelPracht** (Design-Shop, reiner Geld-Abfluss ohne Spielvorteil): Farben, Symbole, Schussspuren, Siegesjubel und Desktop-Hintergründe für 60–400 🪙, manche erst ab einer bestimmten Zahl ⭐ Sterne.
 
 **⚡ Blitzangebote:** Nach jeder Mission und jedem gewonnenen Angriff ist ein zufälliger Artikel 20–40 % günstiger, bis zum nächsten Schritt im Fahrplan. Das Angebot steht in den Shops und in den Meldungen.
 

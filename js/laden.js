@@ -37,10 +37,19 @@ function kaufen(u, preis, laden) {
 
 function sterneHtml(n) { const v = Math.round(n); return '★'.repeat(v) + '☆'.repeat(5 - v) + ` <span class="leise">${String(n).replace('.', ',')}</span>`; }
 
+// 📦 Nachschub: ein Extra-Schuss, der bleibt, bis man ihn verschießt
+function vorratKaufen(u) {
+  const preis = nachschubPreis(u);
+  buchen(-preis, 'Bytezon', `${u.einweg ? 'Einweg' : 'Nachschub'}: ${u.name} (+1 Schuss)`);
+  S.vorrat[u.id] = vorrat(u.id) + 1;
+  speichern(); shopsZeigen(); taskleisteZeigen();
+}
+
 function bytezonZeigen() {
   const box = document.getElementById('bytezon-liste');
   box.innerHTML = angebotHinweis();
-  sortiert(WAFFEN.filter(u => u.max)).forEach(u => {
+  sortiert(WAFFEN.filter(u => u.max || u.einweg)).forEach(u => {
+    if (u.einweg) return box.appendChild(einwegKarte(u));
     const st = lv(u.id), voll = st >= u.max, frei = kann(u.braucht), preis = aktPreis(u), deal = frei && !voll && istAngebot(u);
     const d = document.createElement('div');
     d.className = 'produkt' + (frei ? '' : ' gesperrt') + (deal ? ' deal' : '');
@@ -50,7 +59,8 @@ function bytezonZeigen() {
         <div class="p-sterne">${sterneHtml(u.sterne)} <span class="leise">${u.bewertungen.toLocaleString('de-DE')} Bewertungen</span></div>
         <div class="p-werbung">${u.werbung}</div>
         <div class="p-rezension">${u.rezension}</div>
-        <div class="p-stufe">Im Arsenal: ${'■'.repeat(st)}${'□'.repeat(u.max - st)} <span class="leise">(jede Stufe = 1 Schuss pro Kampf)</span></div>
+        <div class="p-stufe">Im Arsenal: ${'■'.repeat(st)}${'□'.repeat(u.max - st)} <span class="leise">(jede Stufe = 1 Schuss in jedem Kampf)</span></div>
+        ${st ? `<div class="p-vorrat">📦 Nachschub-Vorrat: <b>${vorrat(u.id)}</b> <span class="leise">Extra-Schüsse, die bleiben, bis du sie verschießt</span></div>` : ''}
         ${frei ? '' : `<div class="p-gesperrt">Nicht lieferbar: Du brauchst erst <b>${KONZEPTE[u.braucht]}</b> aus einer Mission.</div>`}
       </div>
       <div class="p-kauf">
@@ -63,8 +73,35 @@ function bytezonZeigen() {
     if (!voll && frei && S.credits < preis) b.title = 'Zu wenig Geld auf dem Konto';
     b.onclick = () => kaufen(u, preis, 'Bytezon');
     d.querySelector('.p-kauf').appendChild(b);
+    if (st) {
+      const n = document.createElement('button'), np = nachschubPreis(u);
+      n.className = "klein"; n.textContent = `📦 +1 Schuss · ${np} 🪙`; n.title = "Nachschub: Extra-Schuss, der bleibt, bis du ihn verschießt";
+      n.disabled = S.credits < np; n.onclick = () => vorratKaufen(u);
+      d.querySelector('.p-kauf').appendChild(n);
+    }
     box.appendChild(d);
   });
+}
+
+function einwegKarte(u) {
+  const frei = kann(u.braucht), v = vorrat(u.id);
+  const d = document.createElement('div');
+  d.className = 'produkt einweg' + (frei ? '' : ' gesperrt');
+  d.innerHTML = `<div class="p-bild">${frei ? u.icon : '🔒'}<span class="einweg-badge">Einweg</span></div>
+    <div class="p-text">
+      <div class="p-name">${u.name} <span class="leise">– ${u.text}</span></div>
+      <div class="p-sterne">${sterneHtml(u.sterne)} <span class="leise">${u.bewertungen.toLocaleString('de-DE')} Bewertungen</span></div>
+      <div class="p-werbung">${u.werbung}</div>
+      <div class="p-rezension">${u.rezension}</div>
+      <div class="p-vorrat">📦 Im Vorrat: <b>${v}</b> <span class="leise">– jeder Schuss ist danach weg, du musst nachkaufen</span></div>
+    </div>
+    <div class="p-kauf"><div class="p-preis">${u.preis} 🪙</div><div class="p-prime">pro Schuss</div></div>`;
+  const b = document.createElement('button');
+  b.textContent = 'In den Vorrat';
+  b.disabled = !frei || S.credits < u.preis;
+  b.onclick = () => vorratKaufen(u);
+  d.querySelector('.p-kauf').appendChild(b);
+  return d;
 }
 
 function ebitZeigen() {
@@ -114,4 +151,5 @@ function shopsZeigen() {
   if (document.getElementById('w-bytezon').classList.contains('offen')) bytezonZeigen();
   if (document.getElementById('w-ebit').classList.contains('offen')) ebitZeigen();
   if (document.getElementById('w-bank').classList.contains('offen')) bankZeigen();
+  if (document.getElementById('w-design').classList.contains('offen')) designZeigen();
 }

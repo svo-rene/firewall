@@ -29,6 +29,7 @@ const HEFTER_GRUNDLAGEN = [
     text: `Bei einem Virenangriff bist du die Firewall links. Du stellst nur <b>Winkel</b> und <b>Kraft</b> ein und wählst eine <b>Waffe</b>.
     <ul>
       <li>↑ ↓ Winkel · ← → Kraft · Zifferntasten Waffe · Leertaste feuern</li>
+      <li>Nach jedem deiner Schüsse ist <b>ein</b> Virus dran, reihum.</li>
       <li>Zu kurz? Mehr Kraft oder einen Winkel näher an 45°. Zu weit? Weniger Kraft. Bei 45° bringt jeder Kraftpunkt ungefähr gleich viel mehr Weite.</li>
       <li>Verloren? Beim nächsten Versuch ist das Gelände etwas flacher.</li>
       <li>Ab dem dritten Angriff kann <b>Wind</b> wehen. Die Zahl sagt, wie stark (1 bis 3), die Pfeile, wohin. Gegen den Wind brauchst du mehr Kraft, mit dem Wind weniger. Er bleibt mindestens drei Züge gleich – merk dir, was geklappt hat!</li>
@@ -36,6 +37,16 @@ const HEFTER_GRUNDLAGEN = [
       <li>Deine 🧱 Mauer fängt nur Schüsse der Viren ab – deine eigenen fliegen hindurch.</li>
       <li>Spezialwaffen springen nach dem Schuss wieder auf 🔹 Ping zurück.</li>
       <li>Merke dir Winkel und Kraft von guten Schüssen – hier im Hefter ist Platz dafür!</li>
+    </ul>
+    <b>⭐ Sterne:</b> Pro Angriff gibt es bis zu drei: gewinnen · am Ende noch mindestens die Hälfte deiner Leben · nicht mehr Schüsse als das Ziel. Fehlende Sterne holst du dir im 🎯 Schießstand. Jeder neue Stern bringt 10 🪙, viele Sterne schalten Designs bei 🎨 PixelPracht frei.<br>
+    <b>📦 Datenkisten:</b> Triff sie mit einem Schuss – drin sind Geld, Munition oder eine Reparatur. Treffen die Viren eine Kiste, ist sie kaputt.<br>
+    <b>🦠 Die Viren:</b>
+    <ul>
+      <li>✉️ <b>Spam-Bot</b> schießt immer zweimal, aber ungenau.</li>
+      <li>🐛 <b>Wurm</b> kriecht heran. Bei halbem Leben teilt er sich in ein kleines Wurmteil – lieber mit einem kräftigen Schuss erledigen.</li>
+      <li>🐴 <b>Trojaner</b> zielt genau und tarnt sich jeden zweiten Zug als 📄 Datei. Getarnt bekommt er nur halben Schaden – schieß dann lieber auf ein anderes Virus.</li>
+      <li>📢 <b>Adware</b> stellt Pop-up-Fenster in die Luft. Die fangen deine Schüsse ab. Schieß sie weg (eine Explosion in der Nähe reicht) oder steil darüber hinweg.</li>
+      <li>🔒 <b>Ransomware</b> hat drei Phasen: Ab ⅔ Leben fährt sie einen Schild hoch und ruft einen Spam-Bot, ab ⅓ schießt sie drei Mal pro Zug. Der 🔑 Entschlüsseler knackt Schilde und Tarnung.</li>
     </ul>
     Neue Waffen gibt es bei 🛒 Bytezon, Verbesserungen bei 🏷️ eBit. Manche gibt es erst, wenn du einen neuen Programmierbegriff gelernt hast.`,
     code: '' },

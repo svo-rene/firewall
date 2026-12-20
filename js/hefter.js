@@ -38,7 +38,7 @@ const HEFTER_GRUNDLAGEN = [
       <li>Spezialwaffen springen nach dem Schuss wieder auf 🔹 Ping zurück.</li>
       <li>Merke dir Winkel und Kraft von guten Schüssen – hier im Hefter ist Platz dafür!</li>
     </ul>
-    <b>⭐ Sterne:</b> Pro Angriff gibt es bis zu drei: gewinnen · am Ende noch mindestens die Hälfte deiner Leben · nicht mehr Schüsse als das Ziel. Fehlende Sterne holst du dir im 🎯 Schießstand. Jeder neue Stern bringt 10 🪙, viele Sterne schalten Designs bei 🎨 PixelPracht frei.<br>
+    <b>⭐ Sterne:</b> Pro Angriff gibt es bis zu drei: gewinnen · am Ende noch mindestens die Hälfte deiner Leben · nicht mehr Schüsse als das Ziel. Fehlende Sterne holst du dir auf dem 🎯 Trainingsplatz. Jeder neue Stern bringt 10 🪙, viele Sterne schalten Designs bei 🎨 PixelPracht frei.<br>
     <b>📦 Datenkisten:</b> Triff sie mit einem Schuss – drin sind Geld, Munition oder eine Reparatur. Treffen die Viren eine Kiste, ist sie kaputt.<br>
     <b>🦠 Die Viren:</b>
     <ul>

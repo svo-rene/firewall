@@ -53,7 +53,7 @@ function designZeigen() {
       b.className = 'klein';
       b.textContent = aktiv ? '✔' : hat ? 'Benutzen' : fehlenSterne ? `🔒 ${d.sterne} ⭐` : 'Kaufen';
       b.disabled = aktiv || (!hat && (fehlenSterne || S.credits < d.preis));
-      if (!hat && fehlenSterne) b.title = `Du brauchst ${d.sterne} Sterne aus Kämpfen (🎯 Schießstand: Kämpfe wiederholen)`;
+      if (!hat && fehlenSterne) b.title = `Du brauchst ${d.sterne} Sterne aus Kämpfen (🎯 Trainingsplatz: Kämpfe wiederholen)`;
       b.onclick = () => designWaehlen(d);
       k.appendChild(b);
       reihe.appendChild(k);

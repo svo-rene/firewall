@@ -110,11 +110,11 @@ function windSetzen(stufe) { G.windStufe = stufe; G.wind = stufe * 0.25; }
 
 // ── Start ──
 // opt.modus: 'kampagne' (aktueller Fahrplan-Schritt), 'wiederholung' (gewonnener Angriff, nur für ⭐ Sterne),
-//            'training' (🎯 Schießstand: Zielscheiben, kein Risiko). opt.schritt, opt.wind (nur Training)
+//            'training' (🎯 Trainingsplatz: Zielscheiben, kein Risiko). opt.schritt, opt.wind (nur Training)
 function angriffStarten(opt = {}) {
   const modus = opt.modus || 'kampagne';
   const schrittNr = modus === 'wiederholung' ? opt.schritt : S.schritt;
-  const k = modus === 'training' ? { angriff: '🎯 Schießstand', gegner: ['ziel', 'ziel', 'ziel'], staerke: 1, training: true } : KAMPAGNE[schrittNr];
+  const k = modus === 'training' ? { angriff: '🎯 Trainingsplatz', gegner: ['ziel', 'ziel', 'ziel'], staerke: 1, training: true } : KAMPAGNE[schrittNr];
   if (!k || !k.angriff) return;
   document.querySelectorAll('.fenster.offen').forEach(f => f.classList.remove('offen'));
   taskleisteZeigen();
@@ -190,7 +190,7 @@ function virusSetzen(typ, x, y) {
   return e;
 }
 
-// 🎯 Schießstand: drei Zielscheiben, eine davon schwebt in der Luft
+// 🎯 Trainingsplatz: drei Zielscheiben, eine davon schwebt in der Luft
 function zieleSetzen(neu) {
   const xs = [];
   while (xs.length < 3) { const x = B * (0.35 + Math.random() * 0.6); if (xs.every(a => Math.abs(a - x) > 70)) xs.push(x); }
@@ -793,7 +793,7 @@ function kampfEnde(sieg) {
       if (sternLohn) buchen(sternLohn, 'CERT – Computer-Notfallteam', `Sterne-Bonus: ${g.k.angriff}`);
       speichern();
       alarm('🛡️ Angriff abgewehrt!', `<p>Alle Viren gelöscht. Dein Rechner ist sicher – vorerst.</p>${sternZeile}<p>Belohnung: <b>+${lohn} 🪙</b>${lohn > grund ? ` <span class="leise">(davon ${lohn - grund} 🪙 💰 Bug-Bounty)</span>` : ''}${sternLohn ? ` und <b>+${sternLohn} 🪙</b> für ${neu} Stern${neu === 1 ? '' : 'e'}` : ''}</p>` +
-        (sterne < 3 ? '<p class="leise">Fehlende Sterne kannst du dir später im 🎯 Schießstand holen.</p>' : ''),
+        (sterne < 3 ? '<p class="leise">Fehlende Sterne kannst du dir später auf dem 🎯 Trainingsplatz holen.</p>' : ''),
         [['Weiter', () => { zu(); weiter(); }, 'gross']]);
     } else {
       speichern();
@@ -807,7 +807,7 @@ function kampfEnde(sieg) {
       if (kaufbar.length) tipps.push(`🛒 Du kannst dir gerade leisten: ${kaufbar.slice(0, 5).map(u => u.icon + ' ' + u.name).join(', ')}${kaufbar.length > 5 ? ' …' : ''}`);
       const ang = S.angebot && artikel(S.angebot.id);
       if (ang && lv(ang.id) < ang.max) tipps.push(`⚡ Blitzangebot: ${ang.icon} ${ang.name} gerade ${S.angebot.rabatt} % günstiger!`);
-      tipps.push('🎯 Im Schießstand kannst du ohne Risiko üben – mit allen Waffen, die du hast, und je einem Probeschuss mit den anderen.');
+      tipps.push('🎯 Auf dem Trainingsplatz kannst du ohne Risiko üben – mit allen Waffen, die du hast, und je einem Probeschuss mit den anderen.');
       tipps.push('📒 Im Hefter (Seite „Kampf“) stehen Tipps zum Zielen und zu den Viren.');
       const neben = postfachEintraege().neben.filter(a => !(S.auftraege[a.id] || {}).basis);
       if (neben.length) tipps.push(`💼 ${neben.length} Nebenjob${neben.length > 1 ? 's' : ''} im Postfach bringen Geld.`);
@@ -820,7 +820,7 @@ function kampfEnde(sieg) {
   }, sieg && design('jubel').wert === 'feuerwerk' ? 2200 : 1300);
 }
 
-// ── 🎯 Schießstand (Fenster) ──
+// ── 🎯 Trainingsplatz (Fenster) ──
 function arenaZeigen() {
   const box = document.getElementById('arena');
   const kaempfe = KAMPAGNE.map((k, i) => ({ k, i })).filter(({ k, i }) => k.angriff && i < S.schritt);

@@ -8,7 +8,7 @@ const TOUR = [
   { ziel: '#icon-suche', titel: '🔎 Suchfix', text: 'Du hängst fest? Such im Netz! Gib deine Frage oder die Fehlermeldung ein, zum Beispiel „meine Funktion gibt None zurück“. Die Lösung steht da nicht – aber gute Tipps.' },
   { ziel: '#icon-bytezon', titel: '🛒 Bytezon', text: 'Der große Online-Shop für <b>Waffen</b> gegen Viren. Manche Waffen sind erst lieferbar, wenn du den passenden Programmierbegriff gelernt hast.' },
   { ziel: '#icon-ebit', titel: '🏷️ eBit', text: 'Gebrauchte <b>Verbesserungen</b> von privat: mehr Speicher, Zielhilfe, eine Mauer vor deiner Firewall … Halte Ausschau nach <b>⚡ Blitzangeboten</b>!' },
-  { ziel: '#icon-arena', titel: '🎯 Schießstand', text: 'Hier übst du das Zielen ohne Risiko. Gewonnene Angriffe kannst du hier wiederholen und <b>⭐ Sterne</b> sammeln.' },
+  { ziel: '#icon-arena', titel: '🎯 Trainingsplatz', text: 'Hier übst du das Zielen ohne Risiko. Gewonnene Angriffe kannst du hier wiederholen und <b>⭐ Sterne</b> sammeln.' },
   { ziel: '#icon-design', titel: '🎨 PixelPracht', text: 'Geld übrig? Hier gibt es neue Farben, Symbole und Schussspuren für deine Firewall. Manche Designs gibt es nur mit genug ⭐ Sternen.' },
   { ziel: '#icon-bank', titel: '🏦 Sparbyte', text: 'Deine Banking-App. Hier siehst du jeden <b>Lohn</b>, den dir Kunden überweisen, und jede <b>Ausgabe</b> beim Einkaufen.' },
   { ziel: '#k-credits', titel: '🪙 Kontostand', text: 'Dein aktueller Kontostand steht immer unten in der Taskleiste.' },

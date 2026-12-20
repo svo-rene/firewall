@@ -71,7 +71,7 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 - **🌀 EMP**: alle Viren setzen einen Zug aus. **🔑 Entschlüsseler**: knackt Schild und Tarnung, fliegt durch Pop-ups.
 - Kopfgeld steigt mit jedem Angriff: 30 + 25 × Nummer des Angriffs (Boss +80).
 
-## 🎯 Schießstand
+## 🎯 Trainingsplatz
 
 - **Training**: Zielscheiben (eine schwebt am Ballon), Wind wählbar, eigene Waffen unbegrenzt, alle anderen je ein Probeschuss. Kein Geld, kein Risiko.
 - **Kämpfe wiederholen**: Jeder gewonnene Angriff lässt sich nochmal spielen, um fehlende Sterne zu holen. Verlieren kostet nichts, es gibt kein Kopfgeld.

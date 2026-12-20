@@ -73,8 +73,11 @@ function ohneTexte(code) { return code.replace(/#.*$/gm, '').replace(/"[^"\n]*"|
 // Typische Anfängerfehler direkt im Code erkennen. Liefert einen Hinweis oder ''.
 function codeTipp(a, code, res) {
   const c = ohneTexte(code), zeilen = c.split('\n');
+  const params = ((code.match(/def\s+\w+\s*\(([^)]*)\)/) || [])[1] || '').split(',').map(p => p.trim()).filter(Boolean);
   const falsch = res.fehler || res.tests.some(t => !t.ok);
   if (!falsch) return '';
+  const inQuotes = params.find(p => new RegExp(`["']${p}["']`).test(code));
+  if (inQuotes) return `<code>"${w(inQuotes)}"</code> in Anführungszeichen ist ein fester <b>Text</b>, nicht deine Variable. Lass die Anführungszeichen weg: <code>${w(inQuotes)}</code>.`;
   if (/\d,\d+(\s*[^)\d\s]|\s*$)/m.test(c)) return 'Steht da eine Kommazahl mit <b>Komma</b>? In Python schreibt man Kommazahlen mit <b>Punkt</b>: <code>1.19</code> statt <code>1,19</code>.';
   if (/==\s*""\s+or\s+""/.test(c)) return '<code>x == "a" or "e"</code> prüft nicht, ob x gleich "e" ist – <code>"e"</code> allein gilt immer als wahr. Schreib es aus (<code>x == "a" or x == "e"</code>) oder kürzer: <code>x in "ae"</code>.';
   if (/\.(lower|upper|startswith|endswith|strip|split)(?!\s*\()/.test(c)) return 'Bei <code>.lower</code> & Co. fehlen die <b>Klammern</b>: <code>text.lower()</code>.';
@@ -87,25 +90,29 @@ function codeTipp(a, code, res) {
       const t = zeilen[j].match(/^\s*/)[0].length;
       if (t <= tiefe) break;
       if (/^\s*return\b/.test(zeilen[j]) && !/return\s+True\b/.test(zeilen[j]))
-        return 'In deiner Schleife steht ein <code>return</code>. Das beendet die Funktion <b>sofort, schon im ersten Durchlauf</b>. Gehört es nicht <b>nach</b> die Schleife (weniger weit eingerückt)?';
+        return `In <b>Zeile ${j + 1}</b> steht <code>${w(code.split('\n')[j].trim())}</code> in der Schleife. Das beendet die Funktion <b>sofort, schon im ersten Durchlauf</b>. Gehört es nicht <b>nach</b> die Schleife (weniger weit eingerückt)?` +
+          (c.split('\n').slice(i, j).some(z => /return\s+True/.test(z)) ? ' Das <code>return True</code> darf in der Schleife bleiben – nur das „nicht gefunden“-Ergebnis kommt ans Ende.' : '');
     }
   }
   const r = c.match(/range\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)/);
   if (r) {
     const [, start, stop] = r;
     if (/^[a-z_]\w*$/i.test(start) && /^-?\d+$/.test(stop) && +stop <= 1) return `<code>range(${start}, ${stop})</code> läuft <b>kein einziges Mal</b>, weil es nur aufwärts zählt. Rückwärts braucht range einen Schritt <code>-1</code>: <code>range(start, stop, -1)</code> – und stop ist nicht mehr dabei.`;
-    if (/^\d+$/.test(start) && /^[a-z_]\w*$/i.test(stop) && a.achtung && a.achtung.join(' ').includes('n + 1')) return `<code>range(${start}, ${stop})</code> hört <b>vor</b> ${stop} auf – die letzte Zahl fehlt. Schau unter „⚠️ Achte auf“.`;
+    if (start === '1' && /^[a-z_]\w*$/i.test(stop)) return `<code>range(${start}, ${stop})</code> hört <b>vor</b> ${stop} auf – die letzte Zahl fehlt. Für 1 bis einschließlich ${stop}: <code>range(1, ${stop} + 1)</code>. Brauchst du nur ${stop} Wiederholungen, reicht <code>range(${stop})</code>.`;
   }
   if (/range\(\s*\w+\s*,\s*\w+\s*\)/.test(c) && a.achtung && a.achtung.join(' ').includes('-1')) return 'Rückwärts zählen geht nur mit einem dritten Wert: <code>range(start, stop, -1)</code>.';
   const tipps = (a.achtung || []).join(' ') + (a.hinweise || []).join(' ');
+  if (tipps.includes('%') && !c.includes('%') && /\/\s*2/.test(c)) return '<code>/</code> teilt nur. Den <b>Rest</b> beim Teilen bekommst du mit <code>%</code>: <code>7 % 2</code> ist <code>1</code>.';
   if (tipps.includes('startswith') && !c.includes('startswith')) return 'Gezählt werden soll nur, was mit dem Wort <b>anfängt</b> – nicht, was es irgendwo enthält. Dafür gibt es <code>text.startswith("…")</code>.';
   if (tipps.includes('.lower()') && !/\.(lower|upper)\(\)/.test(c)) return 'Denk an <b>Groß- und Kleinschreibung</b>: Mit <code>.lower()</code> wird alles klein, dann musst du nur noch kleine Buchstaben prüfen.';
   return '';
 }
 
 // Englische Python-Fehler zusätzlich in Schülersprache erklären
-function fehlerTipp(f) {
+function fehlerTipp(f, code) {
   if (!f) return '';
+  if (/invalid syntax|expected ':'/.test(f) && /^\s*(if|elif|while)\b[^\n]*[^=!<>]=[^=]/m.test(code || '')) return 'In einer Bedingung vergleicht man mit <code>==</code> (zwei Gleichheitszeichen). Ein einzelnes <code>=</code> speichert nur einen Wert.';
+  if (/referenced before assignment|cannot access local variable|UnboundLocalError|keinen Startwert/.test(f)) return 'Du benutzt eine Variable, bevor sie einen <b>Startwert</b> hat. Leg sie vorher an, z. B. <code>anzahl = 0</code> vor der Schleife.';
   if (/can only concatenate str|unsupported operand type\(s\) for \+: 'int' and 'str'|for \+: 'float' and 'str'/.test(f)) return 'Du willst eine <b>Zahl</b> und einen <b>Text</b> mit <code>+</code> verbinden. Wandle die Zahl erst um: <code>str(zahl)</code>.';
   if (/builtin_function_or_method|method' object/.test(f)) return 'Da fehlen wohl <b>Klammern</b> hinter einer Methode: <code>.lower()</code> statt <code>.lower</code>.';
   if (/round\(\) takes at most 2 arguments/.test(f)) return 'Kommazahlen schreibt man mit <b>Punkt</b>: <code>1.19</code>, nicht <code>1,19</code> (das Komma trennt sonst zwei Werte).';
@@ -138,7 +145,7 @@ function vergleichTipp(erwartet, bekommen) {
     const x = b.wert;
     if (x.toLowerCase() === erwartet.toLowerCase()) return 'Fast! Achte auf Groß- und Kleinschreibung.';
     if (x.replace(/\s/g, '') === erwartet.replace(/\s/g, '')) return 'Fast! Es stimmt bis auf die <b>Leerzeichen</b>.';
-    if (x.replace(/[^\wäöüß]/gi, '') === erwartet.replace(/[^\wäöüß]/gi, '')) return 'Fast! Es fehlen oder stören <b>Satzzeichen</b> (Komma, Ausrufezeichen …).';
+    if (/\w/.test(erwartet) && x.replace(/[^\wäöüß]/gi, '') === erwartet.replace(/[^\wäöüß]/gi, '')) return 'Fast! Es fehlen oder stören <b>Satzzeichen</b> (Komma, Ausrufezeichen …).';
     if (erwartet.startsWith(x)) return `Der Anfang stimmt, aber es fehlt noch etwas: <code>${w(JSON.stringify(erwartet.slice(x.length)))}</code>.`;
     if (x.startsWith(erwartet)) return `Da ist am Ende zu viel: <code>${w(JSON.stringify(x.slice(erwartet.length)))}</code>.`;
   }
@@ -165,14 +172,14 @@ async function ausfuehren(abgeben) {
   const fehlt = (a.pflicht || []).find(p => !new RegExp('\\b' + p + '\\b').test(ohneTexte(code)));
   const tests = abgeben ? [...a.tests, ...a.versteckt] : a.tests;
   const res = verboten ? { fehler: `Der Kunde hat ${verboten} verboten – er will sehen, dass du es selbst programmierst.`, tests: [] }
-    : fehlt ? { fehler: `Der Kunde möchte eine ${fehlt}-Schleife in deinem Code sehen.`, tests: [] }
     : await PY.pruefe(code, a.funktion, tests);
+  if (fehlt && !res.fehler) { res.fehler = `Der Kunde möchte eine ${fehlt}-Schleife in deinem Code sehen.`; res.tests = []; }
   document.querySelectorAll('.lauf').forEach(b => b.disabled = false);
 
   let html = '';
   if (res.fehler) html += `<div class="fehler">❌ ${w(res.fehler)}</div>`;
   const fehlerAusTests = res.fehler || (res.tests.find(t => !t.ok && t.bekommen.startsWith('Fehler')) || {}).bekommen;
-  const ftipp = fehlerTipp(fehlerAusTests), ctipp = ftipp ? '' : codeTipp(a, code, res), hauptTipp = ftipp || ctipp;
+  const ftipp = fehlerTipp(fehlerAusTests, code), ctipp = ftipp ? '' : codeTipp(a, code, res), hauptTipp = ftipp || ctipp;
   if (hauptTipp) html += `<div class="test-tipp gross">💡 ${hauptTipp}</div>`;
   res.tests.forEach((t, i) => {
     const tt = tests[i], verst = i >= a.tests.length;

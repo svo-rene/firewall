@@ -7,7 +7,7 @@ const GEGNER_TYPEN = {
   wurm: { name: 'Wurm', icon: '🐛', hp: 70, farbe: '#d65cff', ungenau: 1, laufen: 110,
     waffe: { name: 'Wurmloch', schaden: 22, radius: 30 } },
   trojaner: { name: 'Trojaner', icon: '🐴', hp: 70, farbe: '#ff4757', ungenau: -2, laufen: 40,
-    waffe: { name: 'Hintertür', schaden: 28, radius: 34 } },
+    waffe: { name: 'Hintertür', schaden: 24, radius: 34 } },
   ransomware: { name: 'Ransomware', icon: '🔒', hp: 200, farbe: '#b3001b', ungenau: 0, laufen: 0, gross: true,
     waffe: { name: 'Verschlüsselungsbombe', schaden: 38, radius: 60 } },
 };
@@ -42,9 +42,10 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { tasten[e.key.toLowerCase()] = false; });
 
 // ── Gelände (Höhenkarte: top[x] = y der Oberfläche) ──
+// Nach jeder Niederlage im selben Angriff wird das Gelände flacher (höchstens um die Hälfte)
 function gelaendeErzeugen() {
-  const t = new Float32Array(B), a = [], basis = H * 0.62;
-  for (let i = 0; i < 4; i++) a.push([Math.random() * 6.3, (1 + i * 1.7 + Math.random()) * Math.PI * 2 / B, H * (0.09 / (i + 1))]);
+  const t = new Float32Array(B), a = [], basis = H * 0.62, flach = 1 - 0.25 * Math.min(2, S.versuche[S.schritt] || 0);
+  for (let i = 0; i < 4; i++) a.push([Math.random() * 6.3, (1 + i * 1.7 + Math.random()) * Math.PI * 2 / B, flach * H * (0.09 / (i + 1))]);
   for (let x = 0; x < B; x++) t[x] = basis + a.reduce((s, [p, f, h]) => s + Math.sin(x * f + p) * h, 0);
   return t;
 }
@@ -103,13 +104,14 @@ function angriffStarten() {
   cv.hidden = false; document.getElementById('kampf-panel').hidden = false;
   document.getElementById('icons').hidden = true;
   B = cv.width = cv.clientWidth; H = cv.height = cv.clientHeight;
-  VMAX = Math.sqrt(B * GRAV) * 1.05;
+  VMAX = Math.sqrt(B * GRAV * 1.1); // Kraft 100 bei 45° ≈ etwas mehr als die ganze Breite, 1 Kraftpunkt ≈ 1 % der Breite
 
   G = { k, staerke: k.staerke || 1, einheiten: [], geschosse: [], warteschuesse: [], partikel: [], texte: [],
     wind: 0, zug: -1, phase: 'start', pause: 0, ende: false, waffe: 'ping', munition: {} };
   G.top = gelaendeErzeugen();
   // 🔋 Turbo-Akku: +1 Schuss je Stufe für jede gekaufte Spezialwaffe
-  WAFFEN.forEach(wf => { G.munition[wf.id] = !wf.max ? Infinity : lv(wf.id) ? lv(wf.id) + lv('akku') : 0; });
+  let akku = 4 * lv('akku'); // +1 Schuss für bis zu 4 Spezialwaffen
+  WAFFEN.forEach(wf => { G.munition[wf.id] = !wf.max ? Infinity : lv(wf.id) ? lv(wf.id) + (akku-- > 0 ? 1 : 0) : 0; });
   G.sandbox = lv('sandbox'); G.backupBenutzt = false; G.marker = null;
 
   const maxHp = 100 + 25 * lv('speicher');
@@ -195,7 +197,7 @@ function panelZeigen() {
   if (sp) document.getElementById('k-waffen').title = wahl.name + ': ' + wahl.text;
   const st = G.windStufe || 0;
   document.getElementById('k-wind').innerHTML = st === 0 ? '💨 Kein Wind' :
-    `💨 Wind <b>${Math.abs(st)}</b> ${st < 0 ? '◀'.repeat(-st) + ' nach links' : '▶'.repeat(st) + ' nach rechts'}${G.staerke >= 2 ? `<br><small>dreht frühestens in ${4 - G.windRunden} Zug/Zügen</small>` : ''}`;
+    `💨 Wind <b>${Math.abs(st)}</b> ${st < 0 ? '◀'.repeat(-st) + ' nach links' : '▶'.repeat(st) + ' nach rechts'}${G.staerke >= 2 ? `<br><small>dreht frühestens in ${4 - G.windRunden === 1 ? 'einem Zug' : (4 - G.windRunden) + ' Zügen'}</small>` : ''}`;
 }
 function reglerSetzen() {
   const s = G.spieler;
@@ -211,7 +213,7 @@ function panelEinrichten() {
 
 // ── Schießen ──
 function abschuss(e, winkel, kraft, waffe, schaden) {
-  const r = winkel * Math.PI / 180, v = kraft / 100 * VMAX;
+  const r = winkel * Math.PI / 180, v = Math.sqrt(kraft / 100) * VMAX; // Reichweite wächst gleichmäßig mit der Kraft
   const ox = e.x + Math.cos(r) * 18 * e.blick, oy = e.y - 14 - Math.sin(r) * 18;
   G.geschosse.push({ x: ox, y: oy, vx: Math.cos(r) * v * e.blick, vy: -Math.sin(r) * v, waffe, schaden, von: e, alter: 0, schuss: { winkel, kraft } });
 }
@@ -221,7 +223,7 @@ function feuern() {
   if (!G.munition[wf.id]) return;
   G.munition[wf.id]--;
   const dmg = wf.schaden * (1 + 0.2 * lv('pruefsumme'));
-  for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e: s, winkel: s.winkel, kraft: s.kraft, waffe: wf, schaden: dmg });
+  for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e: s, winkel: s.winkel, kraft: Math.min(100, s.kraft + (wf.anzahl ? (i - 1) * 3 : 0)), waffe: wf, schaden: dmg });
   if (wf.max) G.waffe = 'ping'; // Spezialwaffen nicht aus Versehen doppelt verbrauchen
   G.phase = 'flug'; panelZeigen();
 }
@@ -371,7 +373,7 @@ function laufen(e, r, dt) {
 
 // KI: Flugbahnen durchprobieren, die beste nehmen und dann absichtlich etwas daneben zielen.
 function flugbahn(e, winkel, kraft, blick, maxT = 6, schwer = 1) {
-  const r = winkel * Math.PI / 180, v = kraft / 100 * VMAX;
+  const r = winkel * Math.PI / 180, v = Math.sqrt(kraft / 100) * VMAX; // Reichweite wächst gleichmäßig mit der Kraft
   let x = e.x + Math.cos(r) * 18 * blick, y = e.y - 14 - Math.sin(r) * 18, vx = Math.cos(r) * v * blick, vy = -Math.sin(r) * v;
   const h = 1 / 60, pkte = [];
   for (let t = 0; t < maxT; t += h) {
@@ -432,7 +434,7 @@ function kampfZeichnen() {
   const s = G.spieler;
   if (spielerAmZug() && lv('zielhilfe')) {
     const wf = WAFFEN.find(x => x.id === G.waffe);
-    const b = flugbahn(s, s.winkel, s.kraft, s.blick, [0, 0.35, 0.7, 1.2][lv('zielhilfe')], wf.schwer || 1);
+    const b = flugbahn(s, s.winkel, s.kraft, s.blick, [0, 0.6, 1.1, 1.8][lv('zielhilfe')], wf.schwer || 1);
     c.fillStyle = 'rgba(125,249,255,0.7)';
     b.forEach(([x, y], i) => { if (i % 4 === 0) { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); } });
   }

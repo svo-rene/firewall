@@ -66,3 +66,48 @@ Drei KI-Agenten haben das Spiel in festen Rollen über die Oberfläche durchgesp
 
 ## Hinweis zur Methode
 Einige Punkte kamen vom Testwerkzeug, nicht vom Spiel. Die Meldungen „📦 Sandbox: abgeprallt“ und „🧯 Backup geladen“ erscheinen im Spiel als schwebender Text, wurden den Agenten aber nicht gemeldet. Der neu gewürfelte Kampf nach „Abwehren“ lag ebenfalls am Werkzeug.
+
+---
+
+# Runde 2 nach den Korrekturen (2026-12-20)
+
+Dieselben drei Rollen haben mit frischem Spielstand noch einmal durchgespielt.
+
+| | Mia R1 → R2 | Jonas R1 → R2 | Lea R1 → R2 |
+|---|---|---|---|
+| Kampagne geschafft | ✔ → ✔ | ✔ → ✔ | ✔ → ✔ |
+| Lehrkraft musste helfen | nie → nie | nie → nie | nie → nie |
+| Verlorene Kämpfe | 1 → 3 | 0 → 3 | 0 → 0 |
+| Geld vor dem Finale | viel → 233 (danach Format C: gekauft) | 674 (vor A4) → 443 | 527 (nach M3) → 268 |
+| Geld am Ende | 370 → 188 | viel → 349 | 183 → 223 (mit 9 statt 5 Nebenjobs) |
+| Nebenjobs nötig? | nein → ja (6 Stück vor dem 3. Botnetz-Versuch) | | |
+
+## Behoben (von allen bestätigt)
+- Die Fehlerhinweise treffen fast immer. Zitat Jonas: „Das Gefühl ‚das Spiel versteht meinen Fehler' war stark.“ Mia: „wie eine Lehrkraft neben einem“.
+- Die Namen der versteckten Tests führen nicht mehr in die Irre; for-Pflicht und `sorted`-Verbot greifen; die `in`-Lücke bei fehler_zaehlen ist zu.
+- Die Firewall versinkt nicht mehr; der Wind ist angekündigt und berechenbar; Spezialwaffen werden nicht mehr aus Versehen verbraucht.
+- Die Lenkrakete funktioniert; die Mauer blockiert keine eigenen Schüsse mehr; Format C: ist nicht mehr übermächtig.
+- Geld ist jetzt knapp genug, dass man Entscheidungen treffen muss. Die Anfängerin musste vor einem schweren Kampf Nebenjobs machen.
+
+## Direkt nach Runde 2 noch behoben
+- Kraft fühlt sich jetzt gleichmäßig an. Vorher brachte 1 Kraftpunkt bei hoher Kraft rund 70 px, jetzt bringt jeder Punkt etwa gleich viel Weite (ca. 1 % der Breite).
+- Zielhilfe deutlich länger; Schleifen-Salve fächert leicht auf (statt drei Einschlägen am selben Punkt).
+- Nach einer Niederlage ist das Gelände beim nächsten Versuch flacher (höchstens halb so hügelig).
+- Trojaner etwas schwächer; Turbo-Akku nur noch für bis zu 4 Waffen; Datenregen schwächer.
+- Neue Hinweise:
+  - `range(1, n)` auch bei Text-Aufgaben
+  - Variable in Anführungszeichen (`len("pw")`)
+  - fehlender Startwert (`anzahl = 0`)
+  - `=` statt `==`
+  - `/` statt `%`
+  - `return`-Hinweis nennt die Zeile und sagt, dass `return True` bleiben darf
+  - falscher „Satzzeichen“-Hinweis bei `"**"` entfernt
+- Bei Syntaxfehlern kommt erst der Syntaxfehler, nicht die for-Pflicht; Windtext „in einem Zug / in 2 Zügen“; Botnetz hat einen eigenen Text.
+
+## Noch offen
+- **Kampf 4/5 für Anfänger** stark abhängig vom Gelände (Virus direkt hinter einem Hügel). Die Erleichterung nach Niederlagen hilft; ob es reicht, zeigt ein weiterer Test.
+- **Finale** für Fortgeschrittene mit vollem Arsenal nicht schwerer als Angriff 5. Die Ransomware hat keine eigene Mechanik.
+- Prüfsumme, Verschlüsselung und Störsender zeigen nicht sichtbar, was sie bewirken.
+- Prüfungen sind Textvergleiche: `sorted (x)` mit Leerzeichen oder eine leere Schleife (`for … : pass`) rutschen durch. Das ginge sauber nur mit einer Analyse des Python-Codes (AST).
+- Für Fortgeschrittene fehlen weiterhin richtig fordernde Aufgaben (verschachtelte Schleifen, Dictionaries); zwischen „sterne“ und „maximum“ gibt es keine neuen Nebenjobs.
+- Das Suchfix-Ranking ist bei freien Fragen („wie zähle ich buchstaben“) schwach.

@@ -21,7 +21,7 @@ _DE = {
     'IndexError': 'Index außerhalb der Liste',
     'AttributeError': 'Unbekannte Methode/Eigenschaft',
     'ValueError': 'Ungültiger Wert',
-    'UnboundLocalError': 'Variable vor der Zuweisung benutzt',
+    'UnboundLocalError': 'Variable hat noch keinen Startwert',
 }
 
 def _fehlertext(e):

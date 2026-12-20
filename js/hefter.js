@@ -29,8 +29,9 @@ const HEFTER_GRUNDLAGEN = [
     text: `Bei einem Virenangriff bist du die Firewall links. Du stellst nur <b>Winkel</b> und <b>Kraft</b> ein und wählst eine <b>Waffe</b>.
     <ul>
       <li>↑ ↓ Winkel · ← → Kraft · Zifferntasten Waffe · Leertaste feuern</li>
-      <li>Zu kurz? Mehr Kraft oder einen Winkel näher an 45°. Zu weit? Weniger Kraft.</li>
-      <li>Ab dem dritten Angriff weht <b>Wind</b>. Die Zahl sagt, wie stark (1 bis 3), die Pfeile, wohin. Gegen den Wind brauchst du mehr Kraft, mit dem Wind weniger. Er bleibt mindestens drei Züge gleich – merk dir, was geklappt hat!</li>
+      <li>Zu kurz? Mehr Kraft oder einen Winkel näher an 45°. Zu weit? Weniger Kraft. Bei 45° bringt jeder Kraftpunkt ungefähr gleich viel mehr Weite.</li>
+      <li>Verloren? Beim nächsten Versuch ist das Gelände etwas flacher.</li>
+      <li>Ab dem dritten Angriff kann <b>Wind</b> wehen. Die Zahl sagt, wie stark (1 bis 3), die Pfeile, wohin. Gegen den Wind brauchst du mehr Kraft, mit dem Wind weniger. Er bleibt mindestens drei Züge gleich – merk dir, was geklappt hat!</li>
       <li>Steht ein <b>Hügel</b> zwischen dir und dem Virus, schieß <b>steiler</b> (60–70°) und mit mehr Kraft.</li>
       <li>Deine 🧱 Mauer fängt nur Schüsse der Viren ab – deine eigenen fliegen hindurch.</li>
       <li>Spezialwaffen springen nach dem Schuss wieder auf 🔹 Ping zurück.</li>

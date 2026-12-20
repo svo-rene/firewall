@@ -33,9 +33,9 @@ addEventListener('keydown', e => {
     if (k === 'arrowleft') s.kraft = Math.max(10, Math.round(s.kraft) - 1);
     reglerSetzen();
   }
-  // Zifferntasten 1–5: Waffe wählen
-  if (/^[1-9]$/.test(k) && spielerAmZug()) {
-    const b = document.querySelectorAll('#k-waffen button')[+k - 1];
+  // Zifferntasten 1–9 und 0: Waffe wählen
+  if (/^[0-9]$/.test(k) && spielerAmZug()) {
+    const b = document.querySelectorAll('#k-waffen button')[k === '0' ? 9 : +k - 1];
     if (b) b.click();
   }
 });
@@ -94,7 +94,9 @@ function angriffStarten() {
   G = { k, staerke: k.staerke || 1, einheiten: [], geschosse: [], warteschuesse: [], partikel: [], texte: [],
     wind: 0, zug: -1, phase: 'start', pause: 0, ende: false, waffe: 'ping', munition: {} };
   G.top = gelaendeErzeugen();
-  WAFFEN.forEach(wf => { G.munition[wf.id] = wf.max ? lv(wf.id) : Infinity; });
+  // 🔋 Turbo-Akku: +1 Schuss je Stufe für jede gekaufte Spezialwaffe
+  WAFFEN.forEach(wf => { G.munition[wf.id] = !wf.max ? Infinity : lv(wf.id) ? lv(wf.id) + lv('akku') : 0; });
+  G.sandbox = lv('sandbox'); G.backupBenutzt = false; G.marker = null;
 
   const maxHp = 100 + 25 * lv('speicher');
   const sp = { team: 'spieler', name: 'Firewall', icon: '🔥', farbe: '#0ff', x: B * 0.12, hp: maxHp, max: maxHp, blick: 1, winkel: 45, kraft: 60 };
@@ -160,7 +162,8 @@ function waffenLeisteZeigen() {
 }
 function panelZeigen() {
   const e = amZug(), sp = e && e.team === 'spieler';
-  document.getElementById('k-zug').innerHTML = sp ? '🔥 <b>Dein Zug</b>' : `${e.icon} <b>${e.name}</b> ist dran …`;
+  const wahl = WAFFEN.find(x => x.id === G.waffe);
+  document.getElementById('k-zug').innerHTML = sp ? `🔥 <b>Dein Zug</b><br><small>${wahl.icon} ${wahl.name}</small>` : `${e.icon} <b>${e.name}</b> ist dran …`;
   document.querySelectorAll('#k-waffen button').forEach(b => {
     const wf = WAFFEN.find(x => x.id === b.dataset.waffe), m = G.munition[wf.id];
     b.innerHTML = `${wf.icon}<small>${m === Infinity ? '∞' : m}</small>`;
@@ -169,6 +172,7 @@ function panelZeigen() {
   });
   ['k-winkel', 'k-kraft', 'k-feuer'].forEach(id => document.getElementById(id).disabled = !sp);
   const wd = G.wind;
+  if (sp) document.getElementById('k-waffen').title = wahl.name + ': ' + wahl.text;
   document.getElementById('k-wind').innerHTML = `💨 Wind ${wd === 0 ? '–' : (wd < 0 ? '◀'.repeat(Math.ceil(Math.abs(wd) * 3)) : '▶'.repeat(Math.ceil(wd * 3)))}`;
 }
 function reglerSetzen() {
@@ -187,7 +191,7 @@ function panelEinrichten() {
 function abschuss(e, winkel, kraft, waffe, schaden) {
   const r = winkel * Math.PI / 180, v = kraft / 100 * VMAX;
   const ox = e.x + Math.cos(r) * 18 * e.blick, oy = e.y - 14 - Math.sin(r) * 18;
-  G.geschosse.push({ x: ox, y: oy, vx: Math.cos(r) * v * e.blick, vy: -Math.sin(r) * v, waffe, schaden, von: e, alter: 0 });
+  G.geschosse.push({ x: ox, y: oy, vx: Math.cos(r) * v * e.blick, vy: -Math.sin(r) * v, waffe, schaden, von: e, alter: 0, winkel, kraft });
 }
 function feuern() {
   if (!spielerAmZug()) return;
@@ -199,17 +203,26 @@ function feuern() {
   G.phase = 'flug'; panelZeigen();
 }
 
-function explosion(x, y, wf, schaden, von) {
+function explosion(x, y, wf, schaden, von, g) {
   krater(x, y, wf.radius);
+  // 📍 Einschlag-Marker: erster Einschlag eines eigenen Schusses
+  if (von.team === 'spieler' && g && !g.geteilt && !g.markiert) { g.markiert = true; G.marker = { x, y, winkel: g.winkel, kraft: g.kraft }; }
   for (const e of G.einheiten) {
     if (e.hp <= 0) continue;
     const d = Math.hypot(e.x - x, e.y - 12 - y), r = wf.radius + (e.gross ? 22 : 12);
     if (d < r) {
       let s = schaden * (1 - 0.5 * d / r);
-      if (e.team === 'spieler') s *= 1 - 0.15 * lv('schild');
+      if (e.team === 'spieler') {
+        if (G.sandbox > 0 && von.team !== 'spieler') { G.sandbox--; schweben(e.x, e.y - 50, '📦 Sandbox: abgeprallt!', '#8ce99a'); continue; }
+        s *= 1 - 0.15 * lv('schild');
+      }
       s = Math.round(s);
       e.hp = Math.max(0, e.hp - s);
       schweben(e.x, e.y - 50, `−${s}`, e.team === 'spieler' ? '#ff6b6b' : '#ffd166');
+      if (e.hp <= 0 && e.team === 'spieler' && lv('backup') && !G.backupBenutzt) {
+        G.backupBenutzt = true; e.hp = 10 + 20 * lv('backup');
+        schweben(e.x, e.y - 75, `🧯 Backup geladen! ${e.hp} Leben`, '#8ce99a'); boom(e.x, e.y - 12, '#8ce99a', 30);
+      }
       if (e.hp <= 0) { boom(e.x, e.y - 12, e.farbe, 40); schweben(e.x, e.y - 70, e.team === 'spieler' ? '💥 Systemabsturz!' : '🗑️ gelöscht!', '#fff'); }
     }
   }
@@ -249,8 +262,17 @@ function kampfUpdate(dt) {
   for (const g of G.geschosse) {
     for (let i = 0; i < 4 && !g.weg; i++) {
       const h = dt / 4;
-      g.vx += ax * h; g.vy += GRAV * h; g.x += g.vx * h; g.y += g.vy * h; g.alter += h;
+      g.vx += ax * h; g.vy += GRAV * (g.waffe.schwer || 1) * h; g.x += g.vx * h; g.y += g.vy * h; g.alter += h;
       if (g.x < -200 || g.x > B + 200 || g.y > H + 50) { g.weg = true; break; }
+      // 🎯 Lenkrakete: lenkt nach kurzer Zeit auf das nächste gegnerische Ziel zu
+      if (g.waffe.lenkt && g.alter > 0.3) {
+        const ziele = G.einheiten.filter(e => e.hp > 0 && e.team !== g.von.team);
+        if (ziele.length) {
+          const z = ziele.reduce((a, b) => Math.abs(a.x - g.x) < Math.abs(b.x - g.x) ? a : b);
+          g.vx += Math.sign(z.x - g.x) * g.waffe.lenkt * h;
+          g.vx = Math.max(-VMAX, Math.min(VMAX, g.vx));
+        }
+      }
       // Cluster teilt sich am höchsten Punkt
       if (g.waffe.splitter && !g.geteilt && g.vy > 0) {
         g.weg = true;
@@ -260,7 +282,31 @@ function kampfUpdate(dt) {
       // if-Zünder: explodiert, sobald ein gegnerisches Ziel nah ist
       const nahZiel = g.waffe.nah && G.einheiten.some(e => e.hp > 0 && e.team !== g.von.team && Math.hypot(e.x - g.x, e.y - 12 - g.y) < g.waffe.nah);
       const trifftEinheit = g.alter > 0.08 && G.einheiten.some(e => e.hp > 0 && Math.hypot(e.x - g.x, e.y - 12 - g.y) < (e.gross ? 24 : 14));
-      if (nahZiel || trifftEinheit || g.y >= hoehe(g.x)) { explosion(g.x, g.y, g.waffe, g.schaden, g.von); g.weg = true; }
+      let amBoden = g.y >= hoehe(g.x);
+      // 🏀 while-Springer: prallt vom Boden ab, solange noch Sprünge übrig sind
+      if (amBoden && !trifftEinheit && !nahZiel && g.waffe.spruenge && (g.sprung || 0) < g.waffe.spruenge) {
+        g.sprung = (g.sprung || 0) + 1; g.y = hoehe(g.x) - 1;
+        g.vy = -Math.max(140, Math.abs(g.vy) * 0.65); g.vx *= 0.8;
+        boom(g.x, g.y, '#ffa94d', 8); schweben(g.x, g.y - 20, `hüpf ${g.sprung}`, '#ffa94d');
+        amBoden = false;
+      }
+      // 🪛 Tunnelbohrer: gräbt sich ein Stück durch den Boden, dann bumm
+      if (g.waffe.bohren && (amBoden || g.bohrt !== undefined) && !trifftEinheit) {
+        g.bohrt = (g.bohrt || 0) + Math.hypot(g.vx, g.vy) * h;
+        krater(g.x, g.y, 7);
+        if (Math.random() < 0.3) G.partikel.push({ x: g.x, y: g.y, vx: (Math.random() - 0.5) * 80, vy: -60, leben: 0.4, farbe: '#2ee6d6' });
+        amBoden = g.bohrt >= g.waffe.bohren || g.y > H - 14;
+      }
+      if (nahZiel || trifftEinheit || amBoden) {
+        explosion(g.x, g.y, g.waffe, g.schaden, g.von, g); g.weg = true;
+        // 🌧️ Datenregen: über dem Einschlag fallen weitere Pakete vom Himmel
+        if (g.waffe.regen && !g.geteilt) {
+          for (let j = 0; j < g.waffe.regen; j++) {
+            const rx = g.x + (j - (g.waffe.regen - 1) / 2) * 40;
+            G.geschosse.push({ x: rx, y: -20 - j * 25, vx: 0, vy: 80, waffe: g.waffe, schaden: g.schaden, von: g.von, geteilt: true, alter: 0.1 });
+          }
+        }
+      }
     }
     if (!g.weg && Math.random() < 0.6) G.partikel.push({ x: g.x, y: g.y, vx: 0, vy: 0, leben: 0.3, farbe: g.von.team === 'spieler' ? '#7df9ff' : '#ff9f43' });
   }
@@ -297,12 +343,12 @@ function laufen(e, r, dt) {
 }
 
 // KI: Flugbahnen durchprobieren, die beste nehmen und dann absichtlich etwas daneben zielen.
-function flugbahn(e, winkel, kraft, blick, maxT = 6) {
+function flugbahn(e, winkel, kraft, blick, maxT = 6, schwer = 1) {
   const r = winkel * Math.PI / 180, v = kraft / 100 * VMAX;
   let x = e.x + Math.cos(r) * 18 * blick, y = e.y - 14 - Math.sin(r) * 18, vx = Math.cos(r) * v * blick, vy = -Math.sin(r) * v;
   const h = 1 / 60, pkte = [];
   for (let t = 0; t < maxT; t += h) {
-    vx += G.wind * 60 * h; vy += GRAV * h; x += vx * h; y += vy * h;
+    vx += G.wind * 60 * h; vy += GRAV * schwer * h; x += vx * h; y += vy * h;
     pkte.push([x, y]);
     if (x < -200 || x > B + 200 || y > H + 50 || y >= hoehe(x)) break;
   }
@@ -320,7 +366,7 @@ function kiZielen(e) {
   const grob = { ...best };
   for (let w = grob.winkel - 4; w <= grob.winkel + 4; w += 1) for (let k = grob.kraft - 4; k <= grob.kraft + 4; k += 0.5) probe(w, k);
   const T = GEGNER_TYPEN[e.typ] || { ungenau: 0 };
-  const fehler = Math.max(0.5, 7 - 1.5 * G.staerke + T.ungenau);
+  const fehler = Math.max(0.5, 7 - 1.5 * G.staerke + T.ungenau) + 1.5 * lv('stoersender');
   return { blick, winkel: Math.max(5, Math.min(85, best.winkel + (Math.random() * 2 - 1) * fehler)),
     kraft: Math.max(15, Math.min(100, best.kraft + (Math.random() * 2 - 1) * fehler * 0.6)) };
 }
@@ -358,9 +404,20 @@ function kampfZeichnen() {
   // Zielhilfe
   const s = G.spieler;
   if (spielerAmZug() && lv('zielhilfe')) {
-    const b = flugbahn(s, s.winkel, s.kraft, s.blick, [0, 0.35, 0.7, 1.2][lv('zielhilfe')]);
+    const wf = WAFFEN.find(x => x.id === G.waffe);
+    const b = flugbahn(s, s.winkel, s.kraft, s.blick, [0, 0.35, 0.7, 1.2][lv('zielhilfe')], wf.schwer || 1);
     c.fillStyle = 'rgba(125,249,255,0.7)';
     b.forEach(([x, y], i) => { if (i % 4 === 0) { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); } });
+  }
+
+  // 📍 Einschlag-Marker
+  if (lv('marker') && G.marker) {
+    const m = G.marker;
+    c.strokeStyle = '#ffd166'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(m.x - 6, m.y - 6); c.lineTo(m.x + 6, m.y + 6); c.moveTo(m.x + 6, m.y - 6); c.lineTo(m.x - 6, m.y + 6); c.stroke();
+    c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x, m.y - 34); c.stroke(); c.lineWidth = 1;
+    c.fillStyle = '#ffd166'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center';
+    c.fillText(`📍 ${Math.round(m.winkel)}° · ${Math.round(m.kraft)}`, m.x, m.y - 40);
   }
 
   // Einheiten
@@ -412,15 +469,19 @@ function kampfEnde(sieg) {
     };
     if (sieg) {
       if (!g) return;
-      const lohn = 40 + 20 * g.k.gegner.length + 10 * g.staerke;
+      const grund = 40 + 20 * g.k.gegner.length + 10 * g.staerke;
+      const lohn = Math.round(grund * (1 + 0.25 * lv('kopfgeld')));
       buchen(lohn, "CERT – Computer-Notfallteam", `Kopfgeld: ${g.k.angriff}`); speichern();
-      alarm('🛡️ Angriff abgewehrt!', `<p>Alle Viren gelöscht. Dein Rechner ist sicher – vorerst.</p><p>Belohnung: <b>+${lohn} 🪙</b></p>`,
+      alarm('🛡️ Angriff abgewehrt!', `<p>Alle Viren gelöscht. Dein Rechner ist sicher – vorerst.</p><p>Belohnung: <b>+${lohn} 🪙</b>${lohn > grund ? ` <span class="leise">(davon ${lohn - grund} 🪙 💰 Bug-Bounty)</span>` : ''}</p>`,
         [['Weiter', () => { zu(); weiter(); }, 'gross']]);
     } else {
       speichern();
       const tipps = [];
-      const kaufbar = [...WAFFEN.filter(x => x.max), ...UPGRADES].filter(u => kann(u.braucht) && lv(u.id) < u.max && upgradePreis(u, lv(u.id)) <= S.credits);
-      if (kaufbar.length) tipps.push(`🛒 Du kannst dir gerade leisten: ${kaufbar.map(u => u.icon + ' ' + u.name).join(', ')}`);
+      const kaufbar = [...WAFFEN.filter(x => x.max), ...UPGRADES].filter(u => kann(u.braucht) && lv(u.id) < u.max && aktPreis(u) <= S.credits);
+      if (kaufbar.length) tipps.push(`🛒 Du kannst dir gerade leisten: ${kaufbar.slice(0, 5).map(u => u.icon + ' ' + u.name).join(', ')}${kaufbar.length > 5 ? ' …' : ''}`);
+      const ang = S.angebot && artikel(S.angebot.id);
+      if (ang && lv(ang.id) < ang.max) tipps.push(`⚡ Blitzangebot: ${ang.icon} ${ang.name} gerade ${S.angebot.rabatt} % günstiger!`);
+      tipps.push('📒 Im Hefter (Seite „Kampf“) stehen Tipps zum Zielen – und du kannst dir gute Schüsse notieren.');
       const neben = postfachEintraege().neben.filter(a => !(S.auftraege[a.id] || {}).basis);
       if (neben.length) tipps.push(`💼 ${neben.length} Nebenjob${neben.length > 1 ? 's' : ''} im Postfach bringen Geld.`);
       const boni = AUFTRAEGE.filter(a => (S.auftraege[a.id] || {}).basis && !(S.auftraege[a.id].versteckt && S.auftraege[a.id].sauber)).length;

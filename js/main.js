@@ -34,6 +34,7 @@ document.getElementById('k-credits').onclick = () => fensterOeffnen('w-bank');
 fensterEinrichten();
 editorEinrichten();
 sucheEinrichten();
+hefterEinrichten();
 document.getElementById('icon-suche').onclick = () => sucheOeffnen();
 panelEinrichten();
 kampagneZeigen();

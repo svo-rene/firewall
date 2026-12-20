@@ -66,7 +66,22 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 .story { font-style: italic; margin: 4px 0 10px; opacity: .8; }
 .aufgabe { margin-bottom: 8px; }
 .beispiele { background: #f1ede2; border-radius: 6px; padding: 6px 10px; margin: 2px 0 10px; font-size: .92em; }
-.lohn { font-size: .88em; line-height: 1.6; }
+.lohn { font-size: .88em; line-height: 1.6; margin-bottom: 8px; }
+.a-box { background: #fff; border: 2px solid #4c6ef5; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.a-box-titel { font-weight: 800; color: #3b5bdb; font-size: .85em; margin-bottom: 4px; }
+.a-io { font-size: .92em; margin-top: 6px; display: grid; gap: 4px; }
+.a-io > div { display: grid; grid-template-columns: 96px 1fr; gap: 6px; align-items: baseline; }
+.io-etikett { font-weight: 700; font-size: .85em; color: #495057; white-space: nowrap; }
+.a-achtung { font-size: .9em; background: #fff4e6; border-left: 3px solid #f08c00; border-radius: 4px; padding: 6px 10px; margin-bottom: 8px; }
+.a-achtung:empty { display: none; }
+.a-achtung ul { margin: 4px 0 0; padding-left: 18px; }
+.a-zwischen { font-size: .85em; font-weight: 700; color: #495057; margin-top: 4px; }
+.bsp-fuss { font-size: .8em; margin-top: 4px; }
+.a-tipps { margin-bottom: 8px; }
+.tipp { background: #fff9db; border-left: 3px solid #fab005; border-radius: 4px; padding: 6px 10px; margin-bottom: 6px; font-size: .9em; }
+.tipp pre, .test-tipp pre { background: #121826; color: #e6edf7; padding: 6px 8px; border-radius: 6px; margin: 4px 0; font-size: .92em; overflow-x: auto; }
+#tipp-mehr { background: #ffe066; }
+.test-tipp { font-size: .9em; margin: 3px 0 1px 18px; color: #5c2b00; }
 .editor-kopf { display: flex; justify-content: space-between; background: #1d2433; color: #cfd6e6; padding: 4px 10px; border-radius: 6px 6px 0 0; font-size: .85em; }
 #zeilen.ok { color: #8ce99a; } #zeilen.zuviel { color: #ffa8a8; }
 #editor { width: 100%; height: 230px; resize: vertical; background: #121826; color: #e6edf7; border: 0; border-radius: 0 0 6px 6px; padding: 10px;
@@ -201,3 +216,40 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 .tour-ziel { position: relative; z-index: 1600 !important; outline: 3px solid #ffd166; outline-offset: 3px; border-radius: 10px; box-shadow: 0 0 24px #ffd166; }
 #icons:has(.tour-ziel) { z-index: 1600; }
 #taskleiste:has(.tour-ziel) { position: relative; z-index: 2600; }
+
+/* ── Hefter ── */
+.inhalt.hefter { flex: 1; display: grid; grid-template-columns: 230px 1fr; gap: 0; padding: 0; background: #e9e4d6; min-height: 0; }
+.h-register { background: #2f4a7a; color: #fff; padding: 10px 8px; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+#h-filter { font: inherit; font-size: .88em; padding: 6px 10px; border: 0; border-radius: 14px; margin-bottom: 6px; }
+.h-gruppe { font-size: .78em; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: #ffd166; margin: 10px 4px 2px; }
+.h-gruppe .leise { color: #cfd8ee; text-transform: none; }
+.h-eintrag { text-align: left; background: transparent; color: #e7ecf8; padding: 5px 9px; font-size: .9em; border-radius: 6px; }
+.h-eintrag:hover { background: rgba(255,255,255,.12); }
+.h-eintrag.aktiv { background: #fbfaf6; color: #1d2433; font-weight: 700; }
+.h-neu { background: #e03131; color: #fff; border-radius: 8px; padding: 0 6px; font-size: .75em; font-weight: 700; }
+.h-gesperrt { font-size: .8em; color: #cfd8ee; margin: 10px 4px; }
+#h-neu { margin-top: 10px; background: rgba(255,255,255,.18); color: #fff; }
+.h-seite { overflow: auto; padding: 18px 26px 24px 58px; line-height: 1.6;
+  background: #fffef8;
+  border-left: 2px solid #f1a7a7; box-shadow: inset 10px 0 0 #fffef8; position: relative; }
+.h-seite::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 14px;
+  background: radial-gradient(circle, #c9c2ae 5px, transparent 6px) 0 40px / 14px 120px repeat-y; }
+.h-kopf { display: flex; justify-content: space-between; font-size: .78em; color: #868e96; border-bottom: 1px solid #dee2e6; margin-bottom: 6px; }
+.h-seite h2 { margin: 6px 0 2px; font-size: 1.35em; color: #1d2b5a; font-family: Georgia, serif; }
+.h-quelle { font-size: .82em; color: #868e96; margin-bottom: 8px; }
+.h-text ul, .h-text ol { padding-left: 20px; margin: 4px 0; }
+.h-code { background: #121826; color: #e6edf7; padding: 10px 12px; border-radius: 8px; font-size: .92em; overflow-x: auto; line-height: 1.45; }
+.h-notiz-titel { font-weight: 700; color: #1864ab; margin-top: 14px; font-size: .9em; }
+.h-notiz { width: 100%; min-height: 90px; font: inherit; font-family: 'Segoe Print', 'Comic Sans MS', 'Bradley Hand', cursive; color: #1864ab; font-size: 1em;
+  line-height: 26px; background: transparent repeating-linear-gradient(transparent 0 25px, #bcd0ef 25px 26px); border: 1px dashed #a5b4d4; border-radius: 6px; padding: 0 8px; resize: vertical; outline: none; }
+.h-notiz:focus { border-color: #4c6ef5; background-color: rgba(255,255,255,.6); }
+.h-notiz.gross { min-height: 340px; }
+.h-titel-feld { width: 100%; font: inherit; font-family: Georgia, serif; font-size: 1.35em; font-weight: 700; color: #1d2b5a; border: 0; border-bottom: 2px solid #dee2e6; background: transparent; margin: 6px 0 10px; outline: none; }
+.h-loeschen { margin-top: 10px; }
+
+/* ── Blitzangebote ── */
+.deal-hinweis { background: #fff0f6; border: 2px solid #e64980; border-radius: 8px; padding: 6px 10px; margin: 8px 0; font-size: .9em; color: #1d2433; }
+.produkt.deal, .angebot.deal { background: #fff5f8; border-radius: 8px; }
+.p-bild, .a-bild { position: relative; }
+.deal-badge { position: absolute; top: -6px; right: -8px; background: #e64980; color: #fff; font-size: 12px; font-weight: 800; padding: 2px 6px; border-radius: 10px; transform: rotate(8deg); }
+.k-zug small { color: #9fb0e0; }

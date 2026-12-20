@@ -22,19 +22,78 @@ function auftragOeffnen(a) {
   document.getElementById('a-kunde').textContent = a.kunde;
   document.getElementById('a-story').textContent = '„' + a.story + '“';
   document.getElementById('a-aufgabe').innerHTML = a.aufgabe;
+  document.getElementById('a-io').innerHTML =
+    (a.eingabe ? `<div><span class="io-etikett">📥 Bekommt</span><span>${a.eingabe}</span></div>` : '') +
+    (a.rueckgabe ? `<div><span class="io-etikett">📤 Gibt zurück</span><span>${a.rueckgabe}</span></div>` : '');
+  document.getElementById('a-achtung').innerHTML = a.achtung && a.achtung.length
+    ? '<b>⚠️ Achte auf:</b><ul>' + a.achtung.map(t => `<li>${t}</li>`).join('') + '</ul>' : '';
   document.getElementById('a-beispiele').innerHTML = a.tests.map(t =>
-    `<div><code>${a.funktion}(${t.args.map(pyRepr).join(', ')})</code> → <code>${w(pyRepr(t.erwartet))}</code></div>`).join('');
+    `<div><code>${a.funktion}(${t.args.map(pyRepr).join(', ')})</code> → <code>${w(pyRepr(t.erwartet))}</code></div>`).join('') +
+    `<div class="leise bsp-fuss">Links der Aufruf, rechts das, was <code>return</code> liefern muss. Beim Abgeben kommen noch versteckte Tests (Randfälle) dazu.</div>`;
+  tippsZeigen(a);
   const bonus = Math.round(a.lohn / 2);
   document.getElementById('a-lohn').innerHTML =
     `<div>✅ Beispiele stimmen: <b>${a.lohn} 🪙</b> ${r.basis ? '✔' : ''}</div>
      <div>🛡️ auch versteckte Tests: <b>+${bonus} 🪙</b> ${r.versteckt ? '✔' : ''}</div>
      <div>✨ höchstens ${a.zeilen} Zeilen: <b>+${bonus} 🪙</b> ${r.sauber ? '✔' : ''}</div>`;
+  document.getElementById('a-hefter').onclick = () => hefterOeffnen(hefterSeiteZu(a));
   document.getElementById('dateiname').textContent = a.funktion + '.py';
   document.getElementById('editor').value = r.code || a.start;
   document.getElementById('ergebnis').innerHTML = '';
   zeilenAnzeigen();
   fensterOeffnen('w-ide');
   document.getElementById('editor').focus();
+}
+
+// 💡 Tipps in Stufen: jeder Klick zeigt einen weiteren. Wie viele schon offen sind, merkt sich der Spielstand.
+function tippsZeigen(a) {
+  const box = document.getElementById('a-tipps'), h = a.hinweise || [];
+  if (!h.length) { box.innerHTML = ''; return; }
+  const r = S.auftraege[a.id] || {}, offen = Math.min(r.tipps || 0, h.length);
+  box.innerHTML = h.slice(0, offen).map((t, i) => `<div class="tipp"><b>💡 Tipp ${i + 1}${i === h.length - 1 && h.length > 1 ? ' (fast die Lösung)' : ''}:</b> ${t}</div>`).join('') +
+    (offen < h.length ? `<button id="tipp-mehr" class="klein">💡 ${offen ? 'Noch ein Tipp' : 'Tipp anzeigen'} (${offen + 1} von ${h.length})</button>` : '');
+  const b = document.getElementById('tipp-mehr');
+  if (b) b.onclick = () => { S.auftraege[a.id] = Object.assign(S.auftraege[a.id] || {}, { tipps: offen + 1 }); speichern(); tippsZeigen(a); };
+}
+
+// Python-repr (aus dem Worker) grob zurückverwandeln, um Unterschiede zu erklären
+function reprArt(r) {
+  if (r === 'None') return { art: 'none' };
+  if (r === 'True' || r === 'False') return { art: 'bool', wert: r === 'True' };
+  if (/^['"]/.test(r)) return { art: 'text', wert: r.slice(1, -1).replace(/\\'/g, "'").replace(/\\\\/g, '\\') };
+  if (/^-?\d+(\.\d+)?(e-?\d+)?$/.test(r)) return { art: 'zahl', wert: +r };
+  if (r.startsWith('[')) return { art: 'liste' };
+  if (r.startsWith('Fehler')) return { art: 'fehler' };
+  return { art: 'anderes' };
+}
+// Erklärt in einem Satz, warum ein sichtbarer Test nicht stimmt
+function vergleichTipp(erwartet, bekommen) {
+  const b = reprArt(bekommen);
+  if (b.art === 'fehler') return '';
+  if (b.art === 'none') return 'Deine Funktion gibt nichts zurück (None). Fehlt <code>return</code>? <code>print</code> reicht nicht.';
+  if (typeof erwartet === 'boolean') {
+    if (b.art === 'text') return 'Du gibst einen Text zurück. Gemeint ist <code>True</code> / <code>False</code> ohne Anführungszeichen.';
+    if (b.art === 'bool') return 'Genau andersherum – prüfe deine Bedingung (&gt; oder &gt;=? &lt; oder &gt;?).';
+    return 'Erwartet wird <code>True</code> oder <code>False</code>.';
+  }
+  if (typeof erwartet === 'number') {
+    if (b.art === 'text') return 'Du gibst einen Text zurück, erwartet ist eine Zahl. Lass die Anführungszeichen weg.';
+    if (b.art === 'bool') return 'Du gibst True/False zurück, erwartet ist eine Zahl.';
+    if (b.art === 'zahl') {
+      if (Math.abs(b.wert - erwartet) < 0.05) return 'Fast! Hast du richtig gerundet?';
+      return `Deine Zahl ist zu ${b.wert > erwartet ? 'groß' : 'klein'}. Rechne das Beispiel einmal im Kopf oder mit <code>print</code> nach.`;
+    }
+  }
+  if (typeof erwartet === 'string') {
+    if (b.art !== 'text') return 'Erwartet wird ein Text (in Anführungszeichen).';
+    const x = b.wert;
+    if (x.toLowerCase() === erwartet.toLowerCase()) return 'Fast! Achte auf Groß- und Kleinschreibung.';
+    if (x.replace(/\s/g, '') === erwartet.replace(/\s/g, '')) return 'Fast! Es stimmt bis auf die <b>Leerzeichen</b>.';
+    if (x.replace(/[^\wäöüß]/gi, '') === erwartet.replace(/[^\wäöüß]/gi, '')) return 'Fast! Es fehlen oder stören <b>Satzzeichen</b> (Komma, Ausrufezeichen …).';
+    if (erwartet.startsWith(x)) return `Der Anfang stimmt, aber es fehlt noch etwas: <code>${w(JSON.stringify(erwartet.slice(x.length)))}</code>.`;
+    if (x.startsWith(erwartet)) return `Da ist am Ende zu viel: <code>${w(JSON.stringify(x.slice(erwartet.length)))}</code>.`;
+  }
+  return '';
 }
 
 function zeilenAnzeigen() {
@@ -63,8 +122,12 @@ async function ausfuehren(abgeben) {
   res.tests.forEach((t, i) => {
     const tt = tests[i], verst = i >= a.tests.length;
     const aufruf = verst ? `🛡️ versteckter Test ${i - a.tests.length + 1}` : `<code>${a.funktion}(${tt.args.map(pyRepr).join(', ')})</code>`;
+    const tipp = !t.ok && !verst ? vergleichTipp(tt.erwartet, t.bekommen) : '';
     html += `<div class="test ${t.ok ? 'gut' : 'schlecht'}">${t.ok ? '✔' : '✘'} ${aufruf}` +
-      (t.ok ? '' : verst ? ' – ein Randfall stimmt nicht' : ` → erwartet <code>${w(pyRepr(tt.erwartet))}</code>, bekommen <code>${w(t.bekommen)}</code>`) + '</div>';
+      (verst && tt.was ? ` <span class="leise">(${w(tt.was)})</span>` : '') +
+      (t.ok ? '' : verst ? (t.bekommen.startsWith('Fehler') ? ` – ${w(t.bekommen)}` : ' – stimmt nicht. Probiere diesen Fall selbst mit <code>print(…)</code> aus.')
+        : ` → erwartet <code>${w(pyRepr(tt.erwartet))}</code>, bekommen <code>${w(t.bekommen)}</code>`) +
+      (tipp ? `<div class="test-tipp">💡 ${tipp}</div>` : '') + '</div>';
   });
   if (res.ausgabe) html += `<pre class="ausgabe">${w(res.ausgabe)}</pre>`;
   const suchtipp = suchVorschlagFuer(res);
@@ -84,14 +147,18 @@ async function ausfuehren(abgeben) {
       if (!S.konzepte.includes(a.konzept) && a.konzept !== 'start') {
         S.konzepte.push(a.konzept);
         const neu = [...WAFFEN, ...UPGRADES].filter(u => u.braucht === a.konzept).map(u => u.icon + ' ' + u.name);
-        z.push(`🎓 Neu gelernt: <b>${KONZEPTE[a.konzept]}</b>` + (neu.length ? ` – freigeschaltet: ${neu.join(', ')}` : ''));
+        z.push(`🎓 Neu gelernt: <b>${KONZEPTE[a.konzept]}</b>` + (neu.length ? ` – im Shop freigeschaltet: ${neu.join(', ')}` : ''));
       }
+      if (a.lernen && a.lernen.length) z.push(`📒 Neu in deinem Hefter: ${a.lernen.map(l => '<i>' + l.titel + '</i>').join(', ')} <button class="klein hefter-link">📒 Ansehen</button>`);
     }
     if (verstecktOk && !r.versteckt) { r.versteckt = true; lohn += bonus; z.push(`🛡️ Fehlerfrei, auch bei Randfällen: +${bonus} 🪙`); }
     if (sauberOk && !r.sauber) { r.sauber = true; lohn += bonus; z.push(`✨ Sauberer, kurzer Code: +${bonus} 🪙`); }
     if (!sichtbarOk) z.push('😕 Der Kunde ist nicht zufrieden: Die Beispiele stimmen noch nicht. Kein Lohn.');
     else if (!lohn) z.push('Nichts Neues verdient – dieser Stand wurde schon bezahlt.');
-    if (sichtbarOk && !verstecktOk) z.push('💡 Denk an Randfälle – leere Texte, 0, genau die Grenze …');
+    if (sichtbarOk && !verstecktOk) {
+      const welche = a.versteckt.filter((t, i) => !res.tests[a.tests.length + i].ok).map(t => t.was).filter(Boolean);
+      z.push('💡 Ein Randfall stimmt noch nicht' + (welche.length ? ': <b>' + welche.map(w).join(', ') + '</b>' : '') + '. Schau unten nach.');
+    }
     if (sichtbarOk && zeilenZahl(code) > a.zeilen) z.push(`💡 Geht es kürzer? Der Kunde erwartet höchstens ${a.zeilen} Zeilen.`);
     const teile = [r.basis && z[0].startsWith("✅") ? "Auftrag" : null, verstecktOk && z.some(t => t.startsWith("🛡️")) ? "Bonus fehlerfrei" : null, z.some(t => t.startsWith("✨")) ? "Bonus sauber" : null].filter(Boolean);
     if (lohn) { buchen(lohn, a.kunde.replace(/^\S+\s/, ""), `Rechnung ${a.funktion}() – ${teile.join(", ")}`); z.push(`🏦 Überwiesen auf dein Sparbyte-Konto.`); }
@@ -102,6 +169,7 @@ async function ausfuehren(abgeben) {
   }
   erg.innerHTML = html;
   erg.querySelectorAll('.such-tipp').forEach(b => b.onclick = () => sucheOeffnen(b.dataset.q));
+  erg.querySelectorAll('.hefter-link').forEach(b => b.onclick = () => hefterOeffnen(hefterSeiteZu(a)));
   if (missionFertig) weiter();
 }
 

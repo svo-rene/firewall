@@ -1,8 +1,36 @@
 // Einkaufen und Konto: 🛒 Bytezon (Waffen), 🏷️ eBit (Verbesserungen, gebraucht), 🏦 Sparbyte (Banking-App).
 // Alle Namen und Logos sind erfunden.
 
+// ⚡ Blitzangebot: nach jeder Mission und jedem gewonnenen Angriff ist ein zufälliger Artikel günstiger.
+function istAngebot(u) { return S.angebot && S.angebot.id === u.id; }
+function aktPreis(u) {
+  const p = upgradePreis(u, lv(u.id));
+  return istAngebot(u) ? Math.round(p * (100 - S.angebot.rabatt) / 100) : p;
+}
+function neuesAngebot() {
+  const kandidaten = [...WAFFEN.filter(x => x.max), ...UPGRADES].filter(u => kann(u.braucht) && lv(u.id) < u.max);
+  if (!kandidaten.length) { S.angebot = null; return; }
+  const u = kandidaten[Math.floor(Math.random() * kandidaten.length)];
+  S.angebot = { id: u.id, rabatt: [20, 25, 30, 40][Math.floor(Math.random() * 4)] };
+}
+function ladenVon(u) { return WAFFEN.includes(u) ? 'Bytezon' : 'eBit'; }
+function angebotHinweis() {
+  const u = S.angebot && artikel(S.angebot.id);
+  if (!u || lv(u.id) >= u.max) return '';
+  return `<div class="deal-hinweis">⚡ <b>Blitzangebot</b> bei ${ladenVon(u) === 'Bytezon' ? '🛒 Bytezon' : '🏷️ eBit'}: ${u.icon} ${u.name} <b>−${S.angebot.rabatt} %</b> – nur ${aktPreis(u)} 🪙 statt ${upgradePreis(u, lv(u.id))} 🪙. <span class="leise">Gilt bis zum nächsten Schritt im Fahrplan.</span></div>`;
+}
+
+// Gesperrte Artikel nach unten, sonst Reihenfolge wie definiert
+function sortiert(liste) { return [...liste].sort((a, b) => (kann(a.braucht) ? 0 : 1) - (kann(b.braucht) ? 0 : 1)); }
+
+function preisHtml(u, voll) {
+  if (voll) return '–';
+  return istAngebot(u) ? `<s class="leise">${upgradePreis(u, lv(u.id))}</s> ${aktPreis(u)} 🪙` : aktPreis(u) + ' 🪙';
+}
+
 function kaufen(u, preis, laden) {
-  buchen(-preis, laden, `Bestellung: ${u.name} (Stufe ${lv(u.id) + 1})`);
+  buchen(-preis, laden, `Bestellung: ${u.name} (Stufe ${lv(u.id) + 1})${istAngebot(u) ? ' – Blitzangebot' : ''}`);
+  if (istAngebot(u)) S.angebot = null;
   S.gekauft[u.id] = lv(u.id) + 1;
   speichern(); shopsZeigen(); taskleisteZeigen();
 }
@@ -11,12 +39,12 @@ function sterneHtml(n) { const v = Math.round(n); return '★'.repeat(v) + '☆'
 
 function bytezonZeigen() {
   const box = document.getElementById('bytezon-liste');
-  box.innerHTML = '';
-  WAFFEN.filter(u => u.max).forEach(u => {
-    const st = lv(u.id), voll = st >= u.max, frei = kann(u.braucht), preis = upgradePreis(u, st);
+  box.innerHTML = angebotHinweis();
+  sortiert(WAFFEN.filter(u => u.max)).forEach(u => {
+    const st = lv(u.id), voll = st >= u.max, frei = kann(u.braucht), preis = aktPreis(u), deal = frei && !voll && istAngebot(u);
     const d = document.createElement('div');
-    d.className = 'produkt' + (frei ? '' : ' gesperrt');
-    d.innerHTML = `<div class="p-bild">${frei ? u.icon : '🔒'}</div>
+    d.className = 'produkt' + (frei ? '' : ' gesperrt') + (deal ? ' deal' : '');
+    d.innerHTML = `<div class="p-bild">${frei ? u.icon : '🔒'}${deal ? `<span class="deal-badge">−${S.angebot.rabatt} %</span>` : ''}</div>
       <div class="p-text">
         <div class="p-name">${u.name} <span class="leise">– ${u.text}</span></div>
         <div class="p-sterne">${sterneHtml(u.sterne)} <span class="leise">${u.bewertungen.toLocaleString('de-DE')} Bewertungen</span></div>
@@ -26,8 +54,8 @@ function bytezonZeigen() {
         ${frei ? '' : `<div class="p-gesperrt">Nicht lieferbar: Du brauchst erst <b>${KONZEPTE[u.braucht]}</b> aus einer Mission.</div>`}
       </div>
       <div class="p-kauf">
-        <div class="p-preis">${voll ? '–' : preis + ' 🪙'}</div>
-        <div class="p-prime">byte<b>+</b> Lieferung: sofort</div>
+        <div class="p-preis">${preisHtml(u, voll)}</div>
+        <div class="p-prime">${deal ? '⚡ Blitzangebot' : 'byte<b>+</b> Lieferung: sofort'}</div>
       </div>`;
     const b = document.createElement('button');
     b.textContent = voll ? 'Ausverkauft' : 'Jetzt kaufen';
@@ -41,12 +69,12 @@ function bytezonZeigen() {
 
 function ebitZeigen() {
   const box = document.getElementById('ebit-liste');
-  box.innerHTML = '';
-  UPGRADES.forEach(u => {
-    const st = lv(u.id), voll = st >= u.max, frei = kann(u.braucht), preis = upgradePreis(u, st);
+  box.innerHTML = angebotHinweis();
+  sortiert(UPGRADES).forEach(u => {
+    const st = lv(u.id), voll = st >= u.max, frei = kann(u.braucht), preis = aktPreis(u), deal = frei && !voll && istAngebot(u);
     const d = document.createElement('div');
-    d.className = 'angebot' + (frei ? '' : ' gesperrt');
-    d.innerHTML = `<div class="a-bild">${frei ? u.icon : '🔒'}</div>
+    d.className = 'angebot' + (frei ? '' : ' gesperrt') + (deal ? ' deal' : '');
+    d.innerHTML = `<div class="a-bild">${frei ? u.icon : '🔒'}${deal ? `<span class="deal-badge">−${S.angebot.rabatt} %</span>` : ''}</div>
       <div class="a-text">
         <div class="a-name">${u.name}${st ? ` – Stufe ${st + 1}` : ''} <span class="leise">· ${u.text}</span></div>
         <div class="a-zustand">${u.zustand}</div>
@@ -55,7 +83,7 @@ function ebitZeigen() {
         <div class="p-stufe">Eingebaut: ${'■'.repeat(st)}${'□'.repeat(u.max - st)}</div>
         ${frei ? '' : `<div class="p-gesperrt">Nur für Käufer mit <b>${KONZEPTE[u.braucht]}</b> – löse eine passende Mission.</div>`}
       </div>
-      <div class="a-kauf"><div class="a-preis">${voll ? '–' : preis + ' 🪙'}</div><div class="leise">Sofort-Kaufen</div></div>`;
+      <div class="a-kauf"><div class="a-preis">${preisHtml(u, voll)}</div><div class="leise">${deal ? '⚡ Blitzangebot' : 'Sofort-Kaufen'}</div></div>`;
     const b = document.createElement('button');
     b.textContent = voll ? 'Beendet' : 'Sofort-Kaufen';
     b.disabled = voll || !frei || S.credits < preis;

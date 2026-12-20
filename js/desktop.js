@@ -12,6 +12,7 @@ function fensterOeffnen(id) {
   if (id === 'w-bytezon') bytezonZeigen();
   if (id === 'w-ebit') ebitZeigen();
   if (id === 'w-bank') bankZeigen();
+  if (id === 'w-hefter') hefterZeigen();
   taskleisteZeigen();
 }
 function fensterSchliessen(id) { document.getElementById(id).classList.remove('offen'); taskleisteZeigen(); }
@@ -46,6 +47,7 @@ function taskleisteZeigen() {
   });
   document.getElementById('k-credits').textContent = `🪙 ${S.credits}`;
   shopsZeigen();
+  hefterBadge();
 }
 
 // Leiste oben: wo stehe ich in der Kampagne?
@@ -119,17 +121,17 @@ function angriffWarnen() {
   const namen = k.gegner.map(g => GEGNER_TYPEN[g].icon + ' ' + GEGNER_TYPEN[g].name).join(', ');
   const rek = S.versuche[S.schritt] ? `<p class="leise">Versuch ${S.versuche[S.schritt] + 1}.</p>` : '';
   alarm('⚠️ Virenangriff: ' + k.angriff,
-    `<p>${k.text || 'Viren greifen an!'}</p><p>Gegner: <b>${namen}</b></p>${rek}`,
+    `<p>${k.text || 'Viren greifen an!'}</p><p>Gegner: <b>${namen}</b></p>${rek}${angebotHinweis()}`,
     [['🛒 Erst einkaufen', () => fensterOeffnen('w-bytezon')], ['⚔️ Abwehren!', angriffStarten, 'gross']]);
 }
 
 // Nach einer erledigten Mission oder einem gewonnenen Angriff
 function weiter() {
-  S.schritt++; speichern(); kampagneZeigen();
+  S.schritt++; neuesAngebot(); speichern(); kampagneZeigen();
   const k = aktSchritt();
   if (!k) alarm('🏆 Geschafft!', '<p>Alle Missionen erledigt und alle Angriffe abgewehrt. Dein Rechner ist sicher!</p>', [['OK']]);
   else if (k.angriff) setTimeout(angriffWarnen, 400);
   else if (k.mission) setTimeout(() => alarm('📧 Neue Mission',
-    `<p>Neuer Auftrag von <b>${auftragById(k.mission).kunde}</b>.</p>`,
+    `<p>Neuer Auftrag von <b>${auftragById(k.mission).kunde}</b>.</p>${angebotHinweis()}`,
     [['Später'], ['📧 Öffnen', () => auftragOeffnen(auftragById(k.mission)), 'gross']]), 400);
 }

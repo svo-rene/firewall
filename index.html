@@ -13,6 +13,7 @@
   <div id="icons">
     <button class="icon" data-oeffne="w-postfach"><span class="ic">📧</span><span>Aufträge</span><span class="badge" id="badge-post" hidden></span></button>
     <button class="icon" data-oeffne="w-ide"><span class="ic">🐍</span><span>Code-Editor</span></button>
+    <button class="icon" id="icon-hefter" data-oeffne="w-hefter"><span class="ic">📒</span><span>Hefter</span><span class="badge" id="badge-hefter" hidden></span></button>
     <button class="icon" id="icon-suche"><span class="ic">🔎</span><span>Suchfix</span></button>
     <button class="icon" id="icon-bytezon" data-oeffne="w-bytezon"><span class="ic">🛒</span><span>Bytezon</span></button>
     <button class="icon" id="icon-ebit" data-oeffne="w-ebit"><span class="ic">🏷️</span><span>eBit</span></button>
@@ -34,10 +35,18 @@
           <div id="a-art" class="a-art"></div>
           <div id="a-kunde" class="a-kunde"></div>
           <div id="a-story" class="story"></div>
-          <div id="a-aufgabe" class="aufgabe"></div>
-          <div class="leise">Beispiele:</div>
+          <div class="a-box">
+            <div class="a-box-titel">📋 Deine Aufgabe</div>
+            <div id="a-aufgabe" class="aufgabe"></div>
+            <div id="a-io" class="a-io"></div>
+          </div>
+          <div id="a-achtung" class="a-achtung"></div>
+          <div class="a-zwischen">🧪 So soll es funktionieren:</div>
           <div id="a-beispiele" class="beispiele"></div>
+          <div id="a-tipps" class="a-tipps"></div>
+          <div class="a-zwischen">🪙 Bezahlung:</div>
           <div id="a-lohn" class="lohn"></div>
+          <button id="a-hefter" class="klein">📒 Im Hefter nachschlagen</button>
         </div>
       </div>
       <div class="ide-code">
@@ -98,6 +107,18 @@
     </div>
   </div>
 
+  <div class="fenster" id="w-hefter" data-titel="📒 Hefter" style="left:240px; top:60px; width:min(860px, calc(100vw - 280px)); height:min(640px, calc(100% - 80px));">
+    <div class="titelleiste"><span>📒 Mein Informatik-Hefter</span><button class="zu" title="Schließen">✕</button></div>
+    <div class="inhalt hefter">
+      <div class="h-register">
+        <input id="h-filter" type="search" placeholder="🔍 Im Hefter suchen …" autocomplete="off">
+        <div id="h-liste"></div>
+        <button id="h-neu" class="klein">➕ Eigene Seite</button>
+      </div>
+      <div class="h-seite" id="h-seite"></div>
+    </div>
+  </div>
+
   <div id="alarm-hinter" hidden>
     <div class="fenster alarm-fenster" id="w-alarm">
       <div class="titelleiste"><span id="alarm-titel"></span></div>
@@ -116,7 +137,7 @@
     <button id="k-feuer" class="haupt">🔥 Feuer!</button>
     <div id="k-wind" class="k-wind"></div>
     <button id="k-aufgeben" class="klein">🏳️ Aufgeben</button>
-    <div class="k-hilfe leise">↑ ↓ Winkel · ← → Kraft · 1–5 Waffe · Leertaste feuern</div>
+    <div class="k-hilfe leise">↑ ↓ Winkel · ← → Kraft · 1–9, 0 Waffe · Leertaste feuern</div>
   </div>
 </div>
 
@@ -141,6 +162,7 @@
 <script src="js/desktop.js"></script>
 <script src="js/ide.js"></script>
 <script src="js/hilfe.js"></script>
+<script src="js/hefter.js"></script>
 <script src="js/laden.js"></script>
 <script src="js/tour.js"></script>
 <script src="js/angriff.js"></script>

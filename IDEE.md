@@ -7,6 +7,7 @@
 Alles spielt auf einem einzigen Desktop („FirewallOS“):
 - Icons links:
   - 📧 Aufträge (Postfach), 🐍 Code-Editor
+  - 📒 **Hefter**: Informatik-Hefter mit allem, was man in den Aufträgen gelernt hat (Erklärung + Beispielcode), dazu eigene Notizen zu jeder Seite, ein Notizblock und eigene Seiten
   - 🔎 **Suchfix**: Suchmaschine mit Forum-Antworten zu typischen Fehlern („meine Funktion gibt None zurück“) – Tipps, keine Lösungen
   - 🛒 **Bytezon**: Online-Shop für Waffen (mit Bewertungen und Rezensionen)
   - 🏷️ **eBit**: Marktplatz für gebrauchte Verbesserungen (Sofort-Kaufen, Verkäufer mit Bewertung)
@@ -30,6 +31,10 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 
 ## Aufträge (Code-Editor)
 
+- Jeder Auftrag zeigt klar: 📋 Aufgabe, 📥 was die Funktion bekommt, 📤 was sie zurückgibt, ⚠️ Stolperfallen, Beispiele
+- 💡 **Tipps in Stufen**: erst ein Denkanstoß, zuletzt ein Gerüst mit Lücken (nie die ganze Lösung)
+- Stimmt ein Beispiel nicht, erklärt ein Satz den Unterschied (fehlendes `return`, Leerzeichen, Satzzeichen, Groß/klein, Text statt Zahl …); bei versteckten Tests steht, welcher Randfall es ist (z. B. „genau 16“)
+- Nach dem Lösen landen die Lern-Seiten des Auftrags im 📒 Hefter
 - Alle sichtbaren Beispiele stimmen → **Grundlohn**
 - Auch die versteckten Tests (Randfälle) stimmen → **Bonus 🛡️ fehlerfrei**
 - Höchstens so viele Zeilen wie erwartet → **Bonus ✨ sauber**
@@ -39,7 +44,7 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 ## Kampf
 
 - Gelände wie bei Tank Wars: Höhenkarte, Krater bei jeder Explosion
-- Die Firewall steht fest (sie ist ja eine Mauer). Nur Winkel, Kraft und Waffe werden eingestellt: ↑ ↓ Winkel, ← → Kraft, 1–5 Waffe, Leertaste feuern – oder alles mit der Maus im Panel
+- Die Firewall steht fest (sie ist ja eine Mauer). Nur Winkel, Kraft und Waffe werden eingestellt: ↑ ↓ Winkel, ← → Kraft, 1–9/0 Waffe, Leertaste feuern – oder alles mit der Maus im Panel
 - Damit sie nie hinter einem Berg festsitzt, wird das Gelände direkt vor ihr beim Start abgeflacht
 - Bewegen können sich nur die Viren: Der Wurm kriecht jeden Zug näher
 - **Wind** erst ab Stärke 2 (die ersten Angriffe sind windstill)
@@ -62,6 +67,12 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 | 🔁 Schleifen-Salve | `for i in range(3): feuern()` | for |
 | 🔍 if-Zünder | explodiert in der Luft, sobald ein Virus nah ist | if |
 | 🧹 Antivirus-Cluster | teilt sich in eine Liste aus 5 Bomben | Listen |
+| ⚡ Turbo-Paket | fliegt schnell und flach (halbe Schwerkraft) | – |
+| 🪛 Tunnelbohrer | bohrt sich durch Berge, explodiert im Inneren | – |
+| 🏀 while-Springer | springt zweimal vom Boden ab, dann Explosion | for |
+| 🎯 Lenkrakete | lenkt im Flug auf das nächste Virus zu | if |
+| 🌧️ Datenregen | am Einschlag fallen 4 Pakete vom Himmel | Listen |
+| ☢️ Format C: | riesige Explosion, teuer | – |
 
 Waffen-Stufe = Schüsse pro Kampf.
 
@@ -73,6 +84,14 @@ Waffen-Stufe = Schüsse pro Kampf.
 | 🧱 Firewall-Mauer | Erdwall vor der Firewall, fängt flache Schüsse ab |
 | 🔐 Verschlüsselung | −15 % Schaden |
 | 🩹 Auto-Patch | heilt zu Beginn jedes Zugs (braucht if) |
+| 📍 Einschlag-Marker | markiert den letzten eigenen Einschlag mit Winkel und Kraft |
+| 🔋 Turbo-Akku | +1 Schuss pro Kampf für jede gekaufte Spezialwaffe |
+| 💰 Bug-Bounty-Vertrag | +25 % Kopfgeld |
+| 🧯 Notfall-Backup | einmal pro Kampf: nach Systemabsturz mit 30/50 Leben weiter |
+| 📦 Sandbox | die ersten 1–2 Treffer prallen ab (braucht for) |
+| 📡 Störsender | Viren zielen ungenauer (braucht Listen) |
+
+**⚡ Blitzangebote:** Nach jeder Mission und jedem gewonnenen Angriff ist ein zufälliger Artikel 20–40 % günstiger, bis zum nächsten Schritt im Fahrplan. Das Angebot steht in den Shops und in den Meldungen.
 
 ## Ideen für später
 

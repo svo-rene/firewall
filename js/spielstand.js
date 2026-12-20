@@ -16,6 +16,24 @@ const WAFFEN = [
   { id: 'cluster', icon: '🧹', name: 'Antivirus-Cluster', text: 'Teilt sich am höchsten Punkt in eine Liste aus 5 Bomben', schaden: 20, radius: 28, splitter: 5, max: 3, preis: 90, braucht: 'listen',
     werbung: 'Eine Bombe, fünf Elemente, Index 0 bis 4. Für ordentliche Aufräumarbeiten.', sterne: 4.8, bewertungen: 512,
     rezension: '„Endlich verstehe ich Listen. Und mein Bildschirm ist virenfrei.“' },
+  { id: 'turbo', icon: '⚡', name: 'Turbo-Paket', text: 'Fliegt schnell und flach – die Schwerkraft zieht nur halb so stark', schaden: 30, radius: 26, schwer: 0.5, max: 3, preis: 55,
+    werbung: 'Mit Glasfaser-Antrieb. Ideal gegen Viren hinter flachen Hügeln.', sterne: 4.3, bewertungen: 1920,
+    rezension: '„Ich habe zu viel Kraft gegeben. Das Paket ist jetzt im Nachbar-Netzwerk.“' },
+  { id: 'bohrer', icon: '🪛', name: 'Tunnelbohrer', text: 'Bohrt sich durch Berge und explodiert erst im Inneren', schaden: 36, radius: 32, bohren: 70, max: 3, preis: 60,
+    werbung: 'Kein Berg zu hoch, keine Firewall zu dick. Bohrkopf aus echtem Silizium.', sterne: 4.1, bewertungen: 733,
+    rezension: '„Der Virus hat sich hinter einem Berg versteckt. Hat sich.“' },
+  { id: 'springer', icon: '🏀', name: 'while-Springer', text: 'while spruenge < 2: hüpfen() – springt zweimal vom Boden ab, dann bumm', schaden: 32, radius: 32, spruenge: 2, max: 3, preis: 65, braucht: 'for',
+    werbung: 'Hört erst auf zu hüpfen, wenn die Bedingung falsch ist. Garantiert keine Endlosschleife.', sterne: 4.4, bewertungen: 1024,
+    rezension: '„Hüpft über die Mauer, hüpft über den Wurm, hüpft in den Trojaner. Perfekt.“' },
+  { id: 'lenk', icon: '🎯', name: 'Lenkrakete', text: 'if virus_links: links() else: rechts() – lenkt im Flug auf das nächste Virus zu', schaden: 32, radius: 30, lenkt: 150, max: 3, preis: 85, braucht: 'if',
+    werbung: 'Trifft Entscheidungen schneller als du. Mit eingebautem if/else.', sterne: 4.6, bewertungen: 2048,
+    rezension: '„Ich habe absichtlich daneben gezielt. Sie hat trotzdem getroffen. Gruselig.“' },
+  { id: 'regen', icon: '🌧️', name: 'Datenregen', text: 'for x in [x-60, x-20, x+20, x+60]: – am Einschlag regnen 4 Pakete vom Himmel', schaden: 20, radius: 26, regen: 4, max: 3, preis: 100, braucht: 'listen',
+    werbung: 'Eine Liste voller Überraschungen. Regenschirm nicht im Lieferumfang.', sterne: 4.7, bewertungen: 640,
+    rezension: '„Erst ein kleiner Knall, dann Platzregen. Der Spam-Bot war sofort gelöscht.“' },
+  { id: 'mega', icon: '☢️', name: 'Format C:', text: 'Riesige Explosion, löscht fast alles im Umkreis', schaden: 70, radius: 85, max: 2, preis: 150,
+    werbung: 'Für alle, die wirklich aufräumen wollen. Bitte vorher Backup machen!', sterne: 4.9, bewertungen: 99,
+    rezension: '„Virus weg. Berg weg. Mein Mittagessen auch weg. 5 Sterne.“' },
 ];
 
 // Verbesserungen gibt es bei 🏷️ eBit (gebraucht, Sofort-Kaufen).
@@ -32,7 +50,21 @@ const UPGRADES = [
     verkaeufer: 'krypto_karl', zustand: 'neu & versiegelt', werbung: 'Passwort steht auf der Rückseite. Bitte sofort ändern.' },
   { id: 'patch', icon: '🩹', name: 'Auto-Patch', text: 'if beschaedigt: reparieren() – +8 Leben zu Beginn jedes eigenen Zugs', max: 3, preis: 55, braucht: 'if',
     verkaeufer: 'patch_paule', zustand: 'neu – mit Update-Garantie', werbung: 'Repariert sich selbst. Und dich gleich mit.' },
+  { id: 'marker', icon: '📍', name: 'Einschlag-Marker', text: 'Markiert, wo dein letzter Schuss gelandet ist – mit Winkel und Kraft', max: 1, preis: 35,
+    verkaeufer: 'treffer_theo', zustand: 'gebraucht – Fähnchen leicht zerknickt', werbung: 'Damit du weißt, was du beim nächsten Mal anders machen musst.' },
+  { id: 'akku', icon: '🔋', name: 'Turbo-Akku', text: '+1 Schuss pro Kampf für jede gekaufte Spezialwaffe', max: 2, preis: 80,
+    verkaeufer: 'volt_vera', zustand: 'neu – 100 % geladen', werbung: 'Mehr Saft für dein Arsenal. Nicht verschlucken.' },
+  { id: 'kopfgeld', icon: '💰', name: 'Bug-Bounty-Vertrag', text: '+25 % Kopfgeld für jeden abgewehrten Angriff', max: 2, preis: 60,
+    verkaeufer: 'bounty_betty', zustand: 'Vertrag frisch unterschrieben', werbung: 'Das CERT zahlt mehr, wenn du gründlich bist.' },
+  { id: 'backup', icon: '🧯', name: 'Notfall-Backup', text: 'Einmal pro Kampf: Bei Systemabsturz startest du mit 30 Leben neu (Stufe 2: 50)', max: 2, preis: 90,
+    verkaeufer: 'backup_bernd', zustand: 'gebraucht – 3-2-1-Regel befolgt', werbung: 'Wer kein Backup hat, hat auch keine Daten. Sagt meine Oma.' },
+  { id: 'sandbox', icon: '📦', name: 'Sandbox', text: 'for treffer in range(stufe): abfangen() – die ersten Treffer im Kampf prallen ab', max: 2, preis: 75, braucht: 'for',
+    verkaeufer: 'sandkasten_sam', zustand: 'neu – Sand inklusive', werbung: 'Viren spielen im Sandkasten, deine Firewall bleibt sauber.' },
+  { id: 'stoersender', icon: '📡', name: 'Störsender', text: 'Stört die Zielcomputer aller Viren in der Liste – sie zielen ungenauer', max: 3, preis: 55, braucht: 'listen',
+    verkaeufer: 'funk_frieda', zustand: 'gebraucht – rauscht ein bisschen', werbung: 'Geht jedes Virus in der Liste durch und verstellt sein Zielfernrohr.' },
 ];
+
+function artikel(id) { return WAFFEN.find(u => u.id === id) || UPGRADES.find(u => u.id === id); }
 
 function upgradePreis(u, stufe) { return Math.round(u.preis * Math.pow(1.6, stufe)); }
 
@@ -47,6 +79,8 @@ function neuerStand() {
     versuche: {},      // schritt → Anzahl Versuche
     buchungen: [],     // Kontoauszug: {zeit, betrag, gegen, zweck}
     tourGesehen: false,
+    hefter: { notizen: {}, eigene: [], gelesen: [] }, // 📒 eigene Notizen und Seiten, gelesene Seiten
+    angebot: null,     // ⚡ Blitzangebot im Shop: { id, rabatt }
   };
 }
 

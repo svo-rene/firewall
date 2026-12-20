@@ -2,7 +2,7 @@
 
 Ein Lernspiel für den Informatikunterricht, das im Browser läuft (**work in progress**).
 
-Du bist Freelancer und programmierst Aufträge für Kunden in Python. Der Lohn landet auf deinem Konto bei der Sparbyte-Bank, und in den Online-Shops Bytezon und eBit rüstest du deine Firewall auf, denn immer wieder greifen Viren deinen Rechner an. Dann wird der Desktop zum Schlachtfeld: Im Rundenkampf wählst du eine Waffe, stellst Winkel und Kraft ein und feuerst, danach sind die Viren dran. Waffen wie die Schleifen-Salve (`for`) oder der if-Zünder gibt es erst, wenn du den passenden Programmierbegriff in einer Mission gelernt hast.
+Du bist Freelancer und programmierst Aufträge für Kunden in Python. Der Lohn landet auf deinem Konto bei der Sparbyte-Bank, und in den Online-Shops Bytezon und eBit rüstest du deine Firewall auf, denn immer wieder greifen Viren deinen Rechner an. Dann wird der Desktop zum Schlachtfeld: Im Rundenkampf wählst du eine Waffe, stellst Winkel und Kraft ein und feuerst, danach sind die Viren dran. Waffen wie die Schleifen-Salve (`for`), die Lenkrakete (`if`) oder der Datenregen (Listen) gibt es erst, wenn du den passenden Programmierbegriff in einer Mission gelernt hast, dazu immer wieder ⚡ Blitzangebote. Was du gelernt hast, steht danach in deinem 📒 Hefter auf dem Desktop, wo du auch eigene Notizen schreiben kannst.
 
 **Spielen:** https://svo-rene.github.io/firewall/
 
@@ -12,7 +12,7 @@ Du bist Freelancer und programmierst Aufträge für Kunden in Python. Der Lohn l
 
 ## Für Lehrkräfte
 
-Die Reihenfolge aus Missionen und Angriffen steht in [`js/kampagne.js`](js/kampagne.js) und lässt sich dort leicht ändern. Die Aufträge stehen in [`js/auftraege.js`](js/auftraege.js). Mehr zur Idee: [IDEE.md](IDEE.md).
+Die Reihenfolge aus Missionen und Angriffen steht in [`js/kampagne.js`](js/kampagne.js) und lässt sich dort leicht ändern. Die Aufträge stehen in [`js/auftraege.js`](js/auftraege.js), jeweils mit Aufgabe, Eingabe/Rückgabe, Stolperfallen, Tipps in Stufen und den Seiten für den Hefter. Mehr zur Idee: [IDEE.md](IDEE.md).
 
 ## Lokal starten
 

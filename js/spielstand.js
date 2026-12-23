@@ -22,7 +22,7 @@ const WAFFEN = [
   { id: 'bohrer', icon: '🪛', name: 'Tunnelbohrer', text: 'Bohrt sich durch Berge und explodiert erst im Inneren', schaden: 36, radius: 32, bohren: 70, max: 3, preis: 80,
     werbung: 'Kein Berg zu hoch, keine Firewall zu dick. Bohrkopf aus echtem Silizium.', sterne: 4.1, bewertungen: 733,
     rezension: '„Der Virus hat sich hinter einem Berg versteckt. Hat sich.“' },
-  { id: 'springer', icon: '🏀', name: 'while-Springer', text: 'while spruenge < 2: hüpfen() – springt zweimal vom Boden ab, dann bumm', schaden: 32, radius: 32, spruenge: 2, max: 3, preis: 85, braucht: 'for',
+  { id: 'springer', icon: '🏀', name: 'while-Springer', text: 'while spruenge < 2: hüpfen() – springt zweimal vom Boden ab, dann bumm', schaden: 32, radius: 32, spruenge: 2, max: 3, preis: 85, braucht: 'while',
     werbung: 'Hört erst auf zu hüpfen, wenn die Bedingung falsch ist. Garantiert keine Endlosschleife.', sterne: 4.4, bewertungen: 1024,
     rezension: '„Hüpft über die Mauer, hüpft über den Wurm, hüpft in den Trojaner. Perfekt.“' },
   { id: 'lenk', icon: '🎯', name: 'Lenkrakete', text: 'if virus_nah: lenken() – steuert im Sinkflug auf ein Virus in der Nähe zu (bis ca. 250 px)', schaden: 32, radius: 30, lenkt: 450, max: 3, preis: 110, braucht: 'if',
@@ -32,7 +32,7 @@ const WAFFEN = [
     werbung: 'Eine Liste voller Überraschungen. Regenschirm nicht im Lieferumfang.', sterne: 4.7, bewertungen: 640,
     rezension: '„Erst ein kleiner Knall, dann Platzregen. Der Spam-Bot war sofort gelöscht.“' },
   { id: 'entschl', icon: '🔑', name: 'Entschlüsseler', text: 'schluessel["schild"] → weg: knackt Schilde und Tarnung, fliegt durch Pop-ups', schaden: 30, radius: 30, knackt: true, max: 3, preis: 120, braucht: 'dict',
-    werbung: 'Ein Schlüssel für jedes Schloss. Wörterbuch im Lieferumfang.', sterne: 4.8, bewertungen: 777,
+    werbung: 'Ein Schlüssel für jedes Schloss. Dictionary im Lieferumfang.', sterne: 4.8, bewertungen: 777,
     rezension: '„Die Ransomware hat ihr Schild hochgefahren. Ich hatte den Schlüssel. Tschüss, Schild.“' },
   // Einweg-Waffen: keine Stufen, sondern Vorrat. Jeder Schuss muss nachgekauft werden.
   { id: 'emp', icon: '🌀', name: 'EMP-Stoß', text: 'Legt alle Viren lahm: Sie setzen ihren nächsten Zug aus (wenig Schaden)', schaden: 10, radius: 34, emp: true, einweg: true, preis: 75,

@@ -279,14 +279,50 @@ Groß- und Kleinschreibung zählt dabei!`,
   {
     frage: 'Mein Programm hängt / läuft ewig',
     stichworte: ['hängt', 'endlos', 'endlosschleife', 'ewig', 'friert', '3 sekunden', 'while', 'läuft länger'],
-    themen: ['for', 'listen'],
+    themen: ['for', 'listen', 'while', 'spardose'],
     autor: 'buchstabendreher', punkte: 870,
     antwort: `Fast immer eine <b>Endlosschleife</b>: Die Bedingung einer <code>while</code>-Schleife wird nie falsch, weil sich die Variable darin nicht ändert.
 <pre>i = 0
 while i < 5:
     print(i)
     i += 1     # ohne diese Zeile läuft es ewig</pre>
-Oft geht es mit einer <code>for</code>-Schleife einfacher.`,
+Oft geht es mit einer <code>for</code>-Schleife einfacher. Wenn nur <b>ein bestimmter Fall</b> ewig läuft (z. B. wenn jeden Tag 0 dazukommt), fang ihn <b>vor</b> der Schleife mit einem <code>if</code> ab.`,
+  },
+  {
+    frage: 'for oder while – wann nehme ich was?',
+    stichworte: ['while', 'for', 'unterschied', 'solange', 'wie oft', 'schleife', 'wann'],
+    themen: ['while', 'spardose', 'for'],
+    autor: 'lehrer_lempel', punkte: 1290,
+    antwort: `<b>for</b>, wenn du weißt, wie oft oder worüber du gehst: jedes Zeichen eines Textes, jedes Element einer Liste, <code>range(10)</code>.<br>
+<b>while</b>, wenn du es vorher <b>nicht</b> weißt und nur sagen kannst, <b>solange</b> was gilt:
+<pre>zahl = 1
+schritte = 0
+while zahl < 1000:     # wie oft? weiß man vorher nicht
+    zahl = zahl * 3
+    schritte += 1</pre>
+Wichtig: In der while-Schleife muss sich etwas ändern, das die Bedingung irgendwann falsch macht.`,
+  },
+  {
+    frage: 'Wie prüfe ich, ob in einem Text eine Ziffer oder ein Großbuchstabe vorkommt?',
+    stichworte: ['ziffer', 'großbuchstabe', 'grossbuchstabe', 'kleinbuchstabe', 'isdigit', 'isupper', 'islower', 'isalpha', 'passwort', 'zeichen prüfen', 'buchstabe'],
+    themen: ['passwort', 'palindrom'],
+    autor: 'krypto_karl', punkte: 1130,
+    antwort: `Geh mit einer Schleife durch alle Zeichen und merke dir in einer Variable, ob du etwas gefunden hast:
+<pre>hat_ausrufezeichen = False
+for z in text:
+    if z == "!":
+        hat_ausrufezeichen = True</pre>
+Für einzelne Zeichen gibt es fertige Prüfungen: <code>z.isdigit()</code> (Ziffer), <code>z.isupper()</code> (groß), <code>z.islower()</code> (klein), <code>z.isalpha()</code> (Buchstabe).`,
+  },
+  {
+    frage: 'TypeError: object of type "int" has no len()',
+    stichworte: ['typeerror', 'has no len', 'int', 'kein text', 'isinstance', 'datentyp', 'zahl statt text'],
+    themen: ['passwort'],
+    autor: 'bug_basti', punkte: 640,
+    antwort: `Deine Funktion hat eine <b>Zahl</b> bekommen, wo du einen Text erwartet hast. <code>len</code> geht nur bei Texten und Listen.
+Prüfe vorher den Datentyp:
+<pre>if not isinstance(wert, str):
+    return False</pre>`,
   },
   {
     frage: 'Alle Beispiele stimmen, aber die versteckten Tests nicht?',
@@ -319,12 +355,12 @@ Probiere sie mit <code>print(...)</code> unter deiner Funktion aus.`,
     antwort: `Du greifst auf eine Stelle zu, die es nicht gibt. Eine Liste mit 3 Elementen hat die Indizes 0, 1, 2 – <code>liste[3]</code> gibt den Fehler. Auch <code>liste[0]</code> geht schief, wenn die Liste leer ist.`,
   },
   {
-    frage: 'Was ist ein Wörterbuch (dict) und wie lege ich Einträge an?',
+    frage: 'Was ist ein Dictionary (dict) und wie lege ich Einträge an?',
     stichworte: ['dict', 'wörterbuch', 'woerterbuch', 'dictionary', 'schlüssel', 'schluessel', 'wert', 'geschweifte klammern', '{}', 'eintrag'],
     themen: ['dict', 'woerter', 'lager', 'telefon', 'wahl'],
     autor: 'lehrer_lempel', punkte: 1520,
-    antwort: `Ein Wörterbuch speichert <b>Paare</b>: Schlüssel → Wert. Statt einer Nummer wie bei Listen benutzt du den Schlüssel, um an den Wert zu kommen.
-<pre>farben = {}                 # leeres Wörterbuch
+    antwort: `Ein Dictionary speichert <b>Paare</b>: Schlüssel → Wert. Statt einer Nummer wie bei Listen benutzt du den Schlüssel, um an den Wert zu kommen.
+<pre>farben = {}                 # leeres Dictionary
 farben["Himmel"] = "blau"   # neuer Eintrag
 farben["Gras"] = "grün"
 print(farben["Himmel"])     # blau
@@ -351,7 +387,7 @@ Kürzer geht es mit <code>zaehler[farbe] = zaehler.get(farbe, 0) + 1</code>.`,
     stichworte: ['keyerror', 'key error', 'schlüssel fehlt', 'dict absturz', 'gibt es nicht', 'get'],
     themen: ['lager', 'telefon', 'dict'],
     autor: 'bug_basti', punkte: 870,
-    antwort: `Du hast in einem Wörterbuch nach einem Schlüssel gefragt, den es nicht gibt.
+    antwort: `Du hast in einem Dictionary nach einem Schlüssel gefragt, den es nicht gibt.
 <pre>alter = {"Ada": 36}
 alter["Bob"]            # KeyError: 'Bob'
 if "Bob" in alter:      # erst prüfen …

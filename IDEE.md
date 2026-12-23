@@ -37,8 +37,10 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 - Typische Fehler werden im Code erkannt und erklärt: `return` in der Schleife, `range(1, n)`, `range(n, 0)` ohne `-1`, Komma in Kommazahlen, `== "a" or "e"`, fehlende Klammern bei `.lower`, Zahl + Text, fehlendes `.lower()`/`.startswith()`
 - `pflicht: ['for']` verlangt eine Schleife, `verboten` sperrt Abkürzungen wie `max(`/`sorted(`
 - Die Lern-Seiten eines Auftrags stehen im 📒 Hefter, sobald man ihn geöffnet hat
+- **while-Mission** `tage_bis_ziel` (Spar-App der Sparbyte-Bank) schaltet den Begriff while frei (und den 🏀 while-Springer). Endlosschleifen werden pro Test nach 200 000 Programmzeilen abgebrochen: Nur dieser Test fällt durch, der Rest wird normal bewertet.
+- Angelehnt an den Kurs auf informatikinschule.de, aber nicht gleich: `passwort_ok` nach der Schulcloud-Regel (10 Zeichen, groß, klein, Ziffer, kein Text → False), `neues_feld` statt `ist_gerade`, `ist_palindrom` für ganze Sätze (nur Buchstaben zählen). Begriff „Dictionary (dict)“ wie im Kurs.
 - Für Schnelle: schwerere Nebenjobs (Schaltjahr, Quersumme, Durchschnitt, Palindrom, längstes Wort, Doppelte, Kinosaal, Telefonbuch, Wahlsieger)
-- **Späte Kampagne** mit schwereren Hauptmissionen: Wörterbücher (`haeufigkeit`, `lagerwert`), Caesar-Verschlüsselung, Liste in Liste (`beste_reihe`). Diese neuen Aufträge prüfen **nur über Tests** (viele Randfälle), ohne `pflicht`/`verboten` – wer anders programmiert (z. B. mit `get`, `Counter`, `enumerate`, `max(…, key=…)`), kommt genauso durch.
+- **Späte Kampagne** mit schwereren Hauptmissionen: Dictionaries (`haeufigkeit`, `lagerwert`), Caesar-Verschlüsselung, Liste in Liste (`beste_reihe`). Diese neuen Aufträge prüfen **nur über Tests** (viele Randfälle), ohne `pflicht`/`verboten` – wer anders programmiert (z. B. mit `get`, `Counter`, `enumerate`, `max(…, key=…)`), kommt genauso durch.
 - Alle sichtbaren Beispiele stimmen → **Grundlohn**
 - Auch die versteckten Tests (Randfälle) stimmen → **Bonus 🛡️ fehlerfrei**
 - Höchstens so viele Zeilen wie erwartet → **Bonus ✨ sauber**
@@ -87,7 +89,7 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 | 🧹 Antivirus-Cluster | teilt sich in eine Liste aus 5 Bomben | Listen |
 | ⚡ Turbo-Paket | fliegt schnell und flach (halbe Schwerkraft) | – |
 | 🪛 Tunnelbohrer | bohrt sich durch Berge, explodiert im Inneren | – |
-| 🏀 while-Springer | springt zweimal vom Boden ab, dann Explosion | for |
+| 🏀 while-Springer | springt zweimal vom Boden ab, dann Explosion | while |
 | 🎯 Lenkrakete | lenkt im Flug auf das nächste Virus zu | if |
 | 🌧️ Datenregen | am Einschlag fallen 4 Pakete vom Himmel | Listen |
 | 🔑 Entschlüsseler | knackt Schilde und Tarnung, fliegt durch Pop-ups | dict |

@@ -25,6 +25,7 @@ const KAMPAGNE = [
     text: 'Gleich drei Viren auf einmal! Ab jetzt weht auch Wind.' },
   { mission: 'rabatt' },
   { mission: 'countdown' },
+  { mission: 'spardose' },
   { angriff: 'Trojaner-Alarm', gegner: ['trojaner', 'wurm'], staerke: 2, zuege: 12,
     text: 'Trojaner zielen besonders genau und tarnen sich als harmlose Dateien. Schieß auf sie, wenn sie sich zeigen! Der if-Zünder explodiert, sobald ein Virus nah ist.' },
   { mission: 'maximum' },

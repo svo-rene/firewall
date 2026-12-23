@@ -105,6 +105,7 @@ function codeTipp(a, code, res) {
   if (/range\(\s*\w+\s*,\s*\w+\s*\)/.test(c) && a.achtung && a.achtung.join(' ').includes('-1')) return 'Rückwärts zählen geht nur mit einem dritten Wert: <code>range(start, stop, -1)</code>.';
   const tipps = (a.achtung || []).join(' ') + (a.hinweise || []).join(' ');
   if (tipps.includes('%') && !c.includes('%') && /\/\s*2/.test(c)) return '<code>/</code> teilt nur. Den <b>Rest</b> beim Teilen bekommst du mit <code>%</code>: <code>7 % 2</code> ist <code>1</code>.';
+  if (tipps.includes('isalpha') && !/isalpha|isalnum|replace/.test(c)) return 'Leerzeichen und Satzzeichen müssen raus, bevor du vergleichst. Behalte nur die Buchstaben: <code>z.isalpha()</code> sagt dir, ob ein Zeichen ein Buchstabe ist.';
   if (tipps.includes('startswith') && !c.includes('startswith')) return 'Gezählt werden soll nur, was mit dem Wort <b>anfängt</b> – nicht, was es irgendwo enthält. Dafür gibt es <code>text.startswith("…")</code>.';
   if (tipps.includes('.lower()') && !/\.(lower|upper)\(\)/.test(c)) return 'Denk an <b>Groß- und Kleinschreibung</b>: Mit <code>.lower()</code> wird alles klein, dann musst du nur noch kleine Buchstaben prüfen.';
   return '';
@@ -119,7 +120,9 @@ function fehlerTipp(f, code) {
   if (/builtin_function_or_method|method' object/.test(f)) return 'Da fehlen wohl <b>Klammern</b> hinter einer Methode: <code>.lower()</code> statt <code>.lower</code>.';
   if (/round\(\) takes at most 2 arguments/.test(f)) return 'Kommazahlen schreibt man mit <b>Punkt</b>: <code>1.19</code>, nicht <code>1,19</code> (das Komma trennt sonst zwei Werte).';
   if (/expected ':'/.test(f)) return 'Am Ende der Zeile mit <code>def</code>, <code>if</code>, <code>else</code> oder <code>for</code> fehlt der <b>Doppelpunkt</b>.';
-  if (/KeyError/.test(f)) return 'Diesen <b>Schlüssel</b> gibt es im Wörterbuch nicht. Prüfe vorher mit <code>if schluessel in woerterbuch:</code> oder nimm <code>woerterbuch.get(schluessel, 0)</code>.';
+  if (/Endlosschleife/.test(f)) return 'Eine Schleife hört bei diesem Fall nicht auf. Wird die Bedingung deiner <code>while</code>-Schleife hier jemals falsch? Fang solche Fälle <b>vor</b> der Schleife mit <code>if</code> ab.';
+  if (/has no len\(\)/.test(f)) return 'Hier ist gar kein Text angekommen, sondern z. B. eine Zahl – und davon gibt es keine Länge. Prüfe zuerst mit <code>isinstance(pw, str)</code>, ob es ein Text ist.';
+  if (/KeyError/.test(f)) return 'Diesen <b>Schlüssel</b> gibt es im Dictionary nicht. Prüfe vorher mit <code>if schluessel in daten:</code> oder nimm <code>daten.get(schluessel, 0)</code>.';
   if (/is not defined/.test(f)) return 'Python kennt diesen Namen nicht: Tippfehler? Anführungszeichen vergessen? Groß/klein beachten!';
   if (/'<' not supported|'>' not supported/.test(f)) return 'Du vergleichst zwei Dinge, die nicht zusammenpassen (z. B. eine Liste mit einer Zahl). Prüfe, welche Variable du vergleichst.';
   return '';
@@ -145,8 +148,8 @@ function vergleichTipp(erwartet, bekommen) {
     }
   }
   if (erwartet && typeof erwartet === 'object' && !Array.isArray(erwartet)) {
-    if (b.art === 'liste') return 'Du gibst eine Liste <code>[…]</code> zurück, erwartet ist ein Wörterbuch <code>{…}</code>.';
-    if (b.art !== 'dict') return 'Erwartet wird ein Wörterbuch (dict) mit geschweiften Klammern <code>{…}</code>.';
+    if (b.art === 'liste') return 'Du gibst eine Liste <code>[…]</code> zurück, erwartet ist ein Dictionary <code>{…}</code>.';
+    if (b.art !== 'dict') return 'Erwartet wird ein Dictionary (dict) mit geschweiften Klammern <code>{…}</code>.';
     return 'Vergleiche Eintrag für Eintrag: Fehlt ein Wort, ist eine Anzahl falsch oder stimmt die Schreibweise eines Schlüssels nicht?';
   }
   if (typeof erwartet === 'string') {

@@ -2,7 +2,26 @@
 importScripts('../vendor/pyodide/pyodide.js');
 
 const HARNESS = `
-import json, io, contextlib, traceback
+import json, io, contextlib, traceback, sys
+
+# Endlosschleifen pro Test abbrechen: nach zu vielen Programmzeilen gibt es einen Fehler.
+# So fällt nur dieser eine Test durch, die anderen Tests laufen weiter.
+class Endlosschleife(Exception):
+    pass
+
+def _mit_limit(f, args, limit=200000):
+    n = [0]
+    def spur(frame, ereignis, arg):
+        if ereignis == 'line':
+            n[0] += 1
+            if n[0] > limit:
+                raise Endlosschleife('nach sehr vielen Schritten abgebrochen')
+        return spur
+    sys.settrace(spur)
+    try:
+        return f(*args)
+    finally:
+        sys.settrace(None)
 
 def _zeile(e):
     if isinstance(e, SyntaxError):
@@ -22,7 +41,8 @@ _DE = {
     'AttributeError': 'Unbekannte Methode/Eigenschaft',
     'ValueError': 'Ungültiger Wert',
     'UnboundLocalError': 'Variable hat noch keinen Startwert',
-    'KeyError': 'Schlüssel nicht im Wörterbuch',
+    'KeyError': 'Schlüssel nicht im Dictionary',
+    'Endlosschleife': 'Endlosschleife?',
 }
 
 def _fehlertext(e):
@@ -58,7 +78,7 @@ def _pruefe(code, fname, tests_json):
     for t in tests:
         try:
             with contextlib.redirect_stdout(out):
-                got = f(*t['args'])
+                got = _mit_limit(f, t['args'])
             res['tests'].append({'ok': _gleich(got, t['erwartet']), 'bekommen': repr(got)})
         except Exception as e:
             res['tests'].append({'ok': False, 'bekommen': 'Fehler – ' + _fehlertext(e)})

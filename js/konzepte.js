@@ -42,7 +42,19 @@ len(tiere)      # → 3
 for tier in tiere:
     print(tier) # Hund, Katze, Igel</pre>
     <ul><li>Im <code>for</code> steht <code>tier</code> nacheinander für jedes Element.</li>
+    <li><code>tiere.append("Maus")</code> hängt etwas hinten an.</li>
     <li>Eine Liste kann auch leer sein: <code>[]</code>. Dann läuft die Schleife kein einziges Mal.</li></ul>` },
+  // Zusatzkarte: kein eigener Begriff, kommt vor Aufträgen mit extra: 'texte'
+  texte: { titel: 'Texte untersuchen', html: `
+    <p>Ein Text ist eine Reihe von Zeichen. Du kannst ihn durchgehen und durchsuchen.</p>
+<pre>for zeichen in "Hey":
+    print(zeichen)          # H, e, y
+
+"und" in "Hundehütte"       # → True
+"MoIn".lower()              # → "moin"
+"Moin".startswith("Mo")     # → True</pre>
+    <ul><li><code>in</code> fragt: Kommt das vor? Das geht auch mit einem einzelnen Zeichen.</li>
+    <li>Python unterscheidet Groß und Klein. Mit <code>.lower()</code> machst du erst alles klein.</li></ul>` },
   while: { titel: 'while-Schleifen', html: `
     <p>Bei <code>for</code> weißt du vorher, wie oft wiederholt wird. <code>while</code> läuft, <b>solange</b> eine Bedingung stimmt.</p>
 <pre>def stapel(hoehe):
@@ -67,6 +79,9 @@ for tier in beine:
     <ul><li>Einen Schlüssel nachschlagen, den es nicht gibt, ist ein Fehler (<code>KeyError</code>).</li>
     <li>Prüfe vorher mit <code>in</code>, oder nimm <code>beine.get("Fisch", …)</code> mit einem Ersatzwert.</li></ul>` },
 };
+
+// Alle Karten, die zu einem Auftrag gehören
+function kartenVon(a) { return [a.konzept, ...(a.extra ? [a.extra] : [])]; }
 
 function karteZeigen(konzept, danach) {
   const k = KARTEN[konzept]; if (!k) return danach && danach();

@@ -176,6 +176,9 @@ function windDrehen() {
   G.wind = Math.round(Math.max(-max, Math.min(max, neu)) * 10) / 10 || 0;
 }
 
+// gekaufte Zielhilfe oder die für diesen Kampf geliehene
+function zielhilfeStufe() { return Math.max(lv('zielhilfe'), G.k.zielhilfe || 0); }
+
 function heilen(wert, icon) {
   const e = G.spieler, h = Math.min(e.max - e.hp, wert);
   if (h <= 0) return;
@@ -239,7 +242,23 @@ function tempoZeigen() {
   b.classList.toggle('aktiv', tempo);
   b.title = tempo ? 'Züge der Viren laufen schnell – klicken für normales Tempo' : 'Züge der Viren vorspulen (oder Leertaste gedrückt halten)';
 }
+// Tablet: Regler sind für den Finger zu grob, − und + ändern um genau 1 (gedrückt halten geht auch)
+function feinKnoepfe() {
+  document.querySelectorAll('.k-fein').forEach(b => {
+    let uhr = null;
+    const los = () => { clearTimeout(uhr); uhr = null; };
+    const einmal = () => {
+      if (!G || !spielerAmZug()) return los();
+      const s = G.spieler, art = b.dataset.regler, [min, max] = art === 'winkel' ? [0, 90] : [10, 100];
+      s[art] = Math.max(min, Math.min(max, Math.round(s[art]) + +b.dataset.um)); reglerSetzen();
+    };
+    b.onpointerdown = (e) => { e.preventDefault(); los(); einmal(); const weiter = () => { einmal(); uhr = setTimeout(weiter, 70); }; uhr = setTimeout(weiter, 400); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = los;
+    b.oncontextmenu = (e) => e.preventDefault();
+  });
+}
 function panelEinrichten() {
+  feinKnoepfe();
   document.getElementById('k-tempo').onclick = (e) => {
     tempo = !tempo; localStorage.setItem('firewall_tempo', tempo ? 'schnell' : 'normal'); tempoZeigen(); e.currentTarget.blur();
   };
@@ -439,7 +458,8 @@ function kampfEnde(sieg) {
     };
     if (sieg) {
       const bericht = `<p>Alle Viren gelöscht. Dein Rechner ist sicher – vorerst.</p>
-        <div class="abrechnung">${g.schwer ? '🔥 Doppeltes' : '🏅'} Kopfgeld: <b>+${lohn} 🪙</b><br><span class="leise">${g.schuesse} Schüsse · ${Math.ceil(g.spieler.hp)} von ${g.spieler.max} Leben übrig${versuch > 1 ? ` · geschafft im ${versuch}. Versuch` : ''}</span></div>`;
+        <div class="abrechnung">${g.schwer ? '🔥 Doppeltes' : '🏅'} Kopfgeld: <b>+${lohn} 🪙</b><br><span class="leise">${g.schuesse} Schüsse · ${Math.ceil(g.spieler.hp)} von ${g.spieler.max} Leben übrig${versuch > 1 ? ` · geschafft im ${versuch}. Versuch` : ''}</span></div>` +
+        (k.zielhilfe && lv('zielhilfe') < k.zielhilfe ? '<p class="geliehen">🎯 Die Zielhilfe war nur geliehen. Behalten kannst du sie bei 🏷️ eBit.</p>' : '');
       zu();
       if (k.welle) alarm(`🌐 Welle ${k.welle} geschafft!`, bericht, [['🛒 Einkaufen', () => fensterOeffnen('w-bytezon')], ['📜 Bilanz', bilanzZeigen], [`⚔️ Welle ${S.welle}`, welleWarnen, 'gross']], 'gut');
       else weiter('🛡️ Angriff abgewehrt!', bericht);
@@ -452,7 +472,7 @@ function kampfEnde(sieg) {
     if (neben.length) tipps.push(`💼 ${neben.length} Nebenjob${neben.length > 1 ? 's' : ''} im Postfach bring${neben.length > 1 ? 'en' : 't'} Geld.`);
     const boni = postfachEintraege().erledigt.filter(bonusOffen).length;
     if (boni) tipps.push(`✨ Bei ${boni === 1 ? 'einem Auftrag' : boni + ' Aufträgen'} fehlen noch Boni.`);
-    if (!lv('zielhilfe')) tipps.push('🎯 Die Zielhilfe zeigt dir, wohin dein Schuss fliegt.');
+    if (!(k.zielhilfe || lv('zielhilfe'))) tipps.push('🎯 Die Zielhilfe zeigt dir, wohin dein Schuss fliegt.');
     if (k.gegner.includes('popup') && !lv('zuender') && kann('if')) tipps.push('🔍 Gegen schwebende Pop-ups hilft der if-Zünder: Er explodiert schon in der Luft.');
     alarm('💥 Systemabsturz', `<p>Die Viren haben gewonnen, aber du hast ${Math.round(anteil * 100)} % von ihnen zerlegt.</p>
       ${trost ? `<div class="abrechnung">🩹 Aufwandsentschädigung: <b>+${trost} 🪙</b></div>` : ''}

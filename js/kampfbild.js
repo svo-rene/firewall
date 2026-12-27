@@ -608,8 +608,8 @@ const KB = (() => {
     const sp = G.spieler;
     if (spielerAmZug() && G.bahn) bahnZeigen(G.bahn);
     // Zielhilfe
-    if (spielerAmZug() && lv('zielhilfe')) {
-      const b = flugbahn(sp, sp.winkel, sp.kraft, sp.blick, [0, 0.35, 0.7, 1.2][lv('zielhilfe')]);
+    if (spielerAmZug() && zielhilfeStufe()) {
+      const b = flugbahn(sp, sp.winkel, sp.kraft, sp.blick, [0, 0.35, 0.7, 1.2][zielhilfeStufe()]);
       b.forEach(([x, y], i) => { if (i % 4 === 0 && i > 3) { c.fillStyle = `rgba(125,249,255,${0.95 - 0.6 * i / b.length})`; kreis(c, x, y, 2.4); c.fill(); } });
     }
 

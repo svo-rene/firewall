@@ -90,7 +90,7 @@ function ebitZeigen() {
     d.querySelector('.a-kauf').appendChild(b);
     box.appendChild(d);
   });
-  box.insertAdjacentHTML('beforeend', '<h3>🎨 Design <span class="leise">(sieht nur gut aus)</span></h3><div class="anprobe"><canvas id="anprobe" width="300" height="220"></canvas><div class="leise">So sieht deine Firewall gerade aus.<br>Fahr mit der Maus über ein Design, um es anzuprobieren.</div></div>');
+  box.insertAdjacentHTML('beforeend', `<h3>🎨 Design <span class="leise">(sieht nur gut aus)</span></h3><div class="anprobe"><canvas id="anprobe" width="300" height="220"></canvas><div class="leise">So sieht deine Firewall gerade aus.<br>${matchMedia('(hover: none)').matches ? 'Tippe auf ein Design' : 'Fahr mit der Maus über ein Design'}, um es anzuprobieren.</div></div>`);
   const zeigen = (d) => KB.vorschau(document.getElementById('anprobe'), d);
   DESIGNS.forEach(u => {
     const hat = S.designs.includes(u.id), an = S.design[u.art] === u.id;
@@ -107,8 +107,11 @@ function ebitZeigen() {
       if (an) delete S.design[u.art]; else S.design[u.art] = u.id;
       nachKauf();
     };
-    d.onpointerenter = () => zeigen({ ...S.design, [u.art]: u.id });
-    d.onpointerleave = () => zeigen(S.design);
+    // Maus: darüberfahren. Finger: antippen, das Design bleibt bis zum nächsten Antippen zu sehen.
+    const probe = () => zeigen({ ...S.design, [u.art]: u.id });
+    d.onpointerenter = (e) => { if (e.pointerType === 'mouse') probe(); };
+    d.onpointerleave = (e) => { if (e.pointerType === 'mouse') zeigen(S.design); };
+    d.onclick = (e) => { if (e.target !== b) probe(); };
     d.querySelector('.a-kauf').appendChild(b);
     box.appendChild(d);
   });

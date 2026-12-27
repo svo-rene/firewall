@@ -15,16 +15,17 @@ function pyRepr(v) {
 function istHaupt(a) { const k = aktSchritt(); return k && k.mission === a.id; }
 
 function auftragOeffnen(a) {
+  codeSichern(); // was beim vorigen Auftrag getippt wurde
   // Neuer Programmierbegriff? Dann erst kurz erklären.
-  const neuerBegriff = !S.karten.includes(a.konzept);
+  const neueKarten = kartenVon(a).filter(k => !S.karten.includes(k));
   aktAuftrag = a;
   const r = S.auftraege[a.id] || {};
   document.getElementById('a-leer').hidden = true;
   document.getElementById('a-voll').hidden = false;
-  document.getElementById('a-art').innerHTML = istHaupt(a) ? '⭐ Hauptmission' : hauptMissionen().includes(a.id) ? '✅ Erledigte Mission' : '💼 Nebenjob';
+  document.getElementById('a-art').innerHTML = istHaupt(a) ? '⭐ Hauptmission' : hauptMissionen().includes(a.id) ? '✅ Erledigte Mission' : a.zufall ? `🎲 Zufallsauftrag${a.doppelt ? ' · Auftrag des Tages: doppelter Lohn' : ''}` : '💼 Nebenjob';
   if (a.fehlersuche) document.getElementById('a-art').innerHTML += ' · 🐞 Fehlersuche';
-  const kb = document.getElementById('a-karte');
-  kb.textContent = `📘 ${KARTEN[a.konzept].titel} erklärt`; kb.onclick = () => karteZeigen(a.konzept);
+  document.getElementById('a-karten').innerHTML = kartenVon(a).map(k => `<button class="klein a-karte" data-karte="${k}">📘 ${KARTEN[k].titel} erklärt</button>`).join(' ');
+  document.querySelectorAll('.a-karte').forEach(b => b.onclick = () => karteZeigen(b.dataset.karte));
   document.getElementById('a-kunde').textContent = a.kunde;
   document.getElementById('a-story').textContent = '„' + a.story + '“';
   document.getElementById('a-aufgabe').innerHTML = a.aufgabe;
@@ -36,12 +37,11 @@ function auftragOeffnen(a) {
      <div>🛡️ auch versteckte Tests: <b>+${bonus} 🪙</b> ${r.versteckt ? '✔' : ''}</div>
      <div>✨ höchstens ${a.zeilen} Zeilen: <b>+${bonus} 🪙</b> ${r.sauber ? '✔' : ''}</div>`;
   document.getElementById('dateiname').textContent = a.funktion + '.py';
-  document.getElementById('editor').value = r.code || a.start;
+  editorSetzen(r.code || a.start);
   document.getElementById('ergebnis').innerHTML = '';
-  zeilenAnzeigen();
   fensterOeffnen('w-ide');
-  if (neuerBegriff) karteZeigen(a.konzept, () => document.getElementById('editor').focus());
-  else document.getElementById('editor').focus();
+  const zeigen = () => neueKarten.length ? karteZeigen(neueKarten.shift(), zeigen) : document.getElementById('editor').focus();
+  zeigen();
 }
 
 function zeilenAnzeigen() {
@@ -56,7 +56,7 @@ async function ausfuehren(abgeben) {
   const a = aktAuftrag; if (!a) return;
   const code = document.getElementById('editor').value;
   const erg = document.getElementById('ergebnis');
-  S.auftraege[a.id] = Object.assign(S.auftraege[a.id] || {}, { code }); speichern();
+  codeMerken();
   erg.innerHTML = '<p class="leise">⏳ Läuft …</p>';
   document.querySelectorAll('.lauf').forEach(b => b.disabled = true);
 
@@ -66,12 +66,21 @@ async function ausfuehren(abgeben) {
   document.querySelectorAll('.lauf').forEach(b => b.disabled = false);
 
   let html = '';
-  if (res.fehler) html += `<div class="fehler">❌ ${w(res.fehler)}</div>`;
+  // Fehler: erst in einfachem Deutsch, darunter klein, was Python wirklich sagt
+  const fehlerText = (f) => `${f.zeile ? `<b>Zeile ${f.zeile}:</b> ` : ''}${w(f.fehler)}${f.original ? `<div class="original">Python sagt: ${w(f.original)}</div>` : ''}`;
+  if (res.fehler) html += `<div class="fehler">❌ ${fehlerText(res)}</div>`;
+  let letzterFehler = ''; // denselben Fehler nicht bei jedem Beispiel wiederholen
   res.tests.forEach((t, i) => {
     const tt = tests[i], verst = i >= a.tests.length;
     const aufruf = verst ? `🛡️ versteckter Test ${i - a.tests.length + 1}` : `<code>${a.funktion}(${tt.args.map(pyRepr).join(', ')})</code>`;
-    html += `<div class="test ${t.ok ? 'gut' : 'schlecht'}">${t.ok ? '✔' : '✘'} ${aufruf}` +
-      (t.ok ? '' : verst ? ' – ein Randfall stimmt nicht' : ` → erwartet <code>${w(pyRepr(tt.erwartet))}</code>, bekommen <code>${w(t.bekommen)}</code>`) + '</div>';
+    let zusatz = '';
+    if (!t.ok && verst) zusatz = ' – stimmt noch nicht';
+    else if (!t.ok && t.fehler) { zusatz = letzterFehler === t.fehler ? ' – derselbe Fehler' : `<div>${fehlerText(t)}</div>`; letzterFehler = t.fehler; }
+    else if (!t.ok) {
+      const v = vergleichen(tt.erwartet, t);
+      zusatz = `<div class="soll-ist"><span>erwartet</span>${v.soll}<span>bekommen</span>${v.ist}</div>${v.satz ? `<div class="satz">💡 ${v.satz}</div>` : ''}`;
+    }
+    html += `<div class="test ${t.ok ? 'gut' : 'schlecht'}">${t.ok ? '✔' : '✘'} ${aufruf}${zusatz}</div>`;
   });
   if (res.ausgabe) html += `<pre class="ausgabe">${w(res.ausgabe)}</pre>`;
   const suchtipp = suchVorschlagFuer(res);
@@ -89,6 +98,7 @@ async function ausfuehren(abgeben) {
     const zahlen = (feld, betrag, text, buchung) => { r[feld] = true; lohn += betrag; posten.push(buchung); z.push(`${text}: <b>+${betrag} 🪙</b>`); };
     if (sichtbarOk && !r.basis) {
       missionFertig = istHaupt(a);
+      if (a.zufall) S.zufallGeschafft++;
       zahlen('basis', grund, '✅ Auftrag erledigt', 'Auftrag');
       if (!S.konzepte.includes(a.konzept) && a.konzept !== 'start') {
         S.konzepte.push(a.konzept);
@@ -103,7 +113,7 @@ async function ausfuehren(abgeben) {
     if (!sichtbarOk) z.push('😕 Der Kunde ist nicht zufrieden: Die Beispiele stimmen noch nicht. Kein Lohn.');
     else if (!lohn) z.push('Nichts Neues verdient – dieser Stand wurde schon bezahlt.');
     const verpasst = [];
-    if (sichtbarOk && !verstecktOk && !r.versteckt) verpasst.push(`🛡️ <b>${bonus} 🪙</b> verpasst: Ein Randfall stimmt nicht – leere Texte, 0, genau die Grenze?`);
+    if (sichtbarOk && !verstecktOk && !r.versteckt) verpasst.push(`🛡️ <b>${bonus} 🪙</b> verpasst: ${w(randTipp(code, a))}`);
     if (sichtbarOk && zuLang && !r.sauber) verpasst.push(`✨ <b>${bonus} 🪙</b> verpasst: Geht es kürzer? Erwartet sind höchstens ${a.zeilen} Zeilen, du hast ${zeilenZahl(code)}.`);
     if (lohn) buchen(lohn, a.kunde.replace(/^\S+\s/, ''), `Rechnung ${a.funktion}() – ${posten.join(', ')}`);
     speichern();
@@ -111,33 +121,15 @@ async function ausfuehren(abgeben) {
       (gelernt ? `<div class="gelernt">${gelernt}</div>` : '') + (verpasst.length ? `<div class="verpasst">${verpasst.join('<br>')}</div>` : '');
     if (verpasst.length) extra = [['✨ Boni nachholen', () => fensterOeffnen('w-ide')]];
     html = bericht + html;
+    if (a.zufall && S.auftraege[a.id].basis) html += '<button class="gross" id="zufall-weiter">🎲 Nächster Zufallsauftrag</button>';
     auftragOeffnen(a);
     kampagneZeigen(); postfachZeigen();
   }
   erg.innerHTML = html;
+  const fz = res.zeile || (res.tests.find(t => t.zeile) || {}).zeile;
+  if (fz) fehlerZeileZeigen(fz);
+  erg.scrollIntoView({ block: 'nearest' });
+  const zw = document.getElementById('zufall-weiter'); if (zw) zw.onclick = zufallOeffnen;
   erg.querySelectorAll('.such-tipp').forEach(b => b.onclick = () => sucheOeffnen(b.dataset.q));
   if (missionFertig) weiter('✅ Rechnung bezahlt: ' + a.kunde, bericht, extra);
-}
-
-// Editor: Tab = 4 Leerzeichen, Enter behält die Einrückung (nach „:“ eine Stufe mehr).
-function editorEinrichten() {
-  const ed = document.getElementById('editor');
-  ed.addEventListener('input', zeilenAnzeigen);
-  ed.addEventListener('keydown', (e) => {
-    const s = ed.selectionStart, v = ed.value;
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); ausfuehren(false); return; }
-    if (e.key === 'Tab') { e.preventDefault(); ed.setRangeText('    ', s, ed.selectionEnd, 'end'); }
-    else if (e.key === 'Enter') {
-      e.preventDefault();
-      const zeile = v.slice(v.lastIndexOf('\n', s - 1) + 1, s);
-      let einr = zeile.match(/^ */)[0];
-      if (zeile.trimEnd().endsWith(':')) einr += '    ';
-      ed.setRangeText('\n' + einr, s, ed.selectionEnd, 'end');
-    } else if (e.key === 'Backspace' && s === ed.selectionEnd) {
-      const zeile = v.slice(v.lastIndexOf('\n', s - 1) + 1, s);
-      if (zeile.length >= 4 && /^ +$/.test(zeile)) { e.preventDefault(); ed.setRangeText('', s - 4, s, 'end'); }
-      else return;
-    } else return;
-    zeilenAnzeigen();
-  });
 }

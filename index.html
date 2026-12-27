@@ -26,7 +26,7 @@
     <div class="inhalt" id="postfach"></div>
   </div>
 
-  <div class="fenster" id="w-ide" data-titel="🐍 Code-Editor" style="left:300px; top:90px; width:min(980px, calc(100vw - 340px));">
+  <div class="fenster" id="w-ide" data-titel="🐍 Code-Editor" style="left:300px; top:54px; width:min(980px, calc(100vw - 340px));">
     <div class="titelleiste"><span>🐍 Code-Editor</span><button class="zu" title="Schließen">✕</button></div>
     <div class="inhalt ide">
       <div class="ide-auftrag">
@@ -36,7 +36,7 @@
           <div id="a-kunde" class="a-kunde"></div>
           <div id="a-story" class="story"></div>
           <div id="a-aufgabe" class="aufgabe"></div>
-          <button id="a-karte" class="klein"></button>
+          <div id="a-karten"></div>
           <div class="leise">Beispiele:</div>
           <div id="a-beispiele" class="beispiele"></div>
           <div id="a-lohn" class="lohn"></div>
@@ -44,7 +44,10 @@
       </div>
       <div class="ide-code">
         <div class="editor-kopf"><span id="dateiname">ohne_titel.py</span><span id="zeilen"></span></div>
-        <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="editor-feld">
+          <div class="editor-rand" aria-hidden="true"><div id="editor-nummern"></div></div>
+          <div class="editor-schicht"><pre id="editor-farben" aria-hidden="true"></pre><textarea id="editor" aria-label="Dein Python-Code" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div>
+        </div>
         <div class="knoepfe">
           <button id="testen" class="lauf">▶ Testen <span class="leise">(Strg+Enter)</span></button>
           <button id="abgeben" class="lauf haupt">📤 Abgeben</button>
@@ -116,8 +119,8 @@
     <div id="k-zug" class="k-zug"></div>
     <div id="k-waffen" class="k-waffen"></div>
     <div id="k-vorrat" class="k-waffen k-vorrat"></div>
-    <label title="Pfeiltasten hoch / runter">Winkel <kbd>↑↓</kbd> <input type="range" id="k-winkel" min="0" max="90" value="45"><b id="k-winkel-w">45°</b></label>
-    <label title="Pfeiltasten links / rechts">Kraft <kbd>←→</kbd> <input type="range" id="k-kraft" min="10" max="100" value="60"><b id="k-kraft-w">60</b></label>
+    <label title="Pfeiltasten hoch / runter">Winkel <kbd>↑↓</kbd> <button class="k-fein" data-regler="winkel" data-um="-1">−</button><input type="range" id="k-winkel" min="0" max="90" value="45"><button class="k-fein" data-regler="winkel" data-um="1">+</button><b id="k-winkel-w">45°</b></label>
+    <label title="Pfeiltasten links / rechts">Kraft <kbd>←→</kbd> <button class="k-fein" data-regler="kraft" data-um="-1">−</button><input type="range" id="k-kraft" min="10" max="100" value="60"><button class="k-fein" data-regler="kraft" data-um="1">+</button><b id="k-kraft-w">60</b></label>
     <button id="k-feuer" class="haupt" title="Leertaste">🔥 Feuer! <kbd>Leertaste</kbd></button>
     <div id="k-wind" class="k-wind" title="Der Wind schiebt alle Schüsse in Pfeilrichtung"></div>
     <button id="k-tempo" class="klein">⏩</button>
@@ -132,7 +135,7 @@
     <span id="pystatus" class="leise"></span>
     <span id="k-credits" class="credits"></span>
     <button id="ton" class="klein"></button>
-    <button id="info" class="klein" title="Über das Spiel">ℹ️ work in progress</button>
+    <button id="info" class="klein" title="Über das Spiel">ℹ️ <span class="lang">work in progress</span></button>
     <button id="stand-sichern" class="klein" title="Spielstand als Datei herunterladen">💾</button>
     <button id="stand-laden" class="klein" title="Spielstand aus Datei laden">📂</button>
     <input type="file" id="stand-datei" accept=".json,application/json" hidden>
@@ -143,10 +146,13 @@
 <script src="js/auftraege.js"></script>
 <script src="js/konzepte.js"></script>
 <script src="js/kampagne.js"></script>
+<script src="js/zufall.js"></script>
 <script src="js/python.js"></script>
 <script src="js/spielstand.js"></script>
 <script src="js/desktop.js"></script>
 <script src="js/ide.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/vergleich.js"></script>
 <script src="js/hilfe.js"></script>
 <script src="js/laden.js"></script>
 <script src="js/tour.js"></script>

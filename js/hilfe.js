@@ -51,6 +51,38 @@ if alter > 12:     # richtig</pre>
 Die Zeilennummer in der Fehlermeldung zeigt dir, wo Python gestolpert ist. Manchmal liegt der Fehler auch eine Zeile davor (zum Beispiel eine vergessene Klammer).`,
   },
   {
+    frage: 'SyntaxError: unterminated string literal – was fehlt da?',
+    stichworte: ['syntaxerror', 'unterminated', 'string', 'literal', 'anführungszeichen', 'gänsefüßchen', 'text'],
+    themen: [],
+    autor: 'komma_kira', punkte: 1190,
+    antwort: `Irgendwo fehlt ein <b>Anführungszeichen</b>. Jeder Text braucht eins am Anfang <b>und</b> eins am Ende:
+<pre>satz = "Tschüss, + tier + "!"     # falsch: hinter dem Komma fehlt eins
+satz = "Tschüss, " + tier + "!"   # richtig</pre>
+Trick: Schau auf die Farben im Editor. Texte sind grün. Ist etwas grün, das kein Text sein soll, fehlt davor ein Zeichen.`,
+  },
+  {
+    frage: "SyntaxError: '(' was never closed – wo ist die Klammer?",
+    stichworte: ['syntaxerror', 'klammer', 'klammern', 'never closed', 'unmatched', 'geschlossen'],
+    themen: [],
+    autor: 'klammer_affe', punkte: 940,
+    antwort: `Zu jeder Klammer, die aufgeht, gehört eine, die zugeht. Zähl in der Zeile nach:
+<pre>print(round(3.14159, 2)     # zwei auf, nur eine zu
+print(round(3.14159, 2))    # richtig</pre>
+Bei <code>unmatched ')'</code> ist es umgekehrt: Da ist eine zu viel.`,
+  },
+  {
+    frage: 'SyntaxError: invalid syntax – ich finde den Fehler nicht!',
+    stichworte: ['syntaxerror', 'invalid syntax', 'schreibfehler', 'tippfehler', 'schreibweise'],
+    themen: [],
+    autor: 'adleraugen_ali', punkte: 1620,
+    antwort: `Python versteht die Zeile nicht. Geh die Liste durch:
+<ol><li>Ist der Befehl richtig geschrieben? <code>return</code>, nicht <code>retrun</code> oder <code>Return</code></li>
+<li>Steht zwischen zwei Teilen ein <code>+</code> oder ein Komma?</li>
+<li>Sind alle Klammern und Anführungszeichen paarweise da?</li>
+<li>Vergleichst du mit <code>==</code> und nicht mit <code>=</code>?</li>
+<li>Steht der Fehler vielleicht in der Zeile <b>darüber</b>?</li></ol>`,
+  },
+  {
     frage: 'NameError: name ... is not defined',
     stichworte: ['nameerror', 'not defined', 'unbekannter name', 'tippfehler', 'variable', 'anführungszeichen'],
     themen: ['start', 'if', 'for', 'listen'],
@@ -444,7 +476,7 @@ function sucheOeffnen(anfrage) {
   const feld = document.getElementById('such-feld');
   if (anfrage !== undefined) feld.value = anfrage;
   sucheZeigen();
-  feld.focus();
+  if (!matchMedia('(hover: none)').matches) feld.focus(); // auf dem Tablet ginge sonst die Tastatur auf
 }
 
 function sucheZeigen() {
@@ -478,11 +510,17 @@ function sucheZeigen() {
 
 // Passende Suche zu einem Testergebnis (für den Knopf unter den Tests)
 function suchVorschlagFuer(res) {
-  // Die meisten Fehler passieren erst beim Aufruf und stehen dann im Testergebnis, nicht in res.fehler
-  const f = [res.fehler, ...(res.tests || []).filter(t => !t.ok && t.bekommen.startsWith('Fehler – ')).map(t => t.bekommen)].filter(Boolean).join(' ');
+  // Die meisten Fehler passieren erst beim Aufruf und stehen dann im Testergebnis, nicht in res
+  const f = [res.fehler, res.original, ...(res.tests || []).map(t => t.original)].filter(Boolean).join(' ');
   if (/Endlosschleife/.test(f)) return 'programm hängt endlosschleife';
-  if (/IndentationError/.test(f)) return 'IndentationError einrückung';
-  if (/SyntaxError/.test(f)) return 'SyntaxError ' + (f.includes("':'") ? 'doppelpunkt' : '');
+  if (/IndentationError|TabError/.test(f)) return 'IndentationError einrückung';
+  if (/SyntaxError/.test(f)) {
+    if (/unterminated/.test(f)) return 'SyntaxError anführungszeichen';
+    if (/never closed|unmatched|does not match/.test(f)) return 'SyntaxError klammer';
+    if (/'=='/.test(f)) return 'unterschied = ==';
+    if (/fehlt ein Doppelpunkt/.test(f)) return 'SyntaxError doppelpunkt';
+    return 'SyntaxError invalid syntax';
+  }
   if (/NameError/.test(f)) return 'NameError not defined';
   if (/concatenate/.test(f)) return 'text und zahl verbinden';
   if (/KeyError/.test(f)) return 'KeyError wörterbuch';

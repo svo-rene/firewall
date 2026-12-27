@@ -7,14 +7,32 @@ function fensterOeffnen(id) {
   f.style.zIndex = ++zOben;
   // Fenster ganz auf den Bildschirm holen (kleine Bildschirme)
   const r = f.getBoundingClientRect(), d = document.getElementById('desktop').clientWidth;
-  if (r.right > d) f.style.left = Math.max(110, d - r.width - 10) + 'px';
+  if (r.right > d) f.style.left = Math.max(d < 700 ? 0 : 110, d - r.width - 10) + 'px';
+  hoeheAnpassen(f);
   if (id === 'w-postfach') postfachZeigen();
   if (id === 'w-bytezon') bytezonZeigen();
   if (id === 'w-ebit') ebitZeigen();
   if (id === 'w-bank') bankZeigen();
+  erstHinweis(id);
   taskleisteZeigen();
 }
-function fensterSchliessen(id) { document.getElementById(id).classList.remove('offen'); taskleisteZeigen(); }
+// Fenster endet immer über der Taskleiste, der Rest lässt sich rollen
+function hoeheAnpassen(f) { f.style.maxHeight = `max(180px, calc(100% - ${f.offsetTop + 8}px))`; }
+
+// Beim ersten Öffnen erklärt ein kurzer Streifen oben im Fenster, wozu es da ist (Texte in tour.js).
+function erstHinweis(id) {
+  if (!HINWEISE[id] || S.hinweise.includes(id) || document.querySelector(`#${id} .erst-hinweis`)) return;
+  const d = document.createElement('div');
+  d.className = 'erst-hinweis';
+  d.innerHTML = `<span>${HINWEISE[id]}</span><button class="klein">Alles klar</button>`;
+  d.querySelector('button').onclick = () => hinweisWeg(id);
+  document.querySelector(`#${id} .inhalt`).prepend(d);
+}
+function hinweisWeg(id) {
+  const d = document.querySelector(`#${id} .erst-hinweis`); if (!d) return;
+  d.remove(); S.hinweise.push(id); speichern();
+}
+function fensterSchliessen(id) { hinweisWeg(id); document.getElementById(id).classList.remove('offen'); taskleisteZeigen(); }
 
 function fensterEinrichten() {
   document.querySelectorAll('.fenster:not(.alarm-fenster)').forEach(f => {
@@ -28,8 +46,9 @@ function fensterEinrichten() {
         f.style.left = Math.max(0, Math.min(innerWidth - 80, ev.clientX - dx)) + 'px';
         f.style.top = Math.max(0, Math.min(innerHeight - 80, ev.clientY - dy)) + 'px';
       };
-      const los = () => { removeEventListener('pointermove', bewegen); removeEventListener('pointerup', los); };
-      addEventListener('pointermove', bewegen); addEventListener('pointerup', los);
+      // pointercancel: der Browser hat die Berührung übernommen (sonst klebt das Fenster am Finger)
+      const los = () => { hoeheAnpassen(f); removeEventListener('pointermove', bewegen); removeEventListener('pointerup', los); removeEventListener('pointercancel', los); };
+      addEventListener('pointermove', bewegen); addEventListener('pointerup', los); addEventListener('pointercancel', los);
     });
   });
   document.querySelectorAll('[data-oeffne]').forEach(b => b.onclick = () => fensterOeffnen(b.dataset.oeffne));
@@ -90,6 +109,18 @@ function sterne(r) {
   return (r.basis ? '✅' : '▫️') + (r.versteckt ? '🛡️' : '▫️') + (r.sauber ? '✨' : '▫️');
 }
 
+// Drei Angebote statt einer langen Liste: etwas zum neuesten Begriff, eine Fehlersuche und etwas zum Wiederholen
+function angebote(neben) {
+  const wahl = [], nimm = (a) => { if (a && !wahl.includes(a)) wahl.push(a); };
+  nimm(neben.find(a => !a.fehlersuche));
+  nimm(neben.find(a => a.fehlersuche));
+  nimm(neben.find(a => wahl[0] && a.konzept !== wahl[0].konzept && !a.fehlersuche && !wahl.includes(a)));
+  for (const a of neben) if (wahl.length < 3) nimm(a);
+  return wahl;
+}
+
+const postfachOffen = new Set(); // aufgeklappte Gruppen bleiben beim Neuzeichnen offen
+
 function postfachZeigen() {
   const e = postfachEintraege(), k = aktSchritt();
   const karte = (a, extra = '') => `<button class="karte ${extra}" data-auftrag="${a.id}">
@@ -98,15 +129,28 @@ function postfachZeigen() {
   let html = '<h3>⭐ Hauptmission</h3>';
   if (e.haupt) html += karte(e.haupt, 'haupt');
   else if (k && k.angriff) html += `<p class="warnung">⚠️ Virenangriff läuft! Erst abwehren, dann gibt es neue Missionen.</p><button class="gross" onclick="angriffWarnen()">⚠️ Zum Angriff</button>`;
-  else html += '<p class="leise">Alle Missionen erledigt! 🏆 Mit dem 🌐 Dauerbetrieb geht es weiter.</p>';
+  else html += '<p class="leise">Alle Missionen erledigt! 🏆 Weiter geht es mit 🎲 Zufallsaufträgen und dem 🌐 Dauerbetrieb.</p>';
   html += '<h3>💼 Nebenjobs <span class="leise">(nur Geld)</span></h3>';
-  html += e.neben.length ? e.neben.map(a => karte(a)).join('') : '<p class="leise">Gerade keine – lerne neue Programmierbegriffe.</p>';
+  const top = e.neben.length > 4 ? angebote(e.neben) : e.neben, rest = e.neben.filter(a => !top.includes(a));
+  html += top.map(a => karte(a)).join('');
+  for (const c of Object.keys(KONZEPTE).reverse()) {
+    const g = rest.filter(a => a.konzept === c);
+    if (g.length) html += `<details class="gruppe" data-gruppe="${c}" ${postfachOffen.has(c) ? 'open' : ''}><summary>${KONZEPTE[c]} <span class="leise">(${g.length} weitere${g.length > 1 ? '' : 'r'})</span></summary>${g.map(a => karte(a, 'klein')).join('')}</details>`;
+  }
+  if (zufallOffen()) {
+    const z = zufallFertig() ? null : zufallAktuell(), doppelt = z ? z.doppelt : !S.zufall || S.zufall.tag !== heute();
+    html += `<button class="karte zufall" id="zufall-karte"><div class="kunde">🎲 Zufallsauftrag${doppelt ? ' <span class="neu">heute doppelter Lohn</span>' : ''}</div>
+      ${z ? `<div class="fn">${z.funktion}(…) <span class="tag blass">${KONZEPTE[z.konzept]}</span></div>` : '<div>Jedes Mal ein anderer Kunde mit anderen Zahlen.</div>'}
+      <div class="karte-fuss"><span>${z ? lohnVon(z) + ' 🪙 + Boni' : 'Neu würfeln'}</span><span class="leise">${S.zufallGeschafft} geschafft</span></div></button>`;
+  } else if (!e.neben.length) html += '<p class="leise">Gerade keine – lerne neue Programmierbegriffe.</p>';
   const offen = e.erledigt.filter(bonusOffen), fertig = e.erledigt.filter(a => !bonusOffen(a));
   if (offen.length) html += '<h3>✨ Hier gibt es noch Boni</h3>' + offen.map(a => karte(a, 'klein')).join('');
   if (fertig.length) html += `<details><summary>✅ Ganz fertig (${fertig.length})</summary>${fertig.map(a => karte(a, 'klein')).join('')}</details>`;
   html += `<p class="konzepte">Kann ich schon: ${S.konzepte.length ? S.konzepte.map(c => `<span class="tag">${KONZEPTE[c]}</span>`).join(' ') : '<span class="leise">noch nichts</span>'}</p>`;
   const p = document.getElementById('postfach');
   p.innerHTML = html;
+  p.querySelectorAll('.gruppe').forEach(d => d.ontoggle = () => d.open ? postfachOffen.add(d.dataset.gruppe) : postfachOffen.delete(d.dataset.gruppe));
+  const zk = document.getElementById('zufall-karte'); if (zk) zk.onclick = zufallOeffnen;
   p.querySelectorAll('[data-auftrag]').forEach(b => b.onclick = () => auftragOeffnen(auftragById(b.dataset.auftrag)));
 }
 
@@ -139,6 +183,7 @@ function angriffWarnen() {
   TON.alarm();
   alarm('⚠️ Virenangriff: ' + k.angriff,
     `<p>${k.text || 'Viren greifen an!'}</p><div class="gegner">${gegnerText(k)}</div>` +
+    (k.zielhilfe && lv('zielhilfe') < k.zielhilfe ? '<p class="geliehen">🎯 Zum Ausprobieren geliehen: Die <b>Zielhilfe</b> zeigt dir in diesem Kampf den Anfang der Flugbahn.</p>' : '') +
     (v ? `<p class="leise">Versuch ${v + 1}. Dein Virenscanner hat dazugelernt: Die Viren sind ${Math.round(100 - 100 * lernRabatt(v))} % schwächer.</p>` : ''),
     [['🛒 Erst einkaufen', () => fensterOeffnen('w-bytezon')], ['🔥 Schwer (2 × Kopfgeld)', () => angriffStarten(k, true)], ['⚔️ Abwehren!', () => angriffStarten(), 'gross']]);
   // Die schwere Stufe gibt es erst, wenn der erste Angriff geschafft ist

@@ -13,7 +13,7 @@ Alles spielt auf einem einzigen Desktop („FirewallOS“):
   - 🏦 **Sparbyte**: Banking-App mit Kontostand und allen Umsätzen (Lohn der Kunden, Kopfgeld für Angriffe, Einkäufe)
   - bei Angriff ⚠️ Angriff abwehren
 - Alle Namen und Logos sind erfunden und erinnern nur an echte Seiten.
-- **Einführung beim ersten Start**: erklärt Schritt für Schritt alle Icons, die Leiste oben und den Kontostand (später über ℹ️ wieder aufrufbar)
+- **Einführung beim ersten Start**: nur drei Schritte. Alles andere erklärt ein kurzer Hinweis, wenn man ein Fenster zum ersten Mal öffnet (`HINWEISE` in `js/tour.js`, über ℹ️ wieder aufrufbar)
 - Fenster lassen sich verschieben und schließen, die Taskleiste zeigt offene Fenster und das Geld 🪙
 - Oben die **Kampagnen-Leiste**: 📧 Mission, 🦠 Angriff, 🔒 Boss – man sieht immer, was als Nächstes kommt
 - Bei einem Angriff wird der Desktop selbst zum Schlachtfeld
@@ -39,6 +39,7 @@ Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man ka
 - **Mission** (`{ mission: 'id' }`): Hauptauftrag, danach geht es weiter.
 - **Angriff** (`{ angriff, gegner, staerke, text }`): Rundenkampf. Wer verliert, rüstet auf und versucht es nochmal. Nach jeder Niederlage sind die Viren 10 % schwächer (höchstens 50 %), und für neu angerichteten Schaden gibt es eine Entschädigung (bis zum halben Kopfgeld).
 - **🔥 Schwere Stufe**: freiwillig bei jedem Angriff ab dem zweiten – Viren 40 % härter, doppeltes Kopfgeld. Niederlagen dort zählen nicht mit.
+- **🎲 Zufallsaufträge** (`js/zufall.js`): nach dem Finale, und immer wenn keine Nebenjobs mehr offen sind. 15 Vorlagen mit wechselnden Zahlen, jede Person bekommt andere. Der erste neue Auftrag eines Tages zahlt doppelt.
 - **🌐 Dauerbetrieb**: nach dem Finale kommen endlos Wellen, jede etwas stärker, jede fünfte mit Boss.
 - **📜 Bilanz** am Ende: Aufträge, Boni, Kämpfe, gelernte Begriffe und eine **Urkunde** zum Ausdrucken (der Name dafür wird nicht gespeichert).
 - **Nebenjobs**: Alle Aufträge, die nicht in der Kampagne stehen. Jederzeit machbar (sobald man das Konzept kann), bringen nur Geld – damit kommt man nach einer Niederlage weiter.
@@ -52,6 +53,10 @@ Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man ka
 - Jeder Auftrag bringt einen Programmierbegriff mit (if, for, Listen, while, Wörterbücher). Erst dann gibt es die passenden Waffen.
 - Vor dem ersten Auftrag mit einem neuen Begriff erscheint eine **Erklärkarte** 📘 mit kurzem Beispiel (`js/konzepte.js`), im Editor jederzeit wieder aufrufbar.
 - **🐞 Fehlersuche** (`fehlersuche: true`): Der Anfangscode ist fast fertig, enthält aber einen Fehler.
+- Vor Aufträgen mit `extra: 'texte'` kommt zusätzlich die Karte „Texte untersuchen“ (`in`, `.lower()`, `.startswith()`).
+- **Rückmeldungen**: Fehler stehen in einfachem Deutsch da, darunter klein das Original von Python. Bei falschen Texten ist die Stelle mit dem Unterschied markiert (`js/vergleich.js`). Scheitert ein versteckter Test, gibt es den eigenen Hinweis des Auftrags (`tipp`), ohne die Lösung zu verraten.
+- **Editor** (`js/editor.js`): Zeilennummern, Farben, markierte Fehlerzeile. Der Code wird beim Tippen gespeichert.
+- Das Postfach zeigt drei Angebote (neuester Begriff, Fehlersuche, Wiederholung), der Rest ist nach Begriffen eingeklappt.
 - Zurzeit 35 Aufträge: 12 Hauptmissionen und 23 Nebenjobs.
 
 ## Kampf
@@ -62,6 +67,8 @@ Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man ka
 - Bewegen können sich nur die Viren: Der Wurm kriecht jeden Zug näher
 - Alle Viren schießen gleichzeitig. ⏩ (oder Leertaste halten) spult vor
 - Der **letzte eigene Schuss** bleibt als blasse Spur mit Winkel und Kraft stehen, zum Nachbessern
+- Im ersten Kampf ist die **Zielhilfe** geliehen (`zielhilfe: 3` in der Kampagne)
+- Auf dem Tablet gibt es − und + neben den Reglern
 - **Wind** erst ab Stärke 2 (die ersten Angriffe sind windstill)
 - Viren zielen per Simulation und machen absichtlich Fehler; je höher die Stärke, desto genauer
 - **Aussehen** (`js/kampfbild.js`): Das Schlachtfeld ist eine Platine in 2,5D – Skyline aus Servern, Leiterbahnen, Oberfläche in Schrägsicht. Gerechnet wird in 2D, damit Winkel und Kraft gut abzuschätzen bleiben. Alle Figuren sind im Code gezeichnet

@@ -1,22 +1,24 @@
-// Einführung beim ersten Start: erklärt die Oberfläche Schritt für Schritt.
+// Einführung beim ersten Start: nur drei Schritte. Alles andere erklärt ein kurzer Hinweis, wenn man es zum ersten Mal öffnet.
 const TOUR = [
-  { titel: '🔥 Willkommen bei FirewallOS', text: 'Du bist Freelancer: Kunden schicken dir Programmieraufträge, du löst sie in <b>Python</b> und wirst dafür bezahlt. Aber Vorsicht – immer wieder greifen <b>Viren</b> deinen Rechner an. Kurz zeige ich dir, wo was ist.' },
-  { ziel: '#kampagne-leiste', titel: 'Dein Fahrplan', text: 'Hier oben siehst du, was als Nächstes kommt: 📧 ist ein Auftrag, 🦠 ein Virenangriff, 🔒 der Endgegner. Was erledigt ist, wird grün.' },
-  { ziel: '[data-oeffne="w-postfach"]', titel: '📧 Aufträge', text: 'Dein Postfach. Hier wartet die <b>Hauptmission</b>, außerdem <b>Nebenjobs</b>, mit denen du dir etwas dazuverdienen kannst.' },
-  { ziel: '[data-oeffne="w-ide"]', titel: '🐍 Code-Editor', text: 'Hier schreibst du deinen Code. Mit <b>▶ Testen</b> probierst du ihn an den Beispielen aus, mit <b>📤 Abgeben</b> bekommst du dein Geld. Boni gibt es für fehlerfreien und kurzen Code.' },
-  { ziel: '#icon-suche', titel: '🔎 Suchfix', text: 'Du hängst fest? Such im Netz! Gib deine Frage oder die Fehlermeldung ein, zum Beispiel „meine Funktion gibt None zurück“. Die Lösung steht da nicht – aber gute Tipps.' },
-  { ziel: '#icon-bytezon', titel: '🛒 Bytezon', text: 'Der große Online-Shop für <b>Waffen</b> und <b>Vorrat</b> gegen Viren. Manche Waffen sind erst lieferbar, wenn du den passenden Programmierbegriff gelernt hast.' },
-  { ziel: '#icon-ebit', titel: '🏷️ eBit', text: 'Gebrauchte <b>Verbesserungen</b> von privat: mehr Speicher, Zielhilfe, eine Mauer vor deiner Firewall … und <b>Design</b>, mit dem sie besser aussieht.' },
-  { ziel: '#icon-bank', titel: '🏦 Sparbyte', text: 'Deine Banking-App. Hier siehst du jeden <b>Lohn</b>, den dir Kunden überweisen, und jede <b>Ausgabe</b> beim Einkaufen.' },
-  { ziel: '#k-credits', titel: '🪙 Kontostand', text: 'Dein aktueller Kontostand steht immer unten in der Taskleiste.' },
-  { ziel: '#info', titel: 'ℹ️ Work in progress', text: 'Das Spiel ist noch in Arbeit. Hier findest du die Einführung wieder und kannst Rückmeldungen geben.' },
-  { titel: '🚀 Los geht’s!', text: 'Dein erster Auftrag liegt schon im Postfach.', fertig: true },
+  { titel: '🔥 Willkommen bei FirewallOS', text: 'Du bist Freelancer: Kunden schicken dir Aufträge, du löst sie in <b>Python</b> und wirst dafür bezahlt. Mit dem Geld rüstest du deine Firewall auf, denn immer wieder greifen <b>Viren</b> an.' },
+  { ziel: '#kampagne-leiste', titel: 'Dein Fahrplan', text: 'Das kommt als Nächstes: 📧 Auftrag, 🦠 Virenangriff, 🔒 Endgegner. Was erledigt ist, wird grün.' },
+  { ziel: '[data-oeffne="w-postfach"]', titel: '📧 Los geht’s!', text: 'Dein erster Auftrag liegt schon im Postfach.', fertig: true },
 ];
+
+// Fenster → Hinweis beim ersten Öffnen
+const HINWEISE = {
+  'w-ide': '🐍 Hier schreibst du deinen Code. <b>▶ Testen</b> prüft die Beispiele, <b>📤 Abgeben</b> bringt dein Geld. Dein Code wird automatisch gespeichert.',
+  'w-suche': '🔎 Du hängst fest? Such nach der Fehlermeldung oder beschreib, was passiert. Hier stehen Tipps, aber keine fertigen Lösungen.',
+  'w-bytezon': '🛒 Hier gibt es <b>Waffen</b> und <b>Vorrat</b> gegen Viren. Manches wird erst lieferbar, wenn du den passenden Programmierbegriff gelernt hast.',
+  'w-ebit': '🏷️ Hier gibt es gebrauchte <b>Verbesserungen</b>: mehr Leben, Zielhilfe, eine Mauer. Ganz unten: <b>Design</b> für deine Firewall.',
+  'w-bank': '🏦 Hier siehst du jeden Lohn und jede Ausgabe. Dein Kontostand steht auch immer unten in der Leiste.',
+};
 
 let tourNr = 0;
 
 function tourStarten() {
   tourNr = 0;
+  S.hinweise = []; // auch die Hinweise in den Fenstern noch einmal zeigen
   document.getElementById('tour').hidden = false;
   tourZeigen();
 }

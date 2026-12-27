@@ -15,7 +15,7 @@ button.haupt { background: #2b8a3e; color: #fff; font-weight: 700; }
 button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,.25); color: inherit; }
 
 /* ── Desktop ── */
-#desktop { position: relative; flex: 1; overflow: hidden;
+#desktop { position: relative; flex: 1; min-height: 0; overflow: hidden; overflow: clip; /* clip: lässt sich auch nicht aus Versehen verschieben */
   background: radial-gradient(ellipse at 70% 30%, #23407a 0%, #142449 45%, #0a1128 100%); }
 #desktop::before { content: '🔥'; position: absolute; right: 8%; bottom: 10%; font-size: 220px; opacity: .06; pointer-events: none; }
 #kampagne-leiste { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center;
@@ -42,7 +42,7 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
   border-radius: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.45); overflow: hidden; border: 1px solid #0f1a3a; }
 .fenster.offen { display: flex; }
 .titelleiste { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px 6px 14px; background: #1d2b5a; color: #fff;
-  font-weight: 700; cursor: move; user-select: none; }
+  font-weight: 700; cursor: move; user-select: none; touch-action: none; }
 .titelleiste .zu { background: transparent; color: #fff; padding: 2px 9px; }
 .titelleiste .zu:hover { background: #e03131; }
 .inhalt { padding: 12px 16px; overflow: auto; }
@@ -71,10 +71,27 @@ details { margin: 14px 0 6px; } summary { cursor: pointer; font-weight: 700; mar
 .lohn { font-size: .88em; line-height: 1.6; }
 .editor-kopf { display: flex; justify-content: space-between; background: #1d2433; color: #cfd6e6; padding: 4px 10px; border-radius: 6px 6px 0 0; font-size: .85em; }
 #zeilen.ok { color: #8ce99a; } #zeilen.zuviel { color: #ffa8a8; }
-#editor { width: 100%; height: 230px; resize: vertical; background: #121826; color: #e6edf7; border: 0; border-radius: 0 0 6px 6px; padding: 10px;
-  font-size: 15px; line-height: 1.45; tab-size: 4; outline: none; display: block; }
+/* Textfeld durchsichtig über dem farbigen Text: Schrift, Abstand und Umbruch müssen in beiden Schichten gleich sein */
+.editor-feld { display: flex; height: 240px; min-height: 120px; resize: vertical; overflow: hidden; background: #121826; border-radius: 0 0 6px 6px; }
+.editor-feld:focus-within { box-shadow: 0 0 0 2px #4c6ef5; }
+.editor-rand { width: 40px; flex: none; overflow: hidden; background: #0d1320; color: #7f8db0; text-align: right; user-select: none; }
+#editor-nummern { padding: 10px 0; } #editor-nummern div { padding-right: 9px; }
+#editor-nummern .fehlerzeile { background: #e03131; color: #fff; font-weight: 700; }
+.editor-schicht { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+#editor, #editor-farben, #editor-nummern { font: 15px/22px Consolas, 'Cascadia Mono', monospace; tab-size: 4; letter-spacing: 0; }
+#editor, #editor-farben { position: absolute; margin: 0; border: 0; padding: 10px; white-space: pre; }
+#editor { inset: 0; width: 100%; height: 100%; resize: none; outline: none; background: transparent; color: transparent; caret-color: #fff; overflow: auto; }
+#editor::selection { background: rgba(90,140,255,.45); color: transparent; }
+#editor-farben { left: 0; top: 0; color: #e6edf7; pointer-events: none; }
+.py-wort { color: #7cc4ff; } .py-text { color: #9be38b; } .py-zahl { color: #ffc078; } .py-kommentar { color: #8b98b5; }
+.py-eingebaut { color: #d0a8ff; } .py-name { color: #ffe08a; }
 .knoepfe { display: flex; gap: 10px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
 .test { padding: 3px 8px; border-radius: 4px; margin: 2px 0; }
+.soll-ist { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 4px 0 2px 20px; align-items: baseline; }
+.soll-ist span { font-size: .85em; opacity: .7; } .soll-ist code { justify-self: start; white-space: pre-wrap; overflow-wrap: anywhere; }
+mark.soll { background: #69db7c; border-radius: 3px; } mark.ist { background: #ff8787; border-radius: 3px; }
+mark.luecke { background: #ff8787; border-radius: 2px; padding: 0 2px; margin: 0 1px; }
+.satz { margin: 2px 0 4px 20px; } .original { font-size: .82em; opacity: .65; margin-top: 3px; font-family: Consolas, monospace; }
 .test.gut { background: #d3f9d8; } .test.schlecht { background: #ffe3e3; }
 .fehler { background: #ffe3e3; padding: 6px 10px; border-radius: 6px; margin: 4px 0; }
 .ausgabe { background: #121826; color: #ccc; padding: 6px 10px; border-radius: 6px; max-height: 120px; overflow: auto; }
@@ -104,14 +121,14 @@ details { margin: 14px 0 6px; } summary { cursor: pointer; font-weight: 700; mar
 .gegner { background: #fff; border: 1px solid #e2dccd; border-radius: 8px; padding: 6px 12px; }
 .lernkarte pre { background: #121826; color: #e6edf7; padding: 10px 12px; border-radius: 6px; overflow-x: auto; line-height: 1.45; }
 .lernkarte ul { padding-left: 20px; margin: 8px 0; }
-#a-karte { margin-bottom: 8px; background: #dbe9ff; color: #1c4a8a; }
+.a-karte.klein { margin-bottom: 8px; background: #dbe9ff; color: #1c4a8a; }
 
 /* Bilanz */
 .bil-zeile { display: grid; grid-template-columns: 110px 1fr 60px; gap: 10px; align-items: center; margin: 4px 0; }
 .bil-zeile b { text-align: right; }
 .bil-balken { height: 10px; background: #e9ecef; border-radius: 5px; overflow: hidden; }
 .bil-balken div { height: 100%; background: #2b8a3e; }
-.bil-zahlen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; text-align: center; font-size: .8em; }
+.bil-zahlen { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; text-align: center; font-size: .8em; }
 .bil-zahlen div { background: #fff; border: 1px solid #e2dccd; border-radius: 8px; padding: 6px 4px; }
 .bil-zahlen b { display: block; font-size: 1.7em; }
 .bil-kaempfe { columns: 2; font-size: .9em; }
@@ -255,3 +272,34 @@ details { margin: 14px 0 6px; } summary { cursor: pointer; font-weight: 700; mar
 #taskleiste:has(.tour-ziel) { position: relative; z-index: 2600; }
 /* 1280 Pixel breite Laptops: Leiste mit allen Waffen und Vorrat bleibt einzeilig */
 @media (max-width: 1340px) { #kampf-panel { gap: 6px; } #kampf-panel input[type=range] { width: 62px; } .k-zug { width: 104px; } #kampf-panel label kbd { display: none; } .k-waffen button { padding: 4px; } }
+
+/* Hinweis beim ersten Öffnen eines Fensters */
+.erst-hinweis { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; background: #dbe9ff; color: #17365f; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; line-height: 1.45; }
+.erst-hinweis span { flex: 1; } .erst-hinweis button { flex: none; background: #1c5fb0; color: #fff; }
+.shop > .erst-hinweis { border-radius: 0; margin: 0; } .ide > .erst-hinweis { margin-bottom: 0; }
+.geliehen { background: #dbe9ff; border-radius: 8px; padding: 8px 12px; }
+
+/* Postfach: Gruppen und Zufallsauftrag */
+.gruppe { margin: 0 0 4px; background: #f1ede2; border-radius: 8px; padding: 6px 10px; } .gruppe summary { margin: 0; } .gruppe[open] summary { margin-bottom: 8px; }
+.karte.zufall { margin-top: 10px; border-color: #9775fa; background: #f3f0ff; }
+
+/* ── Tablet und Handy ── */
+.k-fein { display: none; }
+@media (hover: none), (pointer: coarse) {
+  #editor, #editor-farben, #editor-nummern { font-size: 16px; } /* unter 16px zoomt das iPad beim Tippen */
+  .k-fein { display: inline-block; background: #2c3f80; color: #fff; font-weight: 800; min-width: 34px; padding: 6px 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #kampf-panel label kbd, #k-feuer kbd, #testen .leise { display: none; }
+  .k-waffen button { min-height: 36px; }
+}
+@media (max-width: 900px) {
+  #icons { top: 60px; }
+  .lang { display: none; }
+  #w-ide { width: calc(100vw - 120px) !important; }
+  .inhalt.ide { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .fenster:not(.alarm-fenster) { left: 0 !important; top: 0 !important; width: 100vw !important; max-height: 100%; }
+  #w-ide { width: 100vw !important; }
+  #kampagne-leiste { max-width: 96vw; overflow-x: auto; justify-content: flex-start; }
+  #taskleiste .logo { display: none; } #taskleiste .rechts { gap: 8px; } #task-fenster { display: none; }
+}

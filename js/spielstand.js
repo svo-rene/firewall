@@ -97,6 +97,9 @@ function neuerStand() {
     welle: 1,          // nächste Welle im Dauerbetrieb
     buchungen: [],     // Kontoauszug: {zeit, betrag, gegen, zweck}
     statistik: { schuesse: 0, schaden: 0, geloescht: 0 },
+    zufall: null,      // aktueller Zufallsauftrag: {nr, art, saat, doppelt, tag, zuletzt}
+    zufallGeschafft: 0,
+    hinweise: [],      // Fenster, die beim ersten Öffnen schon erklärt wurden
     tourGesehen: false,
   };
 }
@@ -116,6 +119,7 @@ let S = (() => {
         // was es damals schon gab, ist nicht „neu“
         s.gesehen = [...WAFFEN, ...UPGRADES].filter(u => !['while', 'dict'].includes(u.braucht)).map(u => u.id);
       }
+      if (!s.hinweise && s.tourGesehen) s.hinweise = ['w-ide', 'w-suche', 'w-bytezon', 'w-ebit', 'w-bank']; // kennt die Oberfläche schon
       return Object.assign(neuerStand(), s);
     }
   } catch (e) {}
@@ -159,6 +163,7 @@ function spielstandLaden(text) {
   try { d = JSON.parse(text); } catch (e) { alert('Das ist keine Spielstand-Datei.'); return; }
   if (!d || d.app !== 'firewall' || !d.stand || typeof d.stand !== 'object' || !('schritt' in d.stand)) { alert('Das ist keine Spielstand-Datei von Firewall.'); return; }
   if (!confirm('Spielstand aus der Datei laden? Dein aktueller Stand in diesem Browser wird ersetzt.')) return;
+  aktAuftrag = null; // sonst würde beim Verlassen der alte Stand noch einmal gespeichert
   localStorage.setItem(SAVE_KEY, JSON.stringify(d.stand));
   location.reload();
 }

@@ -7,12 +7,13 @@ Du bist Freelancer und programmierst Aufträge für Kunden in Python. Der Lohn l
 **Spielen:** https://svo-rene.github.io/firewall/
 
 - läuft ohne Anmeldung und ohne Installation, Python läuft direkt im Browser ([Pyodide](https://pyodide.org))
+- am besten am Computer oder auf einem Tablet im Querformat
 - der Spielstand bleibt im Browser (localStorage), es werden keine Daten an einen Server gesendet
 - Rückmeldungen gern über das Formular auf [informatikinschule.de](https://informatikinschule.de/projekte.html?spiel=Firewall#rueckmeldung)
 
 ## Für Lehrkräfte
 
-Die Reihenfolge aus Missionen und Angriffen steht in [`js/kampagne.js`](js/kampagne.js) und lässt sich dort leicht ändern. Die Aufträge stehen in [`js/auftraege.js`](js/auftraege.js). Zu viel oder zu wenig Geld im Spiel? Ganz oben in [`js/spielstand.js`](js/spielstand.js) stehen `LOHN_FAKTOR` und `PREIS_ANSTIEG`. Nach dem Finale zeigt das Spiel eine Bilanz und druckt auf Wunsch eine Urkunde; der eingetippte Name wird nicht gespeichert. Mehr zur Idee: [IDEE.md](IDEE.md).
+Die Reihenfolge aus Missionen und Angriffen steht in [`js/kampagne.js`](js/kampagne.js) und lässt sich dort leicht ändern. Die Aufträge stehen in [`js/auftraege.js`](js/auftraege.js), die Vorlagen für Zufallsaufträge in [`js/zufall.js`](js/zufall.js). Zu viel oder zu wenig Geld im Spiel? Ganz oben in [`js/spielstand.js`](js/spielstand.js) stehen `LOHN_FAKTOR` und `PREIS_ANSTIEG`. Nach dem Finale zeigt das Spiel eine Bilanz und druckt auf Wunsch eine Urkunde; der eingetippte Name wird nicht gespeichert. Mehr zur Idee: [IDEE.md](IDEE.md).
 
 ## Lokal starten
 

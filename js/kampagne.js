@@ -9,6 +9,7 @@
 //            'trojaner' (Trojaner), 'ransomware' (Boss)
 //   staerke: wie genau die Viren zielen (1 = ungenau, 4 = sehr genau) und wie viel Wind weht
 //
+//   zielhilfe: 1–3 = diese Stufe der Zielhilfe ist in diesem Kampf kostenlos geliehen
 //   haerte:  1 = normal, 1.3 = Viren haben 30 % mehr Leben und machen 30 % mehr Schaden
 //
 // Umstellen ist auch mitten im Schuljahr möglich: Der Spielstand merkt sich, WAS erledigt ist, nicht die Nummer.
@@ -18,7 +19,7 @@
 
 const KAMPAGNE = [
   { mission: 'gruss' },
-  { angriff: 'Erster Kontakt', gegner: ['spam'], staerke: 1,
+  { angriff: 'Erster Kontakt', gegner: ['spam'], staerke: 1, zielhilfe: 3,
     text: 'Ein Spam-Bot greift deinen Rechner an! Du bist die Firewall. Stell Winkel und Kraft ein und feuere zurück.' },
   { mission: 'einlass' },
   { mission: 'summe' },

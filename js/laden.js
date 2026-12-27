@@ -16,12 +16,28 @@ function neuSchild(u) { return neuHeute.has(u.id) ? ' <span class="neu">NEU</spa
 
 function sterneHtml(n) { const v = Math.round(n); return '★'.repeat(v) + '☆'.repeat(5 - v) + ` <span class="leise">${String(n).replace('.', ',')}</span>`; }
 
+// Gegen welche Viren ist die Waffe gut? Nur Viren, die man schon kennt – der Rest bleibt eine Überraschung.
+function wirktGegen(u) {
+  const kennt = bekannteViren(), kommt = naechsteViren(), art = (feld) => kennt.filter(t => GEGNER_TYPEN[t][feld].includes(u.id));
+  const zeile = (l, icon, wort) => l.length ? `<span>${icon} ${wort} ${l.map(t => `${GEGNER_TYPEN[t].icon} ${GEGNER_TYPEN[t].name}`).join(', ')}</span>` : '';
+  const jetzt = art('hilft').filter(t => kommt.includes(t));
+  return (art('hilft').length || art('prallt').length ? `<div class="p-wirkt">${zeile(art('hilft'), '💪', 'stark gegen')} ${zeile(art('prallt'), '🛡️', 'schwach gegen')}</div>` : '') +
+    (jetzt.length ? `<div class="p-jetzt">⚠️ Hilft beim nächsten Angriff gegen ${jetzt.map(t => GEGNER_TYPEN[t].name).join(' und ')}</div>` : '');
+}
+// 🧰 Kombi-Waffe: zwei Waffen auswählen, der Code dazu schreibt sich von selbst
+function kombiBauen() {
+  const teile = kombiTeile(), da = kombiAuswahl();
+  if (da.length < 2) return '<div class="p-gesperrt">Dafür brauchst du mindestens zwei andere Waffen.</div>';
+  const wahl = (nr) => `<select data-kombi="${nr}" aria-label="${nr + 1}. Waffe">${da.map(x => `<option value="${x.id}" ${teile[nr] === x.id ? 'selected' : ''}>${x.icon} ${x.name}</option>`).join('')}</select>`;
+  return `<div class="kombi-bau"><pre>def kombi():\n    ${teile[0]}()\n    ${teile[1]}()</pre><div>${wahl(0)}${wahl(1)}<span class="leise">Umbauen kostet nichts. Die Schüsse der einzelnen Waffen bleiben dir.</span></div></div>`;
+}
+
 function bytezonZeigen() {
   const box = document.getElementById('bytezon-liste');
   box.innerHTML = '<h3>⚔️ Waffen <span class="leise">(jede Stufe = ein Schuss pro Kampf)</span></h3>';
   neuMerken(WAFFEN);
   WAFFEN.filter(u => u.max).forEach(u => {
-    const st = lv(u.id), voll = st >= u.max, frei = kann(u.braucht), preis = upgradePreis(u, st);
+    const st = lv(u.id), voll = st >= u.max, frei = lieferbar(u), preis = upgradePreis(u, st);
     const d = document.createElement('div');
     d.className = 'produkt' + (frei ? '' : ' gesperrt');
     d.innerHTML = `<div class="p-bild">${frei ? u.icon : '🔒'}</div>
@@ -30,8 +46,9 @@ function bytezonZeigen() {
         <div class="p-sterne">${sterneHtml(u.sterne)} <span class="leise">${u.bewertungen.toLocaleString('de-DE')} Bewertungen</span></div>
         <div class="p-werbung">${u.werbung}</div>
         <div class="p-rezension">${u.rezension}</div>
+        ${frei ? wirktGegen(u) : ''}${u.id === 'kombi' && frei ? kombiBauen() : ''}
         <div class="p-stufe">Im Arsenal: ${'■'.repeat(st)}${'□'.repeat(u.max - st)} <span class="leise">(■ = Schüsse pro Kampf)</span></div>
-        ${frei ? '' : `<div class="p-gesperrt">Nicht lieferbar: Du brauchst erst <b>${KONZEPTE[u.braucht]}</b> aus einer Mission.</div>`}
+        ${frei ? '' : `<div class="p-gesperrt">Nicht lieferbar: ${u.wennText || `Du brauchst erst <b>${KONZEPTE[u.braucht]}</b> aus einer Mission.`}</div>`}
       </div>
       <div class="p-kauf">
         <div class="p-preis">${voll ? '–' : preis + ' 🪙'}</div>
@@ -39,10 +56,15 @@ function bytezonZeigen() {
       </div>`;
     const b = document.createElement('button');
     b.textContent = voll ? 'Ausverkauft' : 'Jetzt kaufen';
-    b.disabled = voll || !frei || S.credits < preis;
+    b.disabled = voll || !frei || S.credits < preis || u.id === 'kombi' && kombiAuswahl().length < 2;
     if (!voll && frei && S.credits < preis) b.title = 'Zu wenig Geld auf dem Konto';
     b.onclick = () => kaufen(u, preis, 'Bytezon');
     d.querySelector('.p-kauf').appendChild(b);
+    d.querySelectorAll('[data-kombi]').forEach(w => w.onchange = () => {
+      const t = kombiTeile(), nr = +w.dataset.kombi, alt = t[nr];
+      t[nr] = w.value; if (t[0] === t[1]) t[1 - nr] = alt; // zweimal dieselbe geht nicht: dann tauschen
+      S.kombi = t; speichern(); bytezonZeigen(); document.querySelector(`[data-kombi="${nr}"]`).focus();
+    });
     box.appendChild(d);
   });
   box.insertAdjacentHTML('beforeend', '<h3>🎒 Vorrat <span class="leise">(wird im Kampf verbraucht, kostet dort keinen Zug)</span></h3>');
@@ -70,7 +92,7 @@ function ebitZeigen() {
   box.innerHTML = '<h3>🔧 Verbesserungen</h3>';
   neuMerken(UPGRADES);
   UPGRADES.forEach(u => {
-    const st = lv(u.id), voll = st >= u.max, frei = kann(u.braucht), preis = upgradePreis(u, st);
+    const st = lv(u.id), voll = st >= u.max, frei = lieferbar(u), preis = upgradePreis(u, st);
     const d = document.createElement('div');
     d.className = 'angebot' + (frei ? '' : ' gesperrt');
     d.innerHTML = `<div class="a-bild">${frei ? u.icon : '🔒'}</div>

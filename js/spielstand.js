@@ -32,11 +32,15 @@ const WAFFEN = [
   { id: 'rakete', icon: '🧬', name: 'Signatur-Rakete', text: 'x = viren["Wurm"] – schlägt nach, wo der nächste Virus steht, und lenkt im Sinkflug nach', schaden: 75, radius: 46, lenkt: 280, max: 3, preis: 140, braucht: 'dict',
     werbung: 'Mit eingebautem Wörterbuch: Schlüssel rein, Virus raus. Muss nur ungefähr in die richtige Richtung.', sterne: 4.9, bewertungen: 256,
     rezension: '„KeyError? Hatte ich noch nie. Sie findet jeden.“' },
+  { id: 'kombi', icon: '🧰', name: 'Kombi-Waffe', text: 'def kombi(): – ruft zwei deiner Waffen nacheinander auf, in einem einzigen Zug', schaden: 0, radius: 0, max: 2, preis: 420,
+    wenn: () => PROJEKTE.some(projektFertig), wennText: 'Du brauchst erst einen fertigen 🏗️ <b>Großauftrag</b> (alle drei Teile).',
+    werbung: 'Zwei Waffen, ein Funktionsaufruf. Einmal zusammenbauen, danach nur noch aufrufen.', sterne: 5, bewertungen: 42,
+    rezension: '„Ich habe def geschrieben und der Virus hat def-initiv verloren.“' },
 ];
 
 // Vorrat gibt es auch bei 🛒 Bytezon. Wird im Kampf verbraucht, kostet dort keinen Zug.
 const VORRAT = [
-  { id: 'backup', icon: '💽', name: 'Backup', text: 'Stellt im Kampf 50 Leben wieder her', max: 2, preis: 30,
+  { id: 'backup', icon: '💽', name: 'Backup', text: 'Stellt im Kampf 50 Leben wieder her, gegen 🔒 Ransomware sogar 80', max: 2, preis: 30,
     werbung: 'Kein Backup, kein Mitleid.', sterne: 4.8, bewertungen: 9001, rezension: '„Erst gekauft, NACHDEM alles weg war. Dumm.“' },
   { id: 'vpn', icon: '🕶️', name: 'VPN-Tarnung', text: 'Die Viren zielen eine Runde lang weit daneben', max: 2, preis: 25,
     werbung: 'Du bist jetzt offiziell in Island.', sterne: 4.1, bewertungen: 777, rezension: '„Meine Oma findet mich auch nicht mehr.“' },
@@ -104,6 +108,9 @@ function neuerStand() {
     gesehen: [],       // Ware, die im Laden schon einmal angesehen wurde (sonst: NEU)
     schwer: [],        // Angriffe, die auf der schweren Stufe 🔥 gewonnen wurden
     welle: 1,          // nächste Welle im Dauerbetrieb
+    wache: null,       // ihre Viren, damit man sich beim Einkaufen darauf vorbereiten kann: {n, gegner}
+    viren: [],         // Virenarten, vor denen schon einmal gewarnt wurde
+    kombi: [],         // die zwei Waffen in der 🧰 Kombi-Waffe
     welleMax: 0,       // höchste geschaffte Welle
     lauf: true,        // im Dauerbetrieb seit Welle 1 noch nicht verloren?
     rekord: 0,         // so viele Wellen am Stück ohne Niederlage
@@ -134,7 +141,7 @@ let S = (() => {
         const v = {}; for (const i in s.versuche || {}) if ((ALTE_KAMPAGNE[i] || '').startsWith('a:')) v[ALTE_KAMPAGNE[i].slice(2)] = s.versuche[i];
         s.versuche = v; s.karten = ['start', ...(s.konzepte || [])];
         // was es damals schon gab, ist nicht „neu“
-        s.gesehen = [...WAFFEN, ...UPGRADES].filter(u => !['while', 'dict'].includes(u.braucht)).map(u => u.id);
+        s.gesehen = [...WAFFEN, ...UPGRADES].filter(u => !u.wenn && !['while', 'dict'].includes(u.braucht)).map(u => u.id);
       }
       if (!s.hinweise && s.tourGesehen) s.hinweise = ['w-ide', 'w-suche', 'w-bytezon', 'w-ebit', 'w-bank']; // kennt die Oberfläche schon
       if (s.welleMax === undefined) { s.welleMax = Math.max(0, (s.welle || 1) - 1); s.lauf = !s.welleMax; }
@@ -194,6 +201,19 @@ function spielstandLaden(text) {
 }
 function lv(id) { return S.gekauft[id] || 0; }
 function kann(konzept) { return !konzept || konzept === 'start' || S.konzepte.includes(konzept); }
+// Darf man die Ware kaufen? braucht = Programmierbegriff, wenn = andere Bedingung
+function lieferbar(u) { return kann(u.braucht) && (!u.wenn || u.wenn()); }
+// Die zwei Waffen der 🧰 Kombi-Waffe. Ohne eigene Wahl die ersten beiden, die man hat.
+function kombiAuswahl() { return WAFFEN.filter(w => w.max && w.id !== 'kombi' && lv(w.id)); }
+function kombiTeile() {
+  const da = kombiAuswahl().map(w => w.id), t = [...new Set((S.kombi || []).filter(id => da.includes(id)))];
+  return [...t, ...da.filter(id => !t.includes(id))].slice(0, 2);
+}
+// Virenarten, die man schon kennt (S.viren gibt es erst seit Ende 2026, davor zählt die Kampagne)
+function bekannteViren() {
+  const alt = KAMPAGNE.filter(k => k.angriff && (S.versuche[k.angriff] || schrittFertig(k))).flatMap(k => k.gegner);
+  return Object.keys(GEGNER_TYPEN).filter(t => S.viren.includes(t) || alt.includes(t));
+}
 function schrittName(k) { return k.mission ? 'm:' + k.mission : 'a:' + k.angriff; }
 function schrittFertig(k) { return S.fertig.includes(schrittName(k)) || !!(k.mission && (S.auftraege[k.mission] || {}).basis); }
 // Der erste Schritt, der noch nicht erledigt ist
@@ -202,4 +222,4 @@ function schrittBerechnen() { const i = KAMPAGNE.findIndex(k => !schrittFertig(k
 function aktSchritt() { return KAMPAGNE[S.schritt] || null; }
 
 // Ware, die man kaufen darf, aber noch nie im Laden gesehen hat
-function neueWare(liste) { return liste.filter(u => u.braucht && kann(u.braucht) && !S.gesehen.includes(u.id)); }
+function neueWare(liste) { return liste.filter(u => (u.braucht || u.wenn) && lieferbar(u) && !S.gesehen.includes(u.id)); }

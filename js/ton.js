@@ -65,6 +65,8 @@ const TON = (() => {
     rakete: () => { zisch(2400, 500, 0.5, 0.45); piep(200, 700, 0.4, 'sawtooth', 0.2); },
     popup: () => { piep(820, 820, 0.07, 'triangle', 0.35); piep(620, 620, 0.1, 'triangle', 0.35, 0.08); },
     bot: () => piep(980, 640, 0.07, 'square', 0.14),
+    replikator: () => { piep(520, 760, 0.08, 'sine', 0.4); piep(520, 760, 0.08, 'sine', 0.3, 0.1); },
+    rootkit: () => { piep(160, 90, 0.2, 'triangle', 0.5); zisch(500, 120, 0.15, 0.3); },
     spam: () => piep(520, 300, 0.12, 'square', 0.2),
     wurm: () => piep(130, 420, 0.25, 'sawtooth', 0.3),
     trojaner: () => { piep(300, 80, 0.22, 'sawtooth', 0.35); zisch(1100, 200, 0.18, 0.4); },

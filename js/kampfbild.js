@@ -7,8 +7,8 @@ const KB = (() => {
   const RAND = 40;             // so viel wird über den Bildrand hinaus gemalt (für Wackeln und Ebenen-Verschiebung)
   const TIEFE = { x: 9, y: 13 }; // Schrägsicht: so weit liegt die hintere Kante der Oberfläche versetzt
   const SPUR = { ping: '#7df9ff', bombe: '#ffb347', salve: '#8ce99a', zuender: '#ffd166', cluster: '#b197fc', hopser: '#ff8cc6', rakete: '#63e6ff',
-    spam: '#ff9f43', popup: '#4dabf7', bot: '#a9e34b', wurm: '#d65cff', trojaner: '#ff4757', ransomware: '#ff2244' };
-  const HOCH = { spieler: 48, spam: 42, popup: 40, bot: 32, wurm: 34, trojaner: 46, ransomware: 72 }; // Figurhöhe (für Namen und Leben)
+    spam: '#ff9f43', popup: '#4dabf7', bot: '#a9e34b', wurm: '#d65cff', trojaner: '#ff4757', ransomware: '#ff2244', replikator: '#38d9a9', rootkit: '#cbd5e1' };
+  const HOCH = { spieler: 48, spam: 42, popup: 40, bot: 32, wurm: 34, trojaner: 46, ransomware: 72, replikator: 34, rootkit: 40, server: 62 }; // Figurhöhe (für Namen und Leben)
 
   let cv, c, s = 1, ox = 0, oy = 0;       // s, ox, oy: Spielwelt (B×H) → Leinwand
   let xl, xr, yo, yu;                     // sichtbarer Ausschnitt der Welt samt Rand
@@ -242,7 +242,7 @@ const KB = (() => {
     for (let i = 0; i < 7; i++) { const w = r + zz(-0.35, 0.35), v = zz(80, 260); teil({ art: 'funke', x, y, vx: Math.cos(w) * v * e.blick, vy: -Math.sin(w) * v, l: zz(0.1, 0.3), m: 0.3, farbe: SPUR[art] || '#ffffff' }); }
     rauch(x, y, 9, 2);
   }
-  const TEILE = { spieler: ['#c2452d', '#a53a26', '#d8694a'], spam: ['#fff3e0', '#ff9f43', '#c96f1a'], popup: ['#e7f5ff', '#4dabf7', '#1864ab'], bot: ['#a9e34b', '#5c7a1e', '#dbe4ee'], wurm: ['#d65cff', '#9a2fc4', '#7df9ff'], trojaner: ['#a86a3a', '#6b3f20', '#ff4757'], ransomware: ['#b3001b', '#5b0a16', '#c9ced6'] };
+  const TEILE = { replikator: ['#38d9a9', '#0b7a5c', '#c3fae8'], rootkit: ['#1e2433', '#475569', '#ff6b6b'], server: ['#ffd43b', '#3a4256', '#7df9ff'], spieler: ['#c2452d', '#a53a26', '#d8694a'], spam: ['#fff3e0', '#ff9f43', '#c96f1a'], popup: ['#e7f5ff', '#4dabf7', '#1864ab'], bot: ['#a9e34b', '#5c7a1e', '#dbe4ee'], wurm: ['#d65cff', '#9a2fc4', '#7df9ff'], trojaner: ['#a86a3a', '#6b3f20', '#ff4757'], ransomware: ['#b3001b', '#5b0a16', '#c9ced6'] };
   function zerlegen(e) {
     const art = e.typ || 'spieler', g = e.gross ? 2 : 1;
     brocken(e.x, e.y - 16 * g, TEILE[art], 20 * g, 260, 1.5 * g);
@@ -489,6 +489,53 @@ const KB = (() => {
       rohr(e, 26, 6, '#ff8c97', '#7a1f28');
       c.fillStyle = '#7a1f28'; kreis(c, 0, -14, 4.4); c.fill();
     },
+    replikator(e, t) {
+      // Zelle, die sich gleich teilt: Kurz vor der Kopie schnürt sie sich ein
+      const bald = (e.alter || 0) % 2, w = Math.sin(t * 3 + e.x), q = bald ? 5 + 2 * Math.sin(t * 6) : 0;
+      c.fillStyle = 'rgba(12,60,48,.9)'; for (const x of [-q, q]) { c.beginPath(); c.ellipse(x, -15, 15 + w, 15 - w, 0, 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(56,217,169,.88)'; for (const x of [-q, q]) { c.beginPath(); c.ellipse(x, -15, 13.2 + w, 13.2 - w, 0, 0, 7); c.fill(); }
+      c.strokeStyle = '#c3fae8'; c.lineWidth = 1.4;
+      for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + t * 0.5, r = 15 + q * Math.abs(Math.cos(a)); c.beginPath(); c.moveTo(Math.cos(a) * r, -15 + Math.sin(a) * 14); c.lineTo(Math.cos(a) * (r + 4), -15 + Math.sin(a) * 18); c.stroke(); }
+      c.fillStyle = 'rgba(255,255,255,.3)'; kreis(c, -5 - q, -21, 3.6); c.fill();
+      rohr(e, 22, 5.5, '#96f2d7', '#0b7a5c');
+      c.fillStyle = '#0b7a5c'; kreis(c, 0, -14, 4.2); c.fill();
+      auge(-5 - q * 0.6, -20, 3.2, '#ffffff', t, '#0b5c46'); auge(5 + q * 0.6, -20, 3.2, '#ffffff', t + 0.1, '#0b5c46');
+    },
+    rootkit(e, t) {
+      if (e.tief) { // vergraben: nur Augen, Wurzeln und ein Rohr schauen aus der Erde
+        c.fillStyle = '#0b1220'; c.beginPath(); c.ellipse(0, 0, 21, 9 + e.tief * 1.5, 0, Math.PI, 0); c.fill();
+        c.fillStyle = '#1c4a55'; c.beginPath(); c.moveTo(-26, 2); c.quadraticCurveTo(-16, -9 - e.tief * 2, 0, -8 - e.tief * 2); c.quadraticCurveTo(16, -9 - e.tief * 2, 26, 2); c.fill();
+        c.strokeStyle = '#e0a458'; c.lineWidth = 1.6; for (const x of [-19, -11, 12, 20]) { c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x + 2, -8, x + Math.sin(t * 1.5 + x) * 4, -13); c.stroke(); }
+        c.save(); c.translate(0, 3); rohr(e, 21, 5, '#cbd5e1', '#334155'); c.restore();
+        c.fillStyle = '#05080f'; rund(c, -11, -11, 22, 7, 3); c.fill();
+        c.fillStyle = Math.sin(t * 1.3 + e.x) > 0.9 ? '#05080f' : '#ff6b6b'; kreis(c, -5, -7.5, 2); c.fill(); kreis(c, 5, -7.5, 2); c.fill();
+        return;
+      }
+      const h = Math.sin(t * 2.6 + e.x);
+      c.strokeStyle = '#e0a458'; c.lineWidth = 2.4; c.lineCap = 'round'; // Wurzeln als Beine
+      for (const x of [-10, -4, 4, 10]) { c.beginPath(); c.moveTo(x * 0.7, -9); c.quadraticCurveTo(x * 1.3, -6, x * 1.7 + h, 0); c.stroke(); }
+      c.lineCap = 'butt';
+      c.fillStyle = '#05080f'; rund(c, -13, -35, 26, 28, 11); c.fill(); c.fillStyle = '#262f42'; rund(c, -11.8, -33.8, 23.6, 25.6, 10); c.fill();
+      c.fillStyle = '#ff6b6b'; c.fillRect(-12, -33, 24, 3.6); // Stirnband
+      c.beginPath(); c.moveTo(-11, -32); c.lineTo(-23, -34 + h * 2); c.lineTo(-21, -29 + h * 2); c.lineTo(-11, -30); c.fill();
+      c.fillStyle = '#e8c9a0'; rund(c, -9.5, -27.5, 19, 7.5, 3); c.fill();
+      auge(-4.5, -23.6, 2.6, '#ffffff', t, '#05080f'); auge(4.5, -23.6, 2.6, '#ffffff', t, '#05080f');
+      rohr(e, 24, 5.5, '#cbd5e1', '#334155'); c.fillStyle = '#334155'; kreis(c, 0, -14, 4.2); c.fill();
+      c.strokeStyle = '#94a3b8'; c.lineWidth = 2; c.beginPath(); c.moveTo(-9, -9); c.lineTo(-19, -26); c.stroke(); // Schwert auf dem Rücken
+    },
+    server(e, t) {
+      c.fillStyle = '#10151f'; rund(c, -17, -41, 34, 41, 3); c.fill();
+      c.fillStyle = '#3a4256'; rund(c, -15.5, -39.5, 31, 38, 2); c.fill();
+      for (let i = 0; i < 4; i++) { const y = -37 + i * 9;
+        c.fillStyle = '#1a2130'; c.fillRect(-13, y, 26, 7);
+        for (let j = 0; j < 3; j++) { c.fillStyle = Math.sin(t * (4 + j * 1.7) + i * 2 + j) > 0 ? ['#ffd43b', '#2ee6d6', '#ff6b6b'][j] : '#2b3347'; c.fillRect(-11 + j * 4, y + 2.3, 2.6, 2.6); }
+        c.fillStyle = '#566079'; c.fillRect(3, y + 2, 8, 1); c.fillRect(3, y + 4, 8, 1); }
+      // Schüssel dreht sich und funkt
+      c.strokeStyle = '#8b93a3'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, -41); c.lineTo(0, -49); c.stroke();
+      c.save(); c.translate(0, -51); c.rotate(-0.5 + Math.sin(t * 0.8) * 0.35);
+      c.fillStyle = '#ffd43b'; c.beginPath(); c.arc(0, 0, 11, -0.4, Math.PI - 0.4 + 0.8); c.fill(); c.fillStyle = '#8a6a00'; c.beginPath(); c.ellipse(0, -2.5, 10, 3.4, 0, 0, 7); c.fill();
+      c.strokeStyle = '#fff3bf'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(0, -2); c.lineTo(0, -10); c.stroke(); c.fillStyle = '#ff6b6b'; kreis(c, 0, -10.5, 1.8); c.fill(); c.restore();
+    },
     ransomware(e, t) {
       const puls = 0.5 + 0.5 * Math.sin(t * 3);
       // Ketten an beiden Seiten
@@ -539,7 +586,12 @@ const KB = (() => {
     const y = e.y - HOCH[e.typ || 'spieler'] - 12 - (e.typ ? 0 : (HUT[S.design.hut] || { hoch: 0 }).hoch), b = e.gross ? 90 : 56;
     c.textAlign = 'center'; c.font = 'bold 12px system-ui, sans-serif'; c.lineWidth = 3; c.lineJoin = 'round';
     c.strokeStyle = 'rgba(4,8,20,.85)'; c.fillStyle = '#fff';
-    const name = `${e.name} ${Math.ceil(e.hp)}`; c.strokeText(name, e.x, y - 4); c.fillText(name, e.x, y - 4);
+    // Beim Zielen zeigt ein Zeichen, ob die gewählte Waffe gegen diesen Virus gut ist
+    const zeichen = e.typ && spielerAmZug() ? wirkIcon(wirkung(G.waffe, e)) : '';
+    const name = `${zeichen} ${e.name} ${Math.ceil(e.hp)}`.trim(); c.strokeText(name, e.x, y - 4); c.fillText(name, e.x, y - 4);
+    if (e.typ === 'replikator' && lebend('virus').length < MAX_VIREN && G.kopien < MAX_KOPIEN) {
+      const z = (e.alter || 0) % 2 ? '×2 gleich!' : '×2 in 2 Runden'; c.font = 'bold 11px system-ui, sans-serif'; c.strokeText(z, e.x, y - 19); c.fillStyle = '#96f2d7'; c.fillText(z, e.x, y - 19); c.fillStyle = '#fff';
+    }
     c.fillStyle = 'rgba(4,8,20,.85)'; rund(c, e.x - b / 2 - 1, y - 1, b + 2, 7, 3.5); c.fill();
     if (e.hpBild > e.hp) { c.fillStyle = '#fff'; rund(c, e.x - b / 2, y, b * e.hpBild / e.max, 5, 2.5); c.fill(); }
     c.fillStyle = e.team === 'spieler' ? '#2ee6d6' : '#ff4757'; rund(c, e.x - b / 2, y, b * Math.min(e.hp, e.hpBild) / e.max, 5, 2.5); c.fill();
@@ -558,6 +610,14 @@ const KB = (() => {
     const t = `letzter Schuss: ${Math.round(b.winkel)}° · Kraft ${Math.round(b.kraft)}`;
     c.font = '600 12px system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(4,8,20,.8)';
     const tx = Math.max(110, Math.min(B - 110, h[0])), ty = Math.max(58, h[1] - 10); c.strokeText(t, tx, ty); c.fillStyle = '#ffd166'; c.fillText(t, tx, ty);
+  }
+
+  // 🛰️ Funkverbindung vom Kontrollserver zu seinen Viren
+  function befehleZeigen(t) {
+    const viren = lebend('virus'), sv = viren.find(e => e.typ === 'server'); if (!sv || G.schlaf) return;
+    c.strokeStyle = 'rgba(255,212,59,.55)'; c.lineWidth = 1.6; c.setLineDash([4, 9]); c.lineDashOffset = -t * 40;
+    for (const e of viren) if (e !== sv) { const x1 = sv.x, y1 = sv.y - 56, x2 = e.x, y2 = e.y - HOCH[e.typ] * 0.6; c.beginPath(); c.moveTo(x1, y1); c.quadraticCurveTo((x1 + x2) / 2, Math.min(y1, y2) - 70, x2, y2); c.stroke(); }
+    c.setLineDash([]);
   }
 
   function geschossZeigen(g, t) {
@@ -591,6 +651,8 @@ const KB = (() => {
     else if (art === 'spam') { c.rotate(Math.sin(t * 14) * 0.5); c.fillStyle = '#fff3e0'; c.fillRect(-6.5, -4.5, 13, 9); c.strokeStyle = '#c96f1a'; c.lineWidth = 1.2; c.strokeRect(-6.5, -4.5, 13, 9); c.beginPath(); c.moveTo(-6.5, -4.5); c.lineTo(0, 1); c.lineTo(6.5, -4.5); c.stroke(); }
     else if (art === 'wurm') { c.rotate(t * 9); for (let i = 0; i < 3; i++) { c.rotate(2.09); c.strokeStyle = '#f0a6ff'; c.lineWidth = 2; c.beginPath(); c.arc(3.5, 0, 4.5, 0, 2.6); c.stroke(); } c.fillStyle = '#1a0526'; kreis(c, 0, 0, 3.5); c.fill(); }
     else if (art === 'trojaner') { c.rotate(w); c.fillStyle = '#5e3518'; rund(c, -7, -5, 14, 10, 2); c.fill(); c.strokeStyle = '#ff8c97'; c.lineWidth = 1.3; c.stroke(); c.fillStyle = '#ff4757'; kreis(c, 3.5, 0, 1.7); c.fill(); }
+    else if (art === 'replikator') { const w2 = Math.sin(t * 12) * 1.5; c.fillStyle = '#0b7a5c'; kreis(c, -3 - w2, 0, 5); c.fill(); kreis(c, 3 + w2, 0, 5); c.fill(); c.fillStyle = '#96f2d7'; kreis(c, -3 - w2, 0, 2.6); c.fill(); kreis(c, 3 + w2, 0, 2.6); c.fill(); }
+    else if (art === 'rootkit') { c.rotate(t * 16); c.fillStyle = '#e2e8f0'; for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(0, -2.5); c.lineTo(9, 0); c.lineTo(0, 2.5); c.fill(); } c.fillStyle = '#1e2433'; kreis(c, 0, 0, 2); c.fill(); }
     else { c.rotate(Math.sin(t * 8) * 0.4); c.strokeStyle = '#c9ced6'; c.lineWidth = 3; c.beginPath(); c.arc(0, -6, 6, Math.PI, 0); c.stroke(); c.fillStyle = '#b3001b'; rund(c, -10, -6, 20, 16, 3); c.fill(); c.strokeStyle = '#ff8c97'; c.lineWidth = 1; c.stroke(); c.fillStyle = '#1a0205'; kreis(c, 0, 0, 2.6); c.fill(); c.fillRect(-1.2, 0, 2.4, 6); }
     c.restore();
     // Schleife und Liste sichtbar machen: Zählvariable bzw. Index am Geschoss
@@ -637,6 +699,7 @@ const KB = (() => {
     }
 
     const lebende = G.einheiten.filter(e => e.hp > 0);
+    befehleZeigen(t);
     lebende.forEach(e => figurZeigen(e, t));
     lebende.forEach(e => schildZeigen(e, t));
     c.font = '18px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff';

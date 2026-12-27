@@ -194,9 +194,23 @@ addEventListener('keydown', (e) => {
   else if ([' ', 'Enter'].includes(e.key) && e.target.tagName === 'BUTTON' && (e.repeat || performance.now() - dialogSeit < 500)) e.preventDefault();
 }, true);
 
+// Wer greift an, und was hilft gegen wen? Gezeigt werden nur Waffen, die es für diese Person schon gibt.
 function gegnerText(k) {
   const anzahl = {}; k.gegner.forEach(g => { anzahl[g] = (anzahl[g] || 0) + 1; });
-  return Object.keys(anzahl).map(g => `<div>${anzahl[g] > 1 ? anzahl[g] + ' × ' : ''}${GEGNER_TYPEN[g].icon} <b>${GEGNER_TYPEN[g].name}</b> <span class="leise">${GEGNER_TYPEN[g].info}</span></div>`).join('');
+  const neu = Object.keys(anzahl).filter(g => !S.viren.includes(g));
+  if (neu.length) { S.viren.push(...neu); speichern(); }
+  const liste = (ids, icon, wort) => { const l = ids.map(id => WAFFEN.find(x => x.id === id)).filter(lieferbar);
+    return l.length ? `<span class="g-${wort === 'hilft' ? 'hilft' : 'prallt'}">${icon} ${wort}: ${l.map(x => `<span class="${lv(x.id) ? '' : 'g-fehlt'}">${x.icon} ${x.name}</span>`).join(', ')}</span>` : ''; };
+  const fehlt = Object.keys(anzahl).some(g => GEGNER_TYPEN[g].hilft.some(id => !lv(id) && lieferbar(WAFFEN.find(x => x.id === id))));
+  return `<div class="gegner ${Object.keys(anzahl).length > 2 ? 'g-viele' : ''}">` + Object.keys(anzahl).map(g => { const T = GEGNER_TYPEN[g];
+    return `<div class="g-virus"><div>${anzahl[g] > 1 ? anzahl[g] + ' × ' : ''}${T.icon} <b>${T.name}</b> <span class="leise">${T.info}</span></div>
+      <div class="g-mittel">${liste(T.hilft, '💪', 'hilft')} ${liste(T.prallt, '🛡️', 'prallt ab')}</div><div class="g-taktik">💡 ${T.taktik}</div></div>`; }).join('') +
+    (fehlt ? '<div class="leise">Blass = hast du noch nicht, gibt es aber bei 🛒 Bytezon.</div>' : '') + '</div>';
+}
+// Viren, die als Nächstes angreifen (für die Hinweise im Laden)
+function naechsteViren() {
+  const k = aktSchritt();
+  return [...new Set(k ? (k.angriff ? k.gegner : []) : S.wache && S.wache.n === S.welle ? S.wache.gegner : [])];
 }
 
 function angriffWarnen() {
@@ -204,7 +218,7 @@ function angriffWarnen() {
   const v = S.versuche[k.angriff] || 0;
   TON.alarm();
   alarm('⚠️ Virenangriff: ' + k.angriff,
-    `<p>${k.text || 'Viren greifen an!'}</p><div class="gegner">${gegnerText(k)}</div>` +
+    `<p>${k.text || 'Viren greifen an!'}</p>${gegnerText(k)}` +
     (k.zielhilfe && lv('zielhilfe') < k.zielhilfe ? '<p class="geliehen">🎯 Zum Ausprobieren geliehen: Die <b>Zielhilfe</b> zeigt dir in diesem Kampf den Anfang der Flugbahn.</p>' : '') +
     (v ? `<p class="leise">Versuch ${v + 1}. Dein Virenscanner hat dazugelernt: Die Viren sind ${Math.round(100 - 100 * lernRabatt(v))} % schwächer.</p>` : ''),
     [['🛒 Erst einkaufen', () => fensterOeffnen('w-bytezon')], ['🔥 Schwer (2 × Kopfgeld)', () => angriffStarten(k, true)], ['⚔️ Abwehren!', () => angriffStarten(), 'gross']]);
@@ -213,16 +227,16 @@ function angriffWarnen() {
 }
 
 function welleWarnen() {
-  const k = welle(S.welle);
-  alarm('🌐 ' + k.angriff, `<p>${k.text}</p><div class="gegner">${gegnerText(k)}</div>
+  const k = naechsteWelle();
+  alarm('🌐 ' + k.angriff, `<p>${k.text}</p>${gegnerText(k)}
     <div class="rekord">🏆 Rekord: <b>${S.rekord}</b> ${S.rekord === 1 ? 'Welle' : 'Wellen'} ohne Niederlage<br>
     <span class="leise">${S.lauf ? `Dein Lauf: ${S.welle - 1} geschafft` : 'Für den Rekord zählt nur ein Lauf ab Welle 1 ohne Niederlage. Mit ↺ fängst du einen neuen an.'}</span></div>
     ${k.welle <= S.welleMax ? '<p class="leise">Diese Welle kennst du schon, deshalb gibt es das halbe Kopfgeld.</p>' : ''}`,
-    [['🛒 Vorrat kaufen', () => fensterOeffnen('w-bytezon')], ['📜 Bilanz', bilanzZeigen], ...(S.welle > 1 ? [['↺ Neuer Lauf', laufNeu]] : []), ['⚔️ Los!', () => angriffStarten(k), 'gross']]);
+    [['🛒 Einkaufen', () => fensterOeffnen('w-bytezon')], ['📜 Bilanz', bilanzZeigen], ...(S.welle > 1 ? [['↺ Neuer Lauf', laufNeu]] : []), ['⚔️ Los!', () => angriffStarten(k), 'gross']]);
 }
 // Neuer Lauf im Dauerbetrieb: wieder bei Welle 1, die Ausrüstung bleibt
 function laufNeu() {
-  S.welle = 1; S.lauf = true;
+  S.welle = 1; S.lauf = true; S.wache = null;
   Object.keys(S.versuche).filter(n => n.startsWith('Dauerbetrieb')).forEach(n => delete S.versuche[n]);
   speichern(); welleWarnen();
 }

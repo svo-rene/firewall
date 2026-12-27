@@ -71,7 +71,7 @@ Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man ka
 ## Kampf
 
 - Gelände wie bei Tank Wars: Höhenkarte, Krater bei jeder Explosion
-- Die Firewall steht fest (sie ist ja eine Mauer). Nur Winkel, Kraft und Waffe werden eingestellt: ↑ ↓ Winkel, ← → Kraft, 1–7 Waffe, Leertaste feuern – oder alles mit der Maus im Panel
+- Die Firewall steht fest (sie ist ja eine Mauer). Nur Winkel, Kraft und Waffe werden eingestellt: ↑ ↓ Winkel, ← → Kraft, 1–8 Waffe, Leertaste feuern – oder alles mit der Maus im Panel
 - Damit sie nie hinter einem Berg festsitzt, wird das Gelände direkt vor ihr beim Start abgeflacht
 - Bewegen können sich nur die Viren: Der Wurm kriecht jeden Zug näher
 - Alle Viren schießen gleichzeitig. ⏩ (oder Leertaste halten) spult vor
@@ -86,14 +86,24 @@ Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man ka
 - Langsame Rechner schalten von selbst auf eine sparsame Darstellung um; „Bewegung reduzieren“ im Betriebssystem schaltet das Wackeln ab
 - Teams sind allgemein gehalten (`spieler` / `virus`) → **2-Spieler-Modus** am selben Rechner ist später leicht möglich
 
-| Gegner | Besonderheit |
-|---|---|
-| ✉️ Spam-Bot | schwach, schießt zwei kleine Schüsse, ungenau |
-| 🐛 Wurm | kriecht jeden Zug auf dich zu |
-| 🪟 Pop-up | schwebt in der Luft, Krater stören es nicht |
-| 🤖 Bot | winzig, kommt in Gruppen |
-| 🐴 Trojaner | zielt besonders genau |
-| 🔒 Ransomware | Boss, 200 Leben, riesige Explosion |
+**Jeder Virus will anders bekämpft werden** (`GEGNER_TYPEN` in `js/angriff.js`): 💪 heißt 50 % mehr Schaden, 🛡️ heißt halber Schaden. Dazu kommt bei jedem eine Taktik.
+
+| Gegner | Besonderheit | 💪 hilft | 🛡️ prallt ab | Taktik |
+|---|---|---|---|---|
+| ✉️ Spam-Bot | zwei kleine Schüsse, ungenau | Salve, Cluster | Rakete | hat Zeit, zuerst die anderen |
+| 🐛 Wurm | kriecht jeden Zug auf dich zu | Bombe, Hopser | Cluster | ein tiefer Krater hält ihn meistens auf |
+| 🪟 Pop-up | schwebt in der Luft | Zünder, Rakete | Bombe, Hopser | durch das Fenster zielen, nicht auf den Boden |
+| 🤖 Bot | winzig, kommt in Gruppen | Cluster, Hopser | – | mehrere auf einmal erwischen |
+| 🐴 Trojaner | zielt besonders genau | Hopser, Rakete | Salve | zuerst ausschalten oder VPN-Tarnung |
+| 🧫 Replikator | verdoppelt sich alle zwei Runden | Cluster, Zünder | Rakete | sofort angreifen, Kopien haben nur das Restleben des Originals (höchstens 5 Kopien pro Kampf, höchstens 6 Viren gleichzeitig) |
+| 🥷 Rootkit | vergraben, Treffer machen nur ein Viertel Schaden | Bombe | Zünder, Rakete | erst freilegen: eine Datenbombe oder drei andere Treffer |
+| 🛰️ Kontrollserver | schießt nicht, die anderen treffen genauer und 20 % härter | Salve, Rakete | Hopser | fällt er aus, setzen alle eine Runde aus; bleibt er allein übrig, gibt er auf |
+| 🔒 Ransomware | Boss, 200 Leben, riesige Explosion | Bombe, Rakete | Salve, Cluster | ein Backup bringt gegen sie 80 statt 50 Leben |
+
+- Ping wirkt gegen alle normal (nur nicht gegen ein vergrabenes Rootkit): Niemand hängt fest, weil eine Waffe fehlt
+- Wo es steht: in der Warnung vor dem Angriff, bei jeder Waffe im Laden (nur Viren, die man schon kennt), beim Zielen als Zeichen über jedem Virus und am Schaden nach dem Treffer
+- Replikator ab dem Trojaner-Alarm, im Dauerbetrieb ab Welle 3; Rootkit ab Welle 6 und Kontrollserver ab Welle 9 nur im Dauerbetrieb
+- Eine Welle bleibt dieselbe, bis sie geschafft ist. So kann man passend einkaufen
 
 ## Einkaufen: Bytezon (Waffen) und eBit (Verbesserungen)
 
@@ -106,8 +116,9 @@ Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man ka
 | 🧹 Antivirus-Cluster | teilt sich in eine Liste aus 5 Bomben | Listen |
 | 🦘 while-Hopser | springt 4 Mal auf den nächsten Virus zu, `while energie > 0` | while |
 | 🧬 Signatur-Rakete | schlägt mit `viren["Wurm"]` das Ziel nach und lenkt hin | Wörterbücher |
+| 🧰 Kombi-Waffe | `def kombi():` ruft zwei eigene Waffen nacheinander in einem Zug auf. Zusammengestellt wird sie im Laden per Auswahl | ein fertiger Großauftrag |
 
-Waffen-Stufe = Schüsse pro Kampf.
+Waffen-Stufe = Schüsse pro Kampf. Die Kombi-Waffe ist das teuerste Ziel (420, dann 798) und zeigt, wozu Funktionen gut sind.
 
 | Vorrat (Bytezon, wird verbraucht) | Wirkung |
 |---|---|

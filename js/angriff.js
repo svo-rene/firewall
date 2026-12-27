@@ -3,20 +3,49 @@
 // Teams sind allgemein gehalten ('spieler' / 'virus'), damit später ein 2-Spieler-Modus dazukommen kann.
 
 // treffer: so nah muss ein Schuss für einen direkten Treffer vorbeikommen · schwebt: Höhe über dem Boden
+// hilft / prallt: Waffen (Ids aus WAFFEN), die mehr oder weniger Schaden machen · taktik: der Tipp in der Warnung vor dem Kampf
 const GEGNER_TYPEN = {
   spam: { name: 'Spam-Bot', icon: '✉️', hp: 50, farbe: '#ff9f43', ungenau: 3, laufen: 0, info: 'schießt zweimal, aber ungenau',
+    hilft: ['salve', 'cluster'], prallt: ['rakete'], taktik: 'Der hat Zeit: Er bleibt stehen und trifft selten. Kümmere dich zuerst um die anderen.',
     waffe: { name: 'Spamflut', schaden: 12, radius: 22, anzahl: 2 } },
   wurm: { name: 'Wurm', icon: '🐛', hp: 70, farbe: '#d65cff', ungenau: 1, laufen: 110, info: 'kriecht jede Runde näher',
+    hilft: ['bombe', 'hopser'], prallt: ['cluster'], taktik: 'Er kommt keine steilen Wände hoch: Ein tiefer Krater hält ihn meistens auf.',
     waffe: { name: 'Wurmloch', schaden: 22, radius: 30 } },
   popup: { name: 'Pop-up', icon: '🪟', hp: 40, farbe: '#4dabf7', ungenau: 3, laufen: 0, schwebt: 120, treffer: 24, info: 'schwebt in der Luft',
+    hilft: ['zuender', 'rakete'], prallt: ['bombe', 'hopser'], taktik: 'Ziel nicht auf den Boden, sondern so, dass der Schuss durch das Fenster fliegt.',
     waffe: { name: 'Werbebanner', schaden: 14, radius: 24 } },
   bot: { name: 'Bot', icon: '🤖', hp: 24, farbe: '#a9e34b', ungenau: 4, laufen: 30, treffer: 13, info: 'klein, aber nie allein',
+    hilft: ['cluster', 'hopser'], prallt: [], taktik: 'Einzeln harmlos. Nimm eine Waffe, die mehrere auf einmal erwischt.',
     waffe: { name: 'Anfrage', schaden: 9, radius: 20 } },
   trojaner: { name: 'Trojaner', icon: '🐴', hp: 70, farbe: '#ff4757', ungenau: -2, laufen: 40, info: 'zielt sehr genau',
+    hilft: ['hopser', 'rakete'], prallt: ['salve'], taktik: 'Der gefährlichste Schütze: zuerst ausschalten oder ihn mit der 🕶️ VPN-Tarnung danebenschießen lassen.',
     waffe: { name: 'Hintertür', schaden: 28, radius: 34 } },
+  replikator: { name: 'Replikator', icon: '🧫', hp: 36, farbe: '#38d9a9', ungenau: 3, laufen: 0, info: 'verdoppelt sich alle zwei Runden',
+    hilft: ['cluster', 'zuender'], prallt: ['rakete'], taktik: 'Zuerst angreifen! Eine Kopie hat nur so viel Leben wie ihr Original, also zählt auch ein halber Treffer.',
+    waffe: { name: 'Kopierfehler', schaden: 10, radius: 22 } },
+  rootkit: { name: 'Rootkit', icon: '🥷', hp: 60, farbe: '#94a3b8', ungenau: 0, laufen: 0, treffer: 15, tief: 3, info: 'vergräbt sich, Treffer schaden dort kaum',
+    hilft: ['bombe'], prallt: ['zuender', 'rakete'], taktik: 'Erst freilegen, dann draufhalten: Das schafft eine 💣 Datenbombe oder drei andere Treffer.',
+    waffe: { name: 'Hinterhalt', schaden: 22, radius: 30 } },
+  server: { name: 'Kontrollserver', icon: '🛰️', hp: 90, farbe: '#ffd43b', ungenau: 0, laufen: 0, treffer: 18, info: 'schießt nicht, aber mit ihm treffen die anderen genauer und härter',
+    hilft: ['salve', 'rakete'], prallt: ['hopser'], taktik: 'Zerstörst du ihn, setzen alle anderen eine Runde aus. Bleibt er allein übrig, gibt er auf. Was lohnt sich zuerst?' },
   ransomware: { name: 'Ransomware', icon: '🔒', hp: 200, farbe: '#b3001b', ungenau: 0, laufen: 0, gross: true, treffer: 24, info: 'Boss mit riesiger Explosion',
+    hilft: ['bombe', 'rakete'], prallt: ['salve', 'cluster'], taktik: 'Wer ein 💽 Backup hat, ist nicht erpressbar: Es bringt gegen sie 80 statt 50 Leben.',
     waffe: { name: 'Verschlüsselungsbombe', schaden: 38, radius: 60 } },
 };
+const HILFT = 1.5, PRALLT = 0.5;            // so viel mehr oder weniger Schaden
+const VERGRABEN = 0.25;                     // Schaden am 🥷 Rootkit, solange es vergraben ist
+const SERVER = { genauer: 2.5, schaden: 1.2 }; // was der 🛰️ Kontrollserver den anderen Viren bringt
+const MAX_VIREN = 6;                        // mehr Viren gleichzeitig gibt es nie, auch nicht durch den 🧫 Replikator
+const MAX_KOPIEN = 5;                       // so oft klappt das Kopieren in einem Kampf, sonst nähme er kein Ende
+
+// Wie gut wirkt eine Waffe gegen einen Virus? (1 = normal)
+function wirkung(waffe, e) {
+  if (waffe === 'kombi') { const t = kombiTeile(); return t.reduce((s, id) => s + wirkung(id, e), 0) / (t.length || 1); }
+  const T = GEGNER_TYPEN[e.typ];
+  if (T.tief) return !e.tief ? 1 : waffe === 'bombe' ? HILFT : VERGRABEN;
+  return T.hilft.includes(waffe) ? HILFT : T.prallt.includes(waffe) ? PRALLT : 1;
+}
+function wirkIcon(f) { return f >= 1.25 ? '💪' : f <= 0.75 ? '🛡️' : ''; }
 
 // Nach jeder Niederlage werden die Viren 10 % schwächer (höchstens 50 %), damit niemand festhängt.
 function lernRabatt(versuche) { return Math.max(0.5, 1 - 0.1 * versuche); }
@@ -105,8 +134,8 @@ function angriffStarten(k = aktSchritt(), schwer = false) {
   VMAX = Math.sqrt(B * GRAV) * 1.05;
 
   G = { k, schwer, staerke: schwer ? Math.max(k.staerke, Math.min(3, k.staerke + SCHWER.staerke)) : k.staerke || 1, einheiten: [], geschosse: [], warteschuesse: [], mauer: null,
-    wind: null, dran: 'virus', bahn: null, schuesse: 0, phase: 'start', pause: 0, ende: false, waffe: 'ping', munition: {} };
-  WAFFEN.forEach(wf => { G.munition[wf.id] = wf.max ? lv(wf.id) : Infinity; });
+    wind: null, dran: 'virus', bahn: null, schuesse: 0, kopien: 0, phase: 'start', pause: 0, ende: false, waffe: 'ping', munition: {} };
+  WAFFEN.forEach(wf => { G.munition[wf.id] = wf.max ? (wf.id === 'kombi' && kombiTeile().length < 2 ? 0 : lv(wf.id)) : Infinity; });
   G.top = gelaendeErzeugen();
 
   // mehr Leben und mehr Schaden für die Viren
@@ -119,7 +148,7 @@ function angriffStarten(k = aktSchritt(), schwer = false) {
     const T = GEGNER_TYPEN[typ], n = k.gegner.length;
     const x = B * (n === 1 ? 0.82 : 0.6 + 0.32 * i / (n - 1));
     G.einheiten.push({ team: 'virus', typ, name: T.name, icon: T.icon, farbe: T.farbe, x, hp: Math.round(T.hp * leben), max: Math.round(T.hp * leben),
-      blick: -1, winkel: 45, kraft: 60, gross: T.gross, schwebt: T.schwebt, treffer: T.treffer });
+      blick: -1, winkel: 45, kraft: 60, gross: T.gross, schwebt: T.schwebt, treffer: T.treffer, tief: T.tief });
   });
   G.einheiten.forEach(e => { ebnen(e.x, 14); e.y = e.schwebt ? Math.max(80, hoehe(e.x) - e.schwebt) : hoehe(e.x); e.vy = 0; });
   freieSchussbahn(sp);
@@ -150,6 +179,8 @@ function spielerAmZug() { return !!G && !G.ende && G.phase === 'zielen'; }
 
 // Es wechseln sich ab: ein Zug der Firewall, dann ein gemeinsamer Zug aller Viren.
 function naechsterZug() {
+  // 🛰️ Ein Kontrollserver ohne Viren gibt auf
+  if (lebend('virus').every(e => e.typ === 'server')) lebend('virus').forEach(e => { e.hp = 0; KB.zerlegen(e); schweben(e.x, e.y - 60, 'Niemand mehr da: abgeschaltet', '#ffd43b'); });
   if (!lebend('virus').length) return kampfEnde(true);
   if (!lebend('spieler').length) return kampfEnde(false);
   G.dran = G.dran === 'spieler' ? 'virus' : 'spieler';
@@ -165,10 +196,26 @@ function naechsterZug() {
     lebend('virus').forEach(e => schweben(e.x, e.y - 50, '💤', '#fff'));
   } else {
     G.phase = 'ki';
-    lebend('virus').forEach((e, i) => { e.ki = { pause: 0.3 + i * 0.4, laufRest: GEGNER_TYPEN[e.typ].laufen, plan: null, fertig: false }; });
+    verdoppeln();
+    lebend('virus').forEach((e, i) => { e.ki = { pause: 0.3 + i * 0.4, laufRest: GEGNER_TYPEN[e.typ].laufen, plan: null, fertig: !GEGNER_TYPEN[e.typ].waffe }; });
   }
   panelZeigen();
 }
+
+// 🧫 Replikatoren verdoppeln sich in jedem zweiten Zug der Viren. Eine Kopie hat so viel Leben wie ihr Original gerade noch.
+function verdoppeln() {
+  if (G.kopien >= MAX_KOPIEN) return;
+  for (const e of lebend('virus').filter(e => e.typ === 'replikator')) {
+    e.alter = (e.alter || 0) + 1;
+    if (e.alter % 2 || lebend('virus').length >= MAX_VIREN || G.kopien >= MAX_KOPIEN) continue;
+    const frei = [62, -62, 124, -124, 186, -186, 248, -248].map(d => e.x + d).find(x => x > B * 0.45 && x < B - 24 && lebend().every(o => Math.abs(o.x - x) > 40));
+    if (!frei) continue;
+    if (++G.kopien === MAX_KOPIEN) schweben(frei, hoehe(frei) - 76, 'Speicher voll: letzte Kopie', '#fff');
+    G.einheiten.push({ ...e, name: 'Kopie', x: frei, y: hoehe(frei), vy: 0, max: e.hp, alter: 0, schmerz: 0.8, xAlt: frei, hpBild: e.hp, kopie: true });
+    KB.funken(frei, hoehe(frei) - 14, e.farbe, 18); TON.teilen(); schweben(frei, hoehe(frei) - 50, 'kopiert!', e.farbe);
+  }
+}
+function serverLebt() { return lebend('virus').some(e => e.typ === 'server'); }
 
 // Wind erst ab Stärke 2. Er dreht nur langsam, damit man aus dem letzten Schuss lernen kann.
 function windDrehen() {
@@ -201,7 +248,7 @@ function vorratZeigen() {
 function vorratNutzen(id) {
   if (!spielerAmZug() || !S.vorrat[id]) return;
   const e = G.spieler;
-  if (id === 'backup') { if (e.hp >= e.max) return schweben(e.x, e.y - 50, 'Volles Leben!', '#fff'); heilen(50, '💽'); }
+  if (id === 'backup') { if (e.hp >= e.max) return schweben(e.x, e.y - 50, 'Volles Leben!', '#fff'); heilen(lebend('virus').some(v => v.typ === 'ransomware') ? 80 : 50, '💽'); }
   if (id === 'vpn') { if (G.tarnung) return; G.tarnung = true; schweben(e.x, e.y - 50, '🕶️ getarnt', '#b197fc'); }
   if (id === 'sleep') { if (G.schlaf) return; G.schlaf = true; lebend('virus').forEach(v => schweben(v.x, v.y - 50, 'sleep(1)', '#7df9ff')); }
   S.vorrat[id]--; speichern(); TON.vorrat(); vorratZeigen(); panelZeigen();
@@ -283,8 +330,13 @@ function feuern() {
   G.munition[wf.id]--; G.schuesse++; S.statistik.schuesse++;
   const bahn = { pkte: [], winkel: s.winkel, kraft: s.kraft }; // die Spur bleibt bis zum nächsten Schuss sichtbar
   G.bahn = bahn;
-  const dmg = wf.schaden * (1 + 0.2 * lv('pruefsumme'));
-  for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e: s, winkel: s.winkel, kraft: s.kraft, waffe: wf, schaden: dmg, nr: i, bahn: i ? null : bahn });
+  const staerker = 1 + 0.2 * lv('pruefsumme');
+  // Die 🧰 Kombi-Waffe ruft ihre beiden Waffen nacheinander auf, alle anderen nur sich selbst
+  let t = 0;
+  for (const w of wf.id === 'kombi' ? kombiTeile().map(id => WAFFEN.find(x => x.id === id)) : [wf]) {
+    for (let i = 0; i < (w.anzahl || 1); i++) G.warteschuesse.push({ t: t + i * 0.3, e: s, winkel: s.winkel, kraft: s.kraft, waffe: w, schaden: w.schaden * staerker, nr: i, bahn: t || i ? null : bahn });
+    t += (w.anzahl || 1) * 0.3 + 0.5;
+  }
   G.phase = 'flug'; panelZeigen();
 }
 
@@ -295,14 +347,20 @@ function explosion(x, y, wf, schaden, von) {
     if (e.hp <= 0) continue;
     const d = Math.hypot(e.x - x, e.y - 12 - y), r = wf.radius + (e.gross ? 22 : 12);
     if (d < r) {
-      let s = schaden * (1 - 0.5 * d / r);
+      const wirkt = von.team === 'spieler' && e.team === 'virus' ? wirkung(wf.id, e) : 1;
+      let s = schaden * (1 - 0.5 * d / r) * wirkt;
       if (e.team === 'spieler') s *= 1 - 0.15 * lv('schild');
+      if (e.tief && von.team === 'spieler') { // 🥷 freilegen
+        e.tief = wf.id === 'bombe' ? 0 : e.tief - 1;
+        schweben(e.x, e.y - 74, e.tief ? `noch ${e.tief} Treffer bis zum Rootkit` : '⛏️ freigelegt!', '#cbd5e1');
+      }
       s = Math.round(s);
       e.hp = Math.max(0, e.hp - s); if (s) e.getroffen = true;
       if (von.team === 'spieler' && e.team === 'virus') { S.statistik.schaden += s; if (!e.hp) S.statistik.geloescht++; }
       KB.getroffen(e); TON.treffer(e.team === 'spieler');
-      schweben(e.x, e.y - 50, `−${s}`, e.team === 'spieler' ? '#ff6b6b' : '#ffd166', 18 + s / 4);
-      if (e.hp <= 0) { KB.zerlegen(e); TON.geloescht(); schweben(e.x, e.y - 70, e.team === 'spieler' ? '💥 Systemabsturz!' : '🗑️ gelöscht!', '#fff'); }
+      schweben(e.x, e.y - 50, `${wirkIcon(wirkt)} −${s}`.trim(), e.team === 'spieler' ? '#ff6b6b' : wirkt > 1 ? '#8ce99a' : wirkt < 1 ? '#c5cede' : '#ffd166', 18 + s / 4 + (wirkt > 1 ? 4 : 0));
+      if (e.hp <= 0) { KB.zerlegen(e); TON.geloescht(); schweben(e.x, e.y - 70, e.team === 'spieler' ? '💥 Systemabsturz!' : '🗑️ gelöscht!', '#fff');
+        if (e.typ === 'server' && lebend('virus').length) { G.schlaf = true; lebend('virus').forEach(v => schweben(v.x, v.y - 60, 'keine Befehle mehr!', '#ffd43b')); } }
     }
   }
 }
@@ -327,7 +385,7 @@ function kampfUpdate(dt) {
         gerechnet = true; ki.plan = kiZielen(e); ki.pause = 0.55;
       } else {
         const wf = GEGNER_TYPEN[e.typ].waffe;
-        for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e, winkel: ki.plan.winkel, kraft: ki.plan.kraft, waffe: wf, schaden: wf.schaden * G.schaden, nr: i });
+        for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e, winkel: ki.plan.winkel, kraft: ki.plan.kraft, waffe: wf, schaden: wf.schaden * G.schaden * (serverLebt() ? SERVER.schaden : 1), nr: i });
         ki.fertig = true;
       }
     }
@@ -388,9 +446,9 @@ function kampfUpdate(dt) {
   if (G.phase === 'warten') { G.pause -= dt; if (G.pause <= 0) naechsterZug(); }
 }
 
-// Signatur-Rakete: sucht im Sinkflug den nächsten Virus und lenkt auf ihn zu
+// Signatur-Rakete: sucht im Sinkflug den nächsten Virus und lenkt auf ihn zu (ein vergrabenes Rootkit findet sie nicht)
 function lenken(g, h) {
-  const z = lebend('virus').filter(e => Math.abs(e.x - g.x) < g.waffe.lenkt).sort((a, b) => Math.abs(a.x - g.x) - Math.abs(b.x - g.x))[0];
+  const z = lebend('virus').filter(e => !e.tief && Math.abs(e.x - g.x) < g.waffe.lenkt).sort((a, b) => Math.abs(a.x - g.x) - Math.abs(b.x - g.x))[0];
   g.ziel = z || null;
   if (!z) return;
   const rest = Math.max(0.2, (z.y - 12 - g.y) / Math.max(g.vy, 120)); // geschätzte Zeit bis zum Ziel
@@ -431,7 +489,7 @@ function kiZielen(e) {
   const grob = { ...best };
   for (let w = grob.winkel - 4; w <= grob.winkel + 4; w += 1) for (let k = grob.kraft - 4; k <= grob.kraft + 4; k += 0.5) probe(w, k);
   const T = GEGNER_TYPEN[e.typ] || { ungenau: 0 };
-  const fehler = Math.max(0.5, 7 - 1.5 * G.staerke + T.ungenau) + (G.tarnung ? 14 : 0);
+  const fehler = Math.max(0.5, 7 - 1.5 * G.staerke + T.ungenau - (serverLebt() ? SERVER.genauer : 0)) + (G.tarnung ? 14 : 0);
   return { blick, winkel: Math.max(5, Math.min(85, best.winkel + (Math.random() * 2 - 1) * fehler)),
     kraft: Math.max(15, Math.min(100, best.kraft + (Math.random() * 2 - 1) * fehler * 0.6)) };
 }
@@ -479,14 +537,17 @@ function kampfEnde(sieg) {
       return;
     }
     const tipps = [];
-    const kaufbar = [...WAFFEN.filter(x => x.max), ...UPGRADES].filter(u => kann(u.braucht) && lv(u.id) < u.max && upgradePreis(u, lv(u.id)) <= S.credits);
+    const kaufbar = [...WAFFEN.filter(x => x.max), ...UPGRADES].filter(u => lieferbar(u) && lv(u.id) < u.max && upgradePreis(u, lv(u.id)) <= S.credits);
     if (kaufbar.length) tipps.push(`🛒 Du kannst dir gerade leisten: ${kaufbar.slice(0, 5).map(u => u.icon + ' ' + u.name).join(', ')}`);
     const neben = postfachEintraege().neben;
     if (neben.length) tipps.push(`💼 ${neben.length} Nebenjob${neben.length > 1 ? 's' : ''} im Postfach bring${neben.length > 1 ? 'en' : 't'} Geld.`);
     const boni = postfachEintraege().erledigt.filter(bonusOffen).length;
     if (boni) tipps.push(`✨ Bei ${boni === 1 ? 'einem Auftrag' : boni + ' Aufträgen'} fehlen noch Boni.`);
     if (!(k.zielhilfe || lv('zielhilfe'))) tipps.push('🎯 Die Zielhilfe zeigt dir, wohin dein Schuss fliegt.');
-    if (k.gegner.includes('popup') && !lv('zuender') && kann('if')) tipps.push('🔍 Gegen schwebende Pop-ups hilft der if-Zünder: Er muss nicht genau treffen.');
+    // Tipp zu dem Virus, der noch am meisten Leben hatte: welche Waffe hätte geholfen?
+    const rest = g.einheiten.filter(e => e.team === 'virus' && e.hp > 0).sort((a, b) => b.hp - a.hp)[0];
+    if (rest) { const T = GEGNER_TYPEN[rest.typ], w = T.hilft.map(id => WAFFEN.find(x => x.id === id)).filter(lieferbar);
+      tipps.push(`${T.icon} <b>${T.name}:</b> ${T.taktik}${w.length ? ` 💪 Besonders wirksam: ${w.map(x => x.icon + ' ' + x.name).join(' und ')}.` : ''}`); }
     alarm('💥 Systemabsturz', `<p>Die Viren haben gewonnen, aber du hast ${Math.round(anteil * 100)} % von ihnen zerlegt.</p>
       ${trost ? `<div class="abrechnung">🩹 Aufwandsentschädigung: <b>+${trost} 🪙</b></div>` : ''}
       ${g.schwer ? '<p>🔥 Das war die schwere Stufe. „Nochmal“ startet den normalen Angriff.</p>' : lernRabatt(versuch) < lernRabatt(versuch - 1) ? '<p>🧠 Dein Virenscanner lernt dazu: Beim nächsten Versuch sind die Viren <b>10 % schwächer</b>.</p>' : ''}

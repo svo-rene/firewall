@@ -119,6 +119,10 @@ mark.luecke { background: #ff8787; border-radius: 2px; padding: 0 2px; margin: 0
 .verpasst { background: #fff; border: 1px dashed #ced4da; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; font-size: .93em; }
 .naechstes { background: #edf2ff; border-radius: 8px; padding: 8px 12px; margin: 10px 0 4px; }
 .gegner { background: #fff; border: 1px solid #e2dccd; border-radius: 8px; padding: 6px 12px; }
+.g-virus { padding: 4px 0; } .g-virus + .g-virus { border-top: 1px dashed #e2dccd; }
+.g-mittel { font-size: .88em; display: flex; flex-wrap: wrap; gap: 0 14px; } .g-hilft { color: #1b6e35; } .g-prallt { color: #5a6272; } .g-fehlt { opacity: .62; }
+.g-taktik { font-size: .88em; }
+@media (min-width: 760px) { .alarm-fenster:has(.g-viele) { width: min(900px, 94vw); } .g-viele { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; } .g-viele .g-virus { border-top: 0; border-bottom: 1px dashed #e2dccd; } }
 .lernkarte pre { background: #121826; color: #e6edf7; padding: 10px 12px; border-radius: 6px; overflow-x: auto; line-height: 1.45; }
 .lernkarte ul { padding-left: 20px; margin: 8px 0; }
 .a-karte.klein { margin-bottom: 8px; background: #dbe9ff; color: #1c4a8a; }
@@ -226,6 +230,9 @@ mark.luecke { background: #ff8787; border-radius: 2px; padding: 0 2px; margin: 0
 .p-werbung { margin: 2px 0; }
 .p-rezension { font-style: italic; color: #666; font-size: .92em; }
 .p-stufe { font-size: .85em; color: #1560a8; }
+.p-wirkt { font-size: .86em; display: flex; flex-wrap: wrap; gap: 0 14px; color: #3b4252; } .p-jetzt { font-size: .88em; font-weight: 600; color: #a34700; }
+.kombi-bau { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 5px 0; } .kombi-bau pre { margin: 0; background: #121826; color: #e6edf7; padding: 7px 12px; border-radius: 6px; font-size: .88em; line-height: 1.4; }
+.kombi-bau > div { display: flex; flex-direction: column; gap: 4px; max-width: 260px; } .kombi-bau select { padding: 5px; font: inherit; border-radius: 6px; border: 1px solid #b9c0cc; background: #fff; }
 .p-gesperrt { color: #c92a2a; font-size: .88em; }
 .p-kauf, .a-kauf { width: 130px; flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: right; }
 .p-preis, .a-preis { font-size: 1.3em; font-weight: 800; }
@@ -271,7 +278,7 @@ mark.luecke { background: #ff8787; border-radius: 2px; padding: 0 2px; margin: 0
 #icons:has(.tour-ziel) { z-index: 1600; }
 #taskleiste:has(.tour-ziel) { position: relative; z-index: 2600; }
 /* 1280 Pixel breite Laptops: Leiste mit allen Waffen und Vorrat bleibt einzeilig */
-@media (max-width: 1340px) { #kampf-panel { gap: 6px; } #kampf-panel input[type=range] { width: 62px; } .k-zug { width: 104px; } #kampf-panel label kbd { display: none; } .k-waffen button { padding: 4px; } }
+@media (max-width: 1400px) { #kampf-panel { gap: 6px; } #kampf-panel input[type=range] { width: 62px; } .k-zug { width: 104px; } #kampf-panel label kbd { display: none; } .k-waffen button { padding: 4px; } }
 
 /* Hinweis beim ersten Öffnen eines Fensters */
 .erst-hinweis { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; background: #dbe9ff; color: #17365f; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; line-height: 1.45; }

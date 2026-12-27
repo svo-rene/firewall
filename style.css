@@ -50,7 +50,7 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 /* Postfach */
 #postfach h3:first-child { margin-top: 0; }
 .karte { display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #e2dccd; padding: 8px 12px; margin-bottom: 8px; }
-.karte.haupt { border-color: #f59f00; background: #fff9db; }
+.karte.haupt { color: #1d2433; font-weight: 400; border-color: #f59f00; background: #fff9db; }
 .karte.klein { padding: 5px 10px; }
 .karte .kunde { font-weight: 700; }
 .karte .fn { font-family: Consolas, monospace; margin: 2px 0; }
@@ -95,19 +95,22 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 .tipps { background: #edf2ff; border-radius: 8px; padding: 8px 12px; }
 
 /* Kampf */
-#spielfeld { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 50; }
-#kampf-panel { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 14px;
-  background: rgba(12,20,45,.92); color: #dfe7ff; border: 1px solid #2a3c70; border-radius: 12px; padding: 10px 16px; flex-wrap: wrap; justify-content: center; max-width: 96%; }
-#kampf-panel label { display: flex; align-items: center; gap: 6px; }
+#spielfeld { position: absolute; left: 0; top: 0; width: 100%; z-index: 50; }
+/* flache Leiste unter dem Spielfeld: verdeckt kein Gelände */
+#kampf-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 8px 16px; flex-wrap: wrap;
+  background: linear-gradient(#131f47, #0c1430); color: #dfe7ff; border-top: 1px solid #2ee6d6; padding: 7px 14px; min-height: 56px; }
+#kampf-panel label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 #kampf-panel label b { min-width: 34px; color: #ffd166; }
-#kampf-panel input[type=range] { width: 120px; }
-.k-zug { min-width: 150px; }
+#kampf-panel input[type=range] { width: 130px; accent-color: #2ee6d6; }
+#kampf-panel kbd { font: 700 .72em system-ui, sans-serif; background: rgba(255,255,255,.13); border-radius: 4px; padding: 1px 5px; letter-spacing: 1px; }
+#k-feuer { white-space: nowrap; }
+.k-zug { width: 185px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .k-waffen { display: flex; gap: 4px; }
 .k-waffen button { background: #1b2752; color: #fff; padding: 4px 8px; font-size: 1.2em; display: flex; align-items: center; gap: 3px; }
 .k-waffen button small { font-size: .6em; color: #9fb0e0; }
 .k-waffen button.aktiv { outline: 2px solid #ffd166; background: #2c3f80; }
-.k-wind { min-width: 90px; }
-.k-hilfe { width: 100%; text-align: center; font-size: .8em; }
+.k-wind { width: 100px; white-space: nowrap; }
+@media (max-width: 1500px) { #kampf-panel { gap: 6px 11px; } #kampf-panel input[type=range] { width: 105px; } #k-feuer kbd { display: none; } .k-zug { width: 165px; font-size: .92em; } }
 
 /* ── Taskleiste ── */
 #taskleiste { height: 44px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #0b1230; color: #fff; border-top: 1px solid #22305e; z-index: 2000; }

@@ -44,6 +44,10 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 - Bewegen können sich nur die Viren: Der Wurm kriecht jeden Zug näher
 - **Wind** erst ab Stärke 2 (die ersten Angriffe sind windstill)
 - Viren zielen per Simulation und machen absichtlich Fehler; je höher die Stärke, desto genauer
+- **Aussehen** (`js/kampfbild.js`): Das Schlachtfeld ist eine Platine in 2,5D – Skyline aus Servern, Leiterbahnen, Oberfläche in Schrägsicht. Gerechnet wird in 2D, damit Winkel und Kraft gut abzuschätzen bleiben. Alle Figuren sind im Code gezeichnet
+- Die Waffen zeigen ihren Programmierbegriff: Salve mit `i = 0, 1, 2`, Cluster mit `[0]` bis `[4]`, if-Zünder mit dem Kreis, in dem `virus_nah` gilt
+- **Ton** (`js/ton.js`): im Browser berechnet, 🔊 in der Taskleiste schaltet ihn aus. `TON_STANDARD` legt fest, ob er am Anfang an ist
+- Langsame Rechner schalten von selbst auf eine sparsame Darstellung um; „Bewegung reduzieren“ im Betriebssystem schaltet das Wackeln ab
 - Teams sind allgemein gehalten (`spieler` / `virus`) → **2-Spieler-Modus** am selben Rechner ist später leicht möglich
 
 | Gegner | Besonderheit |

@@ -118,6 +118,7 @@ function angriffWarnen() {
   const k = aktSchritt(); if (!k || !k.angriff) return;
   const namen = k.gegner.map(g => GEGNER_TYPEN[g].icon + ' ' + GEGNER_TYPEN[g].name).join(', ');
   const rek = S.versuche[S.schritt] ? `<p class="leise">Versuch ${S.versuche[S.schritt] + 1}.</p>` : '';
+  TON.alarm();
   alarm('⚠️ Virenangriff: ' + k.angriff,
     `<p>${k.text || 'Viren greifen an!'}</p><p>Gegner: <b>${namen}</b></p>${rek}`,
     [['🛒 Erst einkaufen', () => fensterOeffnen('w-bytezon')], ['⚔️ Abwehren!', angriffStarten, 'gross']]);

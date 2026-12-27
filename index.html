@@ -110,13 +110,12 @@
   <canvas id="spielfeld" hidden></canvas>
   <div id="kampf-panel" hidden>
     <div id="k-zug" class="k-zug"></div>
-    <div id="k-waffen" class="k-waffen"></div>
-    <label>Winkel <input type="range" id="k-winkel" min="0" max="90" value="45"><b id="k-winkel-w">45°</b></label>
-    <label>Kraft <input type="range" id="k-kraft" min="10" max="100" value="60"><b id="k-kraft-w">60</b></label>
-    <button id="k-feuer" class="haupt">🔥 Feuer!</button>
-    <div id="k-wind" class="k-wind"></div>
-    <button id="k-aufgeben" class="klein">🏳️ Aufgeben</button>
-    <div class="k-hilfe leise">↑ ↓ Winkel · ← → Kraft · 1–5 Waffe · Leertaste feuern</div>
+    <div id="k-waffen" class="k-waffen" title="Waffe wählen (Tasten 1–5)"></div>
+    <label title="Pfeiltasten hoch / runter">Winkel <kbd>↑↓</kbd> <input type="range" id="k-winkel" min="0" max="90" value="45"><b id="k-winkel-w">45°</b></label>
+    <label title="Pfeiltasten links / rechts">Kraft <kbd>←→</kbd> <input type="range" id="k-kraft" min="10" max="100" value="60"><b id="k-kraft-w">60</b></label>
+    <button id="k-feuer" class="haupt" title="Leertaste">🔥 Feuer! <kbd>Leertaste</kbd></button>
+    <div id="k-wind" class="k-wind" title="Der Wind schiebt alle Schüsse in Pfeilrichtung"></div>
+    <button id="k-aufgeben" class="klein" title="Kampf aufgeben">🏳️</button>
   </div>
 </div>
 
@@ -126,6 +125,7 @@
   <div class="rechts">
     <span id="pystatus" class="leise"></span>
     <span id="k-credits" class="credits"></span>
+    <button id="ton" class="klein"></button>
     <button id="info" class="klein" title="Über das Spiel">ℹ️ work in progress</button>
     <button id="stand-sichern" class="klein" title="Spielstand als Datei herunterladen">💾</button>
     <button id="stand-laden" class="klein" title="Spielstand aus Datei laden">📂</button>
@@ -143,6 +143,8 @@
 <script src="js/hilfe.js"></script>
 <script src="js/laden.js"></script>
 <script src="js/tour.js"></script>
+<script src="js/ton.js"></script>
+<script src="js/kampfbild.js"></script>
 <script src="js/angriff.js"></script>
 <script src="js/main.js"></script>
 </body>

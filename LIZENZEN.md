@@ -12,7 +12,7 @@ Du darfst dieses Projekt kopieren, verändern, weitergeben und im Unterricht ein
 | Teil | Lizenz |
 | --- | --- |
 | Programmcode | [GNU General Public License 3.0 oder später (GPL-3.0-or-later)](LICENSE): Copyright-Hinweise müssen erhalten bleiben, veränderte Fassungen müssen ebenfalls unter der GPL stehen und ihren Quellcode offenlegen. |
-| Inhalte: Texte, Aufträge, Geschichte, Erklärungen und die im Code gezeichneten Grafiken | [Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/deed.de) · [Lizenztext](lizenzen/CC-BY-SA-4.0.txt) |
+| Inhalte: Texte, Aufträge, Geschichte, Erklärungen und die im Code erzeugten Grafiken und Klänge | [Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/deed.de) · [Lizenztext](lizenzen/CC-BY-SA-4.0.txt) |
 
 **So nennst du das Original**, zum Beispiel unter deiner Fassung oder im Impressum:
 

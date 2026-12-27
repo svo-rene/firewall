@@ -36,6 +36,7 @@ editorEinrichten();
 sucheEinrichten();
 document.getElementById('icon-suche').onclick = () => sucheOeffnen();
 panelEinrichten();
+TON.einrichten();
 kampagneZeigen();
 
 document.getElementById('icon-angriff').onclick = angriffWarnen;

@@ -1,4 +1,5 @@
 // Angriff: Rundenkampf auf dem Desktop. Waffe wählen, Winkel und Kraft einstellen, feuern – dann sind die Viren dran.
+// Gezeichnet wird in kampfbild.js, der Ton steht in ton.js.
 // Teams sind allgemein gehalten ('spieler' / 'virus'), damit später ein 2-Spieler-Modus dazukommen kann.
 
 const GEGNER_TYPEN = {
@@ -68,6 +69,7 @@ function freieSchussbahn(sp) {
 // 🧱 Firewall-Mauer: Erdwall direkt vor der Firewall, fängt flache Schüsse ab
 function mauerBauen(sp, stufe) {
   const mitte = sp.x + 48, hoch = 25 + 18 * stufe, breite = 10 + 2 * stufe;
+  G.mauer = { x1: mitte - breite, x2: mitte + breite, y: hoehe(mitte) }; // nur fürs Bild
   for (let x = Math.round(mitte - breite); x <= Math.round(mitte + breite); x++) {
     const rund = Math.min(1, 1.8 * Math.cos((x - mitte) / breite * Math.PI / 2)); // Mauer mit flacher Krone
     G.top[x] = Math.min(G.top[x], hoehe(sp.x) - hoch * rund);
@@ -85,16 +87,16 @@ function angriffStarten() {
   const k = aktSchritt(); if (!k || !k.angriff) return;
   document.querySelectorAll('.fenster.offen').forEach(f => f.classList.remove('offen'));
   taskleisteZeigen();
-  const cv = document.getElementById('spielfeld');
-  cv.hidden = false; document.getElementById('kampf-panel').hidden = false;
+  document.getElementById('spielfeld').hidden = false; document.getElementById('kampf-panel').hidden = false;
+  waffenLeisteZeigen();
   document.getElementById('icons').hidden = true;
-  B = cv.width = cv.clientWidth; H = cv.height = cv.clientHeight;
+  ({ b: B, h: H } = KB.platz()); // Spielwelt = freie Fläche über der Bedienleiste
   VMAX = Math.sqrt(B * GRAV) * 1.05;
 
-  G = { k, staerke: k.staerke || 1, einheiten: [], geschosse: [], warteschuesse: [], partikel: [], texte: [],
+  G = { k, staerke: k.staerke || 1, einheiten: [], geschosse: [], warteschuesse: [], mauer: null,
     wind: 0, zug: -1, phase: 'start', pause: 0, ende: false, waffe: 'ping', munition: {} };
-  G.top = gelaendeErzeugen();
   WAFFEN.forEach(wf => { G.munition[wf.id] = wf.max ? lv(wf.id) : Infinity; });
+  G.top = gelaendeErzeugen();
 
   const maxHp = 100 + 25 * lv('speicher');
   const sp = { team: 'spieler', name: 'Firewall', icon: '🔥', farbe: '#0ff', x: B * 0.12, hp: maxHp, max: maxHp, blick: 1, winkel: 45, kraft: 60 };
@@ -109,15 +111,15 @@ function angriffStarten() {
   if (lv('mauer')) mauerBauen(sp, lv('mauer'));
   sp.y = hoehe(sp.x);
 
-  waffenLeisteZeigen();
+  KB.start();
   naechsterZug();
   let letzt = performance.now();
   const meinG = G;
   const schritt = (jetzt) => {
     if (G !== meinG) return;
-    const dt = Math.min(0.033, (jetzt - letzt) / 1000); letzt = jetzt;
+    const dt = Math.min(0.033, Math.max(0, jetzt - letzt) / 1000); KB.messen(jetzt - letzt); letzt = jetzt;
     if (!G.ende) kampfUpdate(dt);
-    kampfZeichnen();
+    KB.update(dt); KB.zeichnen();
     requestAnimationFrame(schritt);
   };
   requestAnimationFrame(schritt);
@@ -154,13 +156,13 @@ function waffenLeisteZeigen() {
     if (wf.max && !lv(wf.id)) return;
     const b = document.createElement('button');
     b.dataset.waffe = wf.id; b.title = wf.name + ': ' + wf.text;
-    b.onclick = () => { if (G.munition[wf.id]) { G.waffe = wf.id; panelZeigen(); } };
+    b.onclick = () => { if (G.munition[wf.id]) { G.waffe = wf.id; panelZeigen(); } b.blur(); };
     box.appendChild(b);
   });
 }
 function panelZeigen() {
   const e = amZug(), sp = e && e.team === 'spieler';
-  document.getElementById('k-zug').innerHTML = sp ? '🔥 <b>Dein Zug</b>' : `${e.icon} <b>${e.name}</b> ist dran …`;
+  document.getElementById('k-zug').innerHTML = sp ? '🔥 <b>Dein Zug</b>' : `${e.icon} <b>${e.name}</b> …`;
   document.querySelectorAll('#k-waffen button').forEach(b => {
     const wf = WAFFEN.find(x => x.id === b.dataset.waffe), m = G.munition[wf.id];
     b.innerHTML = `${wf.icon}<small>${m === Infinity ? '∞' : m}</small>`;
@@ -169,7 +171,7 @@ function panelZeigen() {
   });
   ['k-winkel', 'k-kraft', 'k-feuer'].forEach(id => document.getElementById(id).disabled = !sp);
   const wd = G.wind;
-  document.getElementById('k-wind').innerHTML = `💨 Wind ${wd === 0 ? '–' : (wd < 0 ? '◀'.repeat(Math.ceil(Math.abs(wd) * 3)) : '▶'.repeat(Math.ceil(wd * 3)))}`;
+  document.getElementById('k-wind').innerHTML = `💨 <b>${wd === 0 ? 'windstill' : (wd < 0 ? '◀'.repeat(Math.ceil(Math.abs(wd) * 3)) : '▶'.repeat(Math.ceil(wd * 3)))}</b>`;
 }
 function reglerSetzen() {
   const s = G.spieler;
@@ -184,10 +186,11 @@ function panelEinrichten() {
 }
 
 // ── Schießen ──
-function abschuss(e, winkel, kraft, waffe, schaden) {
+function abschuss(e, winkel, kraft, waffe, schaden, nr) {
   const r = winkel * Math.PI / 180, v = kraft / 100 * VMAX;
   const ox = e.x + Math.cos(r) * 18 * e.blick, oy = e.y - 14 - Math.sin(r) * 18;
-  G.geschosse.push({ x: ox, y: oy, vx: Math.cos(r) * v * e.blick, vy: -Math.sin(r) * v, waffe, schaden, von: e, alter: 0 });
+  G.geschosse.push({ x: ox, y: oy, vx: Math.cos(r) * v * e.blick, vy: -Math.sin(r) * v, waffe, schaden, von: e, alter: 0, nr });
+  KB.muendung(e, winkel, waffe.id || e.typ); TON.schuss(waffe.id || e.typ);
 }
 function feuern() {
   if (!spielerAmZug()) return;
@@ -195,12 +198,13 @@ function feuern() {
   if (!G.munition[wf.id]) return;
   G.munition[wf.id]--;
   const dmg = wf.schaden * (1 + 0.2 * lv('pruefsumme'));
-  for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e: s, winkel: s.winkel, kraft: s.kraft, waffe: wf, schaden: dmg });
+  for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e: s, winkel: s.winkel, kraft: s.kraft, waffe: wf, schaden: dmg, nr: i });
   G.phase = 'flug'; panelZeigen();
 }
 
 function explosion(x, y, wf, schaden, von) {
   krater(x, y, wf.radius);
+  KB.knall(x, y, wf.radius, wf.id || von.typ); TON.explosion(wf.radius);
   for (const e of G.einheiten) {
     if (e.hp <= 0) continue;
     const d = Math.hypot(e.x - x, e.y - 12 - y), r = wf.radius + (e.gross ? 22 : 12);
@@ -209,12 +213,11 @@ function explosion(x, y, wf, schaden, von) {
       if (e.team === 'spieler') s *= 1 - 0.15 * lv('schild');
       s = Math.round(s);
       e.hp = Math.max(0, e.hp - s);
-      schweben(e.x, e.y - 50, `−${s}`, e.team === 'spieler' ? '#ff6b6b' : '#ffd166');
-      if (e.hp <= 0) { boom(e.x, e.y - 12, e.farbe, 40); schweben(e.x, e.y - 70, e.team === 'spieler' ? '💥 Systemabsturz!' : '🗑️ gelöscht!', '#fff'); }
+      KB.getroffen(e); TON.treffer(e.team === 'spieler');
+      schweben(e.x, e.y - 50, `−${s}`, e.team === 'spieler' ? '#ff6b6b' : '#ffd166', 18 + s / 4);
+      if (e.hp <= 0) { KB.zerlegen(e); TON.geloescht(); schweben(e.x, e.y - 70, e.team === 'spieler' ? '💥 Systemabsturz!' : '🗑️ gelöscht!', '#fff'); }
     }
   }
-  boom(x, y, '#ffb347', 18 + wf.radius / 3);
-  G.blitz = 0.12;
 }
 
 function kampfUpdate(dt) {
@@ -229,7 +232,7 @@ function kampfUpdate(dt) {
         G.kiPlan = kiZielen(e); G.pause = 0.9;
       } else {
         const T = GEGNER_TYPEN[e.typ], p = G.kiPlan;
-        for (let i = 0; i < (T.waffe.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e, winkel: p.winkel, kraft: p.kraft, waffe: T.waffe, schaden: T.waffe.schaden });
+        for (let i = 0; i < (T.waffe.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e, winkel: p.winkel, kraft: p.kraft, waffe: T.waffe, schaden: T.waffe.schaden, nr: i });
         G.phase = 'flug'; G.kiPlan = null;
       }
     } else if (G.kiPlan) {
@@ -241,7 +244,7 @@ function kampfUpdate(dt) {
   }
 
   // Schüsse abfeuern (Salven nacheinander)
-  for (const w of G.warteschuesse) { w.t -= dt; if (w.t <= 0 && w.e.hp > 0) abschuss(w.e, w.winkel, w.kraft, w.waffe, w.schaden); }
+  for (const w of G.warteschuesse) { w.t -= dt; if (w.t <= 0 && w.e.hp > 0) abschuss(w.e, w.winkel, w.kraft, w.waffe, w.schaden, w.nr); }
   G.warteschuesse = G.warteschuesse.filter(w => w.t > 0 && w.e.hp > 0);
 
   // Flug
@@ -254,15 +257,14 @@ function kampfUpdate(dt) {
       // Cluster teilt sich am höchsten Punkt
       if (g.waffe.splitter && !g.geteilt && g.vy > 0) {
         g.weg = true;
-        for (let j = 0; j < g.waffe.splitter; j++) G.geschosse.push({ x: g.x, y: g.y, vx: g.vx + (j - (g.waffe.splitter - 1) / 2) * 45, vy: g.vy, waffe: g.waffe, schaden: g.schaden, von: g.von, geteilt: true, alter: 0 });
-        boom(g.x, g.y, '#7df9ff', 10); break;
+        for (let j = 0; j < g.waffe.splitter; j++) G.geschosse.push({ x: g.x, y: g.y, vx: g.vx + (j - (g.waffe.splitter - 1) / 2) * 45, vy: g.vy, waffe: g.waffe, schaden: g.schaden, von: g.von, geteilt: true, alter: 0, nr: j });
+        KB.funken(g.x, g.y, '#b197fc', 14); TON.teilen(); break;
       }
       // if-Zünder: explodiert, sobald ein gegnerisches Ziel nah ist
       const nahZiel = g.waffe.nah && G.einheiten.some(e => e.hp > 0 && e.team !== g.von.team && Math.hypot(e.x - g.x, e.y - 12 - g.y) < g.waffe.nah);
       const trifftEinheit = g.alter > 0.08 && G.einheiten.some(e => e.hp > 0 && Math.hypot(e.x - g.x, e.y - 12 - g.y) < (e.gross ? 24 : 14));
       if (nahZiel || trifftEinheit || g.y >= hoehe(g.x)) { explosion(g.x, g.y, g.waffe, g.schaden, g.von); g.weg = true; }
     }
-    if (!g.weg && Math.random() < 0.6) G.partikel.push({ x: g.x, y: g.y, vx: 0, vy: 0, leben: 0.3, farbe: g.von.team === 'spieler' ? '#7df9ff' : '#ff9f43' });
   }
   G.geschosse = G.geschosse.filter(g => !g.weg);
 
@@ -274,12 +276,6 @@ function kampfUpdate(dt) {
     if (e.y < t - 0.5) { e.vy += GRAV * dt; e.y = Math.min(t, e.y + e.vy * dt); ruhig = false; }
     else { e.y = t; e.vy = 0; }
   }
-
-  G.partikel.forEach(q => { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 200 * dt; q.leben -= dt; });
-  G.partikel = G.partikel.filter(q => q.leben > 0);
-  G.texte.forEach(q => { q.y -= 25 * dt; q.leben -= dt; });
-  G.texte = G.texte.filter(q => q.leben > 0);
-  G.blitz = Math.max(0, (G.blitz || 0) - dt);
 
   if (G.phase === 'flug' && !G.geschosse.length && !G.warteschuesse.length && ruhig) {
     G.phase = 'warten'; G.pause = 0.7;
@@ -325,84 +321,13 @@ function kiZielen(e) {
     kraft: Math.max(15, Math.min(100, best.kraft + (Math.random() * 2 - 1) * fehler * 0.6)) };
 }
 
-function boom(x, y, farbe, anz) {
-  for (let i = 0; i < anz; i++) {
-    const w = Math.random() * 6.3, v = 40 + Math.random() * 160;
-    G.partikel.push({ x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v - 60, leben: 0.4 + Math.random() * 0.4, farbe });
-  }
-}
-function schweben(x, y, text, farbe) { G.texte.push({ x, y, text, farbe, leben: 1.6 }); }
-
-// ── Zeichnen ──
-function kampfZeichnen() {
-  const c = document.getElementById('spielfeld').getContext('2d');
-  c.clearRect(0, 0, B, H);
-  c.fillStyle = G.blitz > 0 ? 'rgba(60,30,10,0.85)' : 'rgba(5,8,22,0.86)'; c.fillRect(0, 0, B, H);
-
-  // Gelände
-  const grad = c.createLinearGradient(0, H * 0.4, 0, H);
-  grad.addColorStop(0, '#0f3b4a'); grad.addColorStop(1, '#06141c');
-  c.fillStyle = grad;
-  c.beginPath(); c.moveTo(0, H);
-  for (let x = 0; x < B; x += 2) c.lineTo(x, G.top[x]);
-  c.lineTo(B, H); c.closePath(); c.fill();
-  c.save(); c.clip();
-  c.strokeStyle = 'rgba(125,249,255,0.07)';
-  for (let x = 0; x < B; x += 48) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
-  for (let y = 0; y < H; y += 48) { c.beginPath(); c.moveTo(0, y); c.lineTo(B, y); c.stroke(); }
-  c.restore();
-  c.strokeStyle = '#2ee6d6'; c.lineWidth = 2; c.shadowColor = '#2ee6d6'; c.shadowBlur = 8;
-  c.beginPath(); for (let x = 0; x < B; x += 2) c.lineTo(x, G.top[x]); c.stroke();
-  c.shadowBlur = 0; c.lineWidth = 1;
-
-  // Zielhilfe
-  const s = G.spieler;
-  if (spielerAmZug() && lv('zielhilfe')) {
-    const b = flugbahn(s, s.winkel, s.kraft, s.blick, [0, 0.35, 0.7, 1.2][lv('zielhilfe')]);
-    c.fillStyle = 'rgba(125,249,255,0.7)';
-    b.forEach(([x, y], i) => { if (i % 4 === 0) { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); } });
-  }
-
-  // Einheiten
-  for (const e of G.einheiten) {
-    if (e.hp <= 0) continue;
-    const r = e.gross ? 22 : 14, cy = e.y - r;
-    const rw = (e.team === 'spieler' && spielerAmZug() ? e.winkel : e.winkel) * Math.PI / 180;
-    c.strokeStyle = e.farbe; c.lineWidth = 5;
-    c.beginPath(); c.moveTo(e.x, cy); c.lineTo(e.x + Math.cos(rw) * (r + 12) * e.blick, cy - Math.sin(rw) * (r + 12)); c.stroke(); c.lineWidth = 1;
-    c.shadowColor = e.farbe; c.shadowBlur = 14; c.fillStyle = e.team === 'spieler' ? '#0aa' : e.farbe;
-    c.beginPath();
-    if (e.team === 'spieler') for (let i = 0; i < 6; i++) c.lineTo(e.x + Math.cos(i * Math.PI / 3) * r, cy + Math.sin(i * Math.PI / 3) * r);
-    else c.arc(e.x, cy, r, 0, 7);
-    c.closePath(); c.fill(); c.shadowBlur = 0;
-    c.font = `${e.gross ? 24 : 15}px sans-serif`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(e.icon, e.x, cy + (e.gross ? 8 : 5));
-    // Name und Leben
-    c.font = '12px sans-serif'; c.fillText(`${e.name} ${Math.ceil(e.hp)}`, e.x, cy - r - 14);
-    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(e.x - 25, cy - r - 10, 50, 5);
-    c.fillStyle = e.team === 'spieler' ? '#2ee6d6' : '#ff4757'; c.fillRect(e.x - 25, cy - r - 10, 50 * e.hp / e.max, 5);
-    if (e === amZug() && !G.ende) { c.fillStyle = '#ffd166'; c.font = '16px sans-serif'; c.fillText('▼', e.x, cy - r - 30 + Math.sin(performance.now() / 200) * 3); }
-  }
-
-  // Kraftanzeige am Spieler
-  if (spielerAmZug()) {
-    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(s.x - 25, s.y + 6, 50, 5);
-    c.fillStyle = '#ffd166'; c.fillRect(s.x - 25, s.y + 6, 50 * s.kraft / 100, 5);
-  }
-
-  G.geschosse.forEach(g => { c.fillStyle = '#fff'; c.beginPath(); c.arc(g.x, g.y, g.geteilt ? 3 : 4.5, 0, 7); c.fill(); });
-  G.partikel.forEach(q => { c.globalAlpha = Math.min(1, q.leben * 2.5); c.fillStyle = q.farbe; c.fillRect(q.x - 2, q.y - 2, 4, 4); });
-  c.globalAlpha = 1;
-  G.texte.forEach(q => { c.globalAlpha = Math.min(1, q.leben); c.fillStyle = q.farbe; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText(q.text, q.x, q.y); });
-  c.globalAlpha = 1;
-
-  c.fillStyle = 'rgba(255,255,255,.85)'; c.font = 'bold 18px sans-serif'; c.textAlign = 'left';
-  c.fillText('⚠️ ' + G.k.angriff, 16, 80);
-}
+function schweben(x, y, text, farbe, gross) { KB.text(x, y, text, farbe, gross); }
 
 // ── Ende ──
 function kampfEnde(sieg) {
   if (G.ende) return;
   G.ende = true;
+  sieg ? TON.sieg() : TON.niederlage();
   const g = G;
   S.versuche[S.schritt] = (S.versuche[S.schritt] || 0) + 1;
   setTimeout(() => {

@@ -11,27 +11,25 @@
 const LOHN_FAKTOR = 1;       // 1.2 = alle Kunden zahlen 20 % mehr
 const PREIS_ANSTIEG = 1.9;   // jede Stufe kostet so viel mal mehr als die vorige
 
-const SAVE_KEY = 'firewall_save2';
-
 // Waffen gibt es bei 🛒 Bytezon. Stufe = Schüsse pro Kampf (Ping hat unendlich viele).
 const WAFFEN = [
   { id: 'ping', icon: '🔹', name: 'Ping', text: 'Standardschuss, unbegrenzt', schaden: 25, radius: 28, max: 0, preis: 0 },
   { id: 'bombe', icon: '💣', name: 'Datenbombe', text: 'Großer Krater, viel Schaden', schaden: 45, radius: 55, max: 3, preis: 50,
     werbung: 'Der Bestseller! Macht Krater in jede Festplatte. Lieferung ohne Zünder-Garantie.', sterne: 4.5, bewertungen: 2481,
     rezension: '„Hat meinen Nachbarn-Virus sofort gelöscht. Krater im Garten inklusive.“' },
-  { id: 'salve', icon: '🔁', name: 'Schleifen-Salve', text: 'for i in range(3): feuern() – drei Schüsse hintereinander', schaden: 18, radius: 24, anzahl: 3, max: 3, preis: 70, braucht: 'for',
+  { id: 'salve', icon: '🔁', name: 'Schleifen-Salve', text: 'for i in range(3): feuern() – drei volle Schüsse in einem Zug', schaden: 26, radius: 28, anzahl: 3, max: 3, preis: 70, braucht: 'for',
     werbung: 'Warum einmal schießen, wenn man eine Schleife hat? Kunden kauften auch: range().', sterne: 4.7, bewertungen: 1337,
     rezension: '„Ich wollte 3 Schüsse kaufen, habe aber nur einen bezahlt. Genial.“' },
-  { id: 'zuender', icon: '🔍', name: 'if-Zünder', text: 'if virus_nah: explodieren() – explodiert schon in der Luft, sobald ein Virus nah ist', schaden: 35, radius: 40, nah: 50, max: 3, preis: 70, braucht: 'if',
+  { id: 'zuender', icon: '🔍', name: 'if-Zünder', text: 'if virus_nah: explodieren() – muss nicht genau treffen, explodiert am nächsten Punkt', schaden: 62, radius: 62, nah: 62, max: 3, preis: 70, braucht: 'if',
     werbung: 'Mit eingebauter Bedingung. Denkt mit, damit du es nicht musst.', sterne: 4.2, bewertungen: 864,
     rezension: '„Wenn Virus nah, dann bumm. Sonst nicht. Genau wie versprochen.“' },
-  { id: 'cluster', icon: '🧹', name: 'Antivirus-Cluster', text: 'Teilt sich am höchsten Punkt in eine Liste aus 5 Bomben', schaden: 20, radius: 28, splitter: 5, max: 3, preis: 90, braucht: 'listen',
+  { id: 'cluster', icon: '🧹', name: 'Antivirus-Cluster', text: 'Teilt sich am höchsten Punkt in eine Liste aus 5 Bomben', schaden: 32, radius: 32, splitter: 5, max: 3, preis: 90, braucht: 'listen',
     werbung: 'Eine Bombe, fünf Elemente, Index 0 bis 4. Für ordentliche Aufräumarbeiten.', sterne: 4.8, bewertungen: 512,
     rezension: '„Endlich verstehe ich Listen. Und mein Bildschirm ist virenfrei.“' },
-  { id: 'hopser', icon: '🦘', name: 'while-Hopser', text: 'while energie > 0: huepfen() – explodiert bei jeder Landung und springt weiter, 4 Mal', schaden: 20, radius: 28, energie: 4, max: 3, preis: 95, braucht: 'while',
+  { id: 'hopser', icon: '🦘', name: 'while-Hopser', text: 'while energie > 0: huepfen() – springt 4 Mal, immer auf den nächsten Virus zu', schaden: 22, radius: 30, energie: 4, max: 3, preis: 95, braucht: 'while',
     werbung: 'Hört erst auf, wenn die Bedingung nicht mehr stimmt. Endlosschleife ausgeschlossen (meistens).', sterne: 4.6, bewertungen: 404,
     rezension: '„Ist mir aus der Packung gehüpft. Dann noch dreimal.“' },
-  { id: 'rakete', icon: '🧬', name: 'Signatur-Rakete', text: 'x = viren["Wurm"] – schlägt nach, wo der nächste Virus steht, und lenkt im Sinkflug nach', schaden: 45, radius: 38, lenkt: 260, max: 3, preis: 140, braucht: 'dict',
+  { id: 'rakete', icon: '🧬', name: 'Signatur-Rakete', text: 'x = viren["Wurm"] – schlägt nach, wo der nächste Virus steht, und lenkt im Sinkflug nach', schaden: 75, radius: 46, lenkt: 280, max: 3, preis: 140, braucht: 'dict',
     werbung: 'Mit eingebautem Wörterbuch: Schlüssel rein, Virus raus. Muss nur ungefähr in die richtige Richtung.', sterne: 4.9, bewertungen: 256,
     rezension: '„KeyError? Hatte ich noch nie. Sie findet jeden.“' },
 ];
@@ -95,6 +93,10 @@ function neuerStand() {
     gesehen: [],       // Ware, die im Laden schon einmal angesehen wurde (sonst: NEU)
     schwer: [],        // Angriffe, die auf der schweren Stufe 🔥 gewonnen wurden
     welle: 1,          // nächste Welle im Dauerbetrieb
+    welleMax: 0,       // höchste geschaffte Welle
+    lauf: true,        // im Dauerbetrieb seit Welle 1 noch nicht verloren?
+    rekord: 0,         // so viele Wellen am Stück ohne Niederlage
+    reviews: {},       // review-id → {schritt, fehl, punkte}
     buchungen: [],     // Kontoauszug: {zeit, betrag, gegen, zweck}
     statistik: { schuesse: 0, schaden: 0, geloescht: 0 },
     zufall: null,      // aktueller Zufallsauftrag: {nr, art, saat, doppelt, tag, zuletzt}
@@ -120,6 +122,7 @@ let S = (() => {
         s.gesehen = [...WAFFEN, ...UPGRADES].filter(u => !['while', 'dict'].includes(u.braucht)).map(u => u.id);
       }
       if (!s.hinweise && s.tourGesehen) s.hinweise = ['w-ide', 'w-suche', 'w-bytezon', 'w-ebit', 'w-bank']; // kennt die Oberfläche schon
+      if (s.welleMax === undefined) { s.welleMax = Math.max(0, (s.welle || 1) - 1); s.lauf = !s.welleMax; }
       return Object.assign(neuerStand(), s);
     }
   } catch (e) {}
@@ -145,7 +148,14 @@ if (S.gekauft.bandbreite) {
   delete S.gekauft.bandbreite;
 }
 
-function speichern() { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+let speicherWarnung = false;
+function speichern() {
+  if (!tabAktiv()) return; // ein anderer Tab spielt mit diesem Spielstand weiter
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {
+    if (!speicherWarnung) alert('Der Browser kann nicht speichern. Sichere deinen Spielstand mit 💾 als Datei.');
+    speicherWarnung = true;
+  }
+}
 
 // 💾 Spielstand als JSON-Datei herunterladen (z. B. für USB-Stick oder anderen Rechner) …
 function spielstandSichern() {
@@ -153,7 +163,7 @@ function spielstandSichern() {
   const datei = { app: 'firewall', version: 1, datum: new Date().toISOString(), stand: S };
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(datei, null, 1)], { type: 'application/json' }));
-  a.download = `firewall-spielstand-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `firewall-${PROFIL.name.replace(/[^\wäöüÄÖÜß-]+/g, '_')}-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
@@ -172,7 +182,8 @@ function kann(konzept) { return !konzept || konzept === 'start' || S.konzepte.in
 function schrittName(k) { return k.mission ? 'm:' + k.mission : 'a:' + k.angriff; }
 function schrittFertig(k) { return S.fertig.includes(schrittName(k)) || !!(k.mission && (S.auftraege[k.mission] || {}).basis); }
 // Der erste Schritt, der noch nicht erledigt ist
-function schrittBerechnen() { const i = KAMPAGNE.findIndex(k => !schrittFertig(k)); S.schritt = i < 0 ? KAMPAGNE.length : i; }
+// Wer das Finale geschafft hat, bleibt fertig, auch wenn später Missionen dazukommen (die werden dann Nebenjobs).
+function schrittBerechnen() { const i = KAMPAGNE.findIndex(k => !schrittFertig(k)); S.schritt = i < 0 || schrittFertig(KAMPAGNE[KAMPAGNE.length - 1]) ? KAMPAGNE.length : i; }
 function aktSchritt() { return KAMPAGNE[S.schritt] || null; }
 
 // Ware, die man kaufen darf, aber noch nie im Laden gesehen hat

@@ -21,7 +21,7 @@ function bilanzZeigen() {
     ${balken(z.auftraege, '✅ Aufträge')}${balken(z.fehlerfrei, '🛡️ fehlerfrei')}${balken(z.sauber, '✨ sauber')}
     <div class="bil-zahlen">
       <div><b>${z.verdient}</b>🪙 verdient</div><div><b>${S.statistik.geloescht}</b>Viren gelöscht</div>
-      <div><b>${S.statistik.schuesse}</b>Schüsse</div><div><b>${S.welle - 1}</b>Wellen</div><div><b>${S.zufallGeschafft}</b>Zufalls­aufträge</div>
+      <div><b>${S.statistik.schuesse}</b>Schüsse</div><div><b>${S.rekord || S.welleMax}</b>${S.rekord ? 'Wellen-Rekord' : 'Wellen'}</div><div><b>${S.zufallGeschafft}</b>Zufalls­aufträge</div><div><b>${reviewsGeschafft()}</b>Code-Reviews</div>
     </div>
     <div class="bil-kaempfe">${kaempfe}</div>
     <p>Das kannst du jetzt: ${['start', ...S.konzepte].map(c => `<span class="tag">${KONZEPTE[c]}</span>`).join(' ')}</p>
@@ -36,10 +36,10 @@ function urkundeDrucken(name) {
     <div class="u-logo">🔥 FirewallOS</div>
     <h1>Urkunde</h1>
     <p class="u-name">${name ? w(name) : '&nbsp;'}</p>
-    <p>hat als Freelancer <b>${z.auftraege} Aufträge</b> in Python programmiert,<br>davon <b>${z.fehlerfrei}</b> fehlerfrei und <b>${z.sauber}</b> besonders sauber,<br>${S.zufallGeschafft ? `dazu <b>${S.zufallGeschafft}</b> Zufallsaufträge,<br>` : ''}
+    <p>hat als Freelancer <b>${z.auftraege} Aufträge</b> in Python programmiert,<br>davon <b>${z.fehlerfrei}</b> fehlerfrei und <b>${z.sauber}</b> besonders sauber,<br>${S.zufallGeschafft ? `dazu <b>${S.zufallGeschafft}</b> Zufallsaufträge,<br>` : ''}${reviewsGeschafft() ? `<b>${reviewsGeschafft()}</b> Code-Reviews geschrieben<br>` : ''}
     und alle <b>${z.angriffe.length} Virenangriffe</b> abgewehrt.</p>
     <p>Beherrscht: <b>${['start', ...S.konzepte].map(c => KONZEPTE[c]).join(' · ')}</b></p>
-    ${S.welle > 1 ? `<p>Rekord im Dauerbetrieb: <b>Welle ${S.welle - 1}</b></p>` : ''}
+    ${S.welleMax ? `<p>Dauerbetrieb: <b>${S.rekord ? `${S.rekord} Wellen ohne Niederlage` : `Welle ${S.welleMax} geschafft`}</b></p>` : ''}
     <div class="u-fuss"><span>${new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}</span><span>Unterschrift der Lehrkraft</span></div>
   </div>`;
   u.hidden = false;

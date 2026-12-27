@@ -171,6 +171,16 @@ Teste deine Funktion selbst mit genau der Grenze, z. B. <code>print(meine_funkti
 if x == 5:   # richtig</pre>`,
   },
   {
+    frage: 'Mehrere Vergleiche mit or – meine Bedingung ist immer wahr!',
+    stichworte: ['or', 'and', 'oder', 'und', 'mehrere', 'vergleiche', 'bedingung', 'immer', 'wahr'],
+    themen: [],
+    autor: 'logik_lotte', punkte: 1310,
+    antwort: `Auf beiden Seiten von <code>or</code> muss ein <b>ganzer</b> Vergleich stehen:
+<pre>if tier == "Hund" or "Katze":            # falsch: immer wahr
+if tier == "Hund" or tier == "Katze":    # richtig</pre>
+Bei vielen Möglichkeiten ist <code>in</code> kürzer: <code>if tier in ["Hund", "Katze", "Igel"]:</code>`,
+  },
+  {
     frage: 'Rest beim Teilen – wie prüfe ich, ob eine Zahl durch 3 teilbar ist?',
     stichworte: ['rest', 'modulo', '%', 'teilbar', 'gerade', 'ungerade', 'teilen'],
     themen: ['gerade'],
@@ -512,7 +522,7 @@ function sucheZeigen() {
 function suchVorschlagFuer(res) {
   // Die meisten Fehler passieren erst beim Aufruf und stehen dann im Testergebnis, nicht in res
   const f = [res.fehler, res.original, ...(res.tests || []).map(t => t.original)].filter(Boolean).join(' ');
-  if (/Endlosschleife/.test(f)) return 'programm hängt endlosschleife';
+  if (res.endlos) return 'programm hängt endlosschleife';
   if (/IndentationError|TabError/.test(f)) return 'IndentationError einrückung';
   if (/SyntaxError/.test(f)) {
     if (/unterminated/.test(f)) return 'SyntaxError anführungszeichen';
@@ -526,7 +536,12 @@ function suchVorschlagFuer(res) {
   if (/KeyError/.test(f)) return 'KeyError wörterbuch';
   if (/UnboundLocalError/.test(f)) return 'NameError variable';
   if (/IndexError/.test(f)) return 'IndexError list index out of range';
-  if (res.tests && res.tests.some(t => !t.ok && t.bekommen === 'None')) return 'meine funktion gibt nur None zurück';
+  // Kein Fehler, aber falsche Ergebnisse: nach dem erkannten Denkfehler suchen
+  const falsch = (res.tests || []).filter(t => !t.ok);
+  const art = falsch.length && res.diagnose && (res.diagnose.hinweise[0] || {}).art;
+  const suche = { return: 'funktion hört nach dem ersten schleifendurchlauf auf', range: 'schleife hört eins zu früh auf', startwert: 'in einer schleife alles zusammen addieren', ersetzt: 'in einer schleife alles zusammen addieren', oder: 'mehrere vergleiche mit or' };
+  if (suche[art]) return suche[art];
+  if (falsch.length && falsch[0].bekommen === 'None') return 'meine funktion gibt nur None zurück';
   return null;
 }
 

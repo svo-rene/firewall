@@ -4,7 +4,12 @@ importScripts('../vendor/pyodide/pyodide.js');
 // Das Prüfprogramm (Python). Jeder Fehler kommt in drei Teilen zurück: zeile, fehler (einfaches Deutsch)
 // und original (was Python wirklich sagt, wird klein darunter gezeigt).
 const HARNESS = String.raw`
-import json, io, contextlib, traceback, re, difflib, keyword, builtins
+import json, io, contextlib, traceback, re, difflib, keyword, builtins, ast, sys
+
+# input() gibt es im Browser nicht: Die Werte kommen über die Klammer der Funktion hinein
+class _KeinInput(Exception): pass
+def _input(*a): raise _KeinInput()
+builtins.input = _input
 
 def _aehnlich(wort, auswahl, ab=0.7):
     klein = {}
@@ -84,6 +89,8 @@ def _klartext(e, code, ns):
     s = str(e)
     if isinstance(e, SyntaxError):
         return _syntax(e, code)
+    if isinstance(e, _KeinInput):
+        return 'input() brauchst du hier nicht. Niemand sitzt an der Tastatur, der Wert kommt schon durch die Klammer hinter dem Funktionsnamen herein.'
     if isinstance(e, UnboundLocalError):
         m = re.search(r"variable '(\w+)'", s)
         return f'{m.group(1) if m else "Die Variable"} hat hier noch keinen Wert. Leg sie an, bevor du sie benutzt, zum Beispiel vor der Schleife.'
@@ -139,6 +146,7 @@ def _klartext(e, code, ns):
     return 'Hier geht etwas schief.'
 
 def _fehler(e, code, ns):
+    if isinstance(e, _KeinInput): return {'fehler': _klartext(e, code, ns), 'zeile': _zeile(e), 'original': ''}
     msg = e.msg if isinstance(e, SyntaxError) else str(e)
     return {'fehler': _klartext(e, code, ns), 'zeile': _zeile(e), 'original': type(e).__name__ + ': ' + str(msg)}
 
@@ -155,6 +163,150 @@ def _gleich(a, b):
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
         return abs(a - b) < 1e-6
     return a == b
+
+# ── Typische Denkfehler erkennen, ohne das Programm auszuführen ──
+# Ergebnis: {'hinweise': [{'art', 'zeile', 'text'}], 'benutzt': ['for', 'if', …], 'while': [Zeilen]}
+# Die Hinweise zeigt das Spiel erst, wenn ein Test mehrmals gescheitert ist (siehe stufen.js).
+def _laden(n): return {x.id for x in ast.walk(n) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Load)}
+def _setzt(n):
+    # Namen, die in diesem Stück Code verändert werden
+    s = set()
+    for x in ast.walk(n):
+        if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store): s.add(x.id)
+        elif isinstance(x, ast.Subscript) and not isinstance(x.ctx, ast.Load) and isinstance(x.value, ast.Name): s.add(x.value.id)
+        elif isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute) and isinstance(x.func.value, ast.Name): s.add(x.func.value.id)
+    return s
+def _ohne_innere(schleife):
+    # alle Knoten der Schleife, aber nicht die in verschachtelten Schleifen
+    stapel = list(schleife.body)
+    while stapel:
+        n = stapel.pop(0); yield n
+        if not isinstance(n, (ast.For, ast.While)): stapel.extend(ast.iter_child_nodes(n))
+def _sammelt(n):
+    # Name, der hier weitergeführt wird: x = x + 1, x += 1, x.append(…)
+    if isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name): return n.target.id
+    if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id in _laden(n.value): return n.targets[0].id
+    if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == 'append' and isinstance(n.func.value, ast.Name): return n.func.value.id
+    return None
+def _leer(v): return isinstance(v, ast.Constant) or (isinstance(v, ast.List) and not v.elts) or (isinstance(v, ast.Dict) and not v.keys)
+
+def _diagnose(code):
+    res = {'hinweise': [], 'benutzt': [], 'while': []}
+    try:
+        baum = ast.parse(code)
+    except Exception:
+        return res
+    h = lambda art, n, text: res['hinweise'].append({'art': art, 'zeile': n.lineno, 'text': text})
+    for n in ast.walk(baum):
+        for art, typ in (('for', ast.For), ('while', ast.While), ('if', (ast.If, ast.IfExp))):
+            if isinstance(n, typ) and art not in res['benutzt']: res['benutzt'].append(art)
+        if isinstance(n, ast.While): res['while'].append(n.lineno)
+    res['while'].sort()
+    for f in [n for n in ast.walk(baum) if isinstance(n, ast.FunctionDef)]:
+        parameter = [a.arg for a in f.args.args]
+        for n in f.body:
+            if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id in parameter and _leer(n.value):
+                h('fest', n, f'Hier überschreibst du {n.targets[0].id} mit einem festen Wert. Lösche die Zeile: Den Wert bekommt die Funktion beim Aufruf.')
+        for p in parameter:
+            if p not in _laden(f): h('parameter', f, f'Du benutzt {p} nirgends. Das Ergebnis soll aber von {p} abhängen.')
+        for n in ast.walk(f):
+            if isinstance(n, ast.BoolOp) and any(isinstance(v, ast.Constant) and not isinstance(v.value, bool) for v in n.values):
+                wort = 'or' if isinstance(n.op, ast.Or) else 'and'
+                h('oder', n, f'Vor und nach {wort} muss jeweils ein ganzer Vergleich stehen, zum Beispiel: tier == "Hund" {wort} tier == "Katze"')
+            if isinstance(n, ast.Return) and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Name) and n.value.func.id == 'print':
+                h('print', n, 'print(...) zeigt nur etwas an und gibt nichts zurück. Schreib den Wert direkt hinter return.')
+        for s in [n for n in ast.walk(f) if isinstance(n, (ast.For, ast.While))]:
+            wort = 'for' if isinstance(s, ast.For) else 'while'
+            gesammelt = {}
+            for n in _ohne_innere(s):
+                x = _sammelt(n)
+                if x: gesammelt.setdefault(x, n)
+            for n in s.body:
+                if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and _leer(n.value) and n.targets[0].id in gesammelt:
+                    h('startwert', n, f'{n.targets[0].id} wird in jeder Runde wieder auf den Startwert gesetzt. Der Startwert gehört vor die Schleife.')
+                fertig = isinstance(n, ast.Return) or (isinstance(n, ast.If) and n.orelse and isinstance(n.body[-1], ast.Return) and isinstance(n.orelse[-1], ast.Return))
+                if fertig:
+                    z = n if isinstance(n, ast.Return) else n.orelse[-1]
+                    h('return', z, f'Dieses return steht in der Schleife. Die Funktion ist damit schon nach der ersten Runde fertig. Es gehört hinter die Schleife, so weit links wie {wort}.')
+                if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and not _leer(n.value):
+                    x = n.targets[0].id
+                    vorher = any(isinstance(m, ast.Assign) and m.lineno < s.lineno and isinstance(m.targets[0], ast.Name) and m.targets[0].id == x for m in ast.walk(f))
+                    danach = any(isinstance(m, ast.Return) and m.lineno > s.lineno and m.value is not None and x in _laden(m.value) for m in ast.walk(f))
+                    if x not in _laden(n.value) and x not in gesammelt and vorher and danach:
+                        h('ersetzt', n, f'{x} bekommt in jeder Runde einen ganz neuen Wert, der alte ist dann weg. Soll sich etwas ansammeln, muss {x} auch rechts vom = stehen.')
+            if isinstance(s, ast.For) and isinstance(s.iter, ast.Call) and isinstance(s.iter.func, ast.Name) and s.iter.func.id == 'range' and len(s.iter.args) == 1 \
+               and isinstance(s.iter.args[0], ast.Name) and isinstance(s.target, ast.Name) and any(s.target.id in _laden(x) for x in s.body):
+                g = s.iter.args[0].id
+                h('range', s, f'range({g}) beginnt bei 0 und hört vor {g} auf. {g} selbst kommt also nicht vor.')
+            if isinstance(s, ast.While):
+                aendert = set().union(*[_setzt(x) for x in s.body])
+                raus = any(isinstance(x, (ast.Return, ast.Break)) for y in s.body for x in ast.walk(y))
+                namen = [x for x in sorted(_laden(s.test)) if not hasattr(builtins, x)]
+                if not raus and not (set(namen) & aendert):
+                    eigene = [x for x in namen if x not in parameter] or namen
+                    h('endlos', s, f'In dieser Schleife ändert sich {" oder ".join(eigene)} nie. Deshalb hört sie nicht auf.' if eigene else 'Diese Schleife hört nie auf, denn ihre Bedingung ist immer wahr.')
+    rang = ['fest', 'endlos', 'oder', 'startwert', 'return', 'ersetzt', 'print', 'parameter', 'range']
+    res['hinweise'].sort(key=lambda x: rang.index(x['art']))
+    return res
+
+def _diagnose_json(code): return json.dumps(_diagnose(code))
+
+# ── Schritt für Schritt: jede ausgeführte Zeile mit den Werten danach aufschreiben ──
+class _Genug(BaseException): pass
+def _kurz(v):
+    s = repr(v)
+    return s if len(s) <= 60 else s[:57] + '...'
+def _spur(code, fname, args_json, grenze=300):
+    res = {'schritte': [], 'fehler': None, 'zeile': None, 'original': '', 'ergebnis': None, 'abgebrochen': False}
+    out, ns = io.StringIO(), {}
+    try:
+        with contextlib.redirect_stdout(out):
+            exec(compile(code, '<dein code>', 'exec'), ns)
+        f = ns.get(fname)
+        if not callable(f):
+            res['fehler'] = _fehlt(fname, ns)
+            return json.dumps(res)
+    except Exception as e:
+        res.update(_fehler(e, code, ns))
+        return json.dumps(res)
+    koepfe = {}
+    for n in ast.walk(ast.parse(code)):
+        if isinstance(n, (ast.If, ast.While, ast.For)) and n.body[0].lineno > n.lineno:
+            koepfe[n.lineno] = (type(n).__name__.lower(), n.body[0].lineno, n.body[-1].end_lineno, ast.unparse(n.target) if isinstance(n, ast.For) else '')
+    schritte, offen = res['schritte'], {}
+    out.seek(0); out.truncate()
+    werte = lambda fr: {k: _kurz(v) for k, v in fr.f_locals.items() if not callable(v)}
+    def fertig(fr, naechste):
+        i = offen.pop(id(fr), None)
+        if i is None: return
+        s = schritte[i]
+        s['werte'] = werte(fr); s['ausgabe'] = out.getvalue()[-300:]
+        k = koepfe.get(s['zeile'])
+        if k:
+            drin = naechste is not None and k[1] <= naechste <= k[2]
+            s['art'] = k[0]; s['drin'] = drin; s['name'] = k[3]
+    def melden(fr, ereignis, arg):
+        if fr.f_code.co_filename != '<dein code>': return None
+        if ereignis == 'line':
+            if not schritte: res['anfang'] = werte(fr)
+            fertig(fr, fr.f_lineno)
+            if len(schritte) >= grenze: raise _Genug()
+            offen[id(fr)] = len(schritte)
+            schritte.append({'zeile': fr.f_lineno, 'werte': {}, 'ausgabe': ''})
+        elif ereignis == 'return':
+            fertig(fr, None)
+        return melden
+    try:
+        with contextlib.redirect_stdout(out):
+            sys.settrace(melden)
+            try: wert = f(*json.loads(args_json))
+            finally: sys.settrace(None)
+        res['ergebnis'] = repr(wert)
+    except _Genug:
+        res['abgebrochen'] = True
+    except Exception as e:
+        res.update(_fehler(e, code, ns))
+    return json.dumps(res)
 
 def _pruefe(code, fname, tests_json):
     tests = json.loads(tests_json)
@@ -186,24 +338,55 @@ def _pruefe(code, fname, tests_json):
     return json.dumps(res)
 `;
 
+// ── Laden ──
+// Alle Dateien laufen durch dieses fetch: So kennt das Spiel den Fortschritt und merkt sofort, wenn das Netz etwas sperrt.
+const GROESSE = 12.4e6; // Python und seine Standardbibliothek, ungefähr
+let geladen = 0, letzteMeldung = 0;
+const echtesFetch = self.fetch.bind(self);
+self.fetch = async (...a) => {
+  const name = String(a[0].url || a[0]).split('/').pop();
+  try {
+    const r = await echtesFetch(...a);
+    if (!r.ok) throw new Error(`${name}: ${r.status}`);
+    if (!r.body) return r;
+    let anfang = name.endsWith('.wasm');
+    const kopf = new Headers(r.headers);
+    if (anfang) kopf.set('content-type', 'application/wasm'); // sonst liest der Browser die Datei gar nicht erst und die Prüfung unten läuft nie
+    const zaehlen = new TransformStream({ transform(stueck, weiter) {
+      // Manche Schulfilter schicken statt der Datei eine Sperrseite. Eine echte wasm-Datei beginnt mit 0 a s m.
+      if (anfang) { anfang = false; if (stueck[0] !== 0 || stueck[1] !== 0x61) { weiter.error(new Error('gesperrt')); return melden(`${name}: gesperrt`); } }
+      geladen += stueck.length;
+      const p = Math.min(99, Math.round(100 * geladen / GROESSE));
+      if (p > letzteMeldung) { letzteMeldung = p; postMessage({ typ: 'fortschritt', prozent: p }); }
+      weiter.enqueue(stueck);
+    } });
+    return new Response(r.body.pipeThrough(zaehlen), { status: r.status, headers: kopf });
+  } catch (e) { melden(`${name}: ${e.message || e}`); throw e; }
+};
+function melden(text) { postMessage({ typ: 'ladefehler', text }); }
+
 let py = null;
 (async () => {
   try {
     py = await loadPyodide({ indexURL: new URL('../vendor/pyodide/', self.location).href });
     py.runPython(HARNESS);
     postMessage({ typ: 'bereit' });
-  } catch (e) {
-    postMessage({ typ: 'ladefehler', text: String(e) });
-  }
+  } catch (e) { melden(String(e)); }
 })();
 
+function rufen(name, ...args) {
+  const f = py.globals.get(name), r = f(...args);
+  f.destroy();
+  return r;
+}
+
 onmessage = (ev) => {
-  const { id, code, funktion, tests } = ev.data;
+  const { id, art, code, funktion, tests, args } = ev.data;
   try {
-    const pruefe = py.globals.get('_pruefe');
-    const json = pruefe(code, funktion, JSON.stringify(tests));
-    pruefe.destroy();
-    postMessage({ typ: 'ergebnis', id, ...JSON.parse(json) });
+    if (art === 'spur') return postMessage({ typ: 'ergebnis', id, ...JSON.parse(rufen('_spur', code, funktion, JSON.stringify(args))) });
+    // Die Diagnose kommt vorab, denn bei einer Endlosschleife kommt danach nichts mehr
+    postMessage({ typ: 'diagnose', id, diagnose: JSON.parse(rufen('_diagnose_json', code)) });
+    postMessage({ typ: 'ergebnis', id, ...JSON.parse(rufen('_pruefe', code, funktion, JSON.stringify(tests))) });
   } catch (e) {
     postMessage({ typ: 'ergebnis', id, fehler: 'Interner Fehler: ' + e, tests: [], ausgabe: '' });
   }

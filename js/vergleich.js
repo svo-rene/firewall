@@ -1,6 +1,6 @@
 // Erwartet und bekommen nebeneinander: Unterschiede in Texten markieren und in einem Satz sagen, was nicht passt.
 
-const ART_NAMEN = { str: 'ein Text', int: 'eine Zahl', float: 'eine Zahl', bool: 'True oder False', list: 'eine Liste', dict: 'ein Wörterbuch' };
+const ART_NAMEN = { str: 'ein Text', int: 'eine Zahl', float: 'eine Zahl', bool: 'True oder False', list: 'eine Liste', dict: 'eine Zuordnung (Wörterbuch)' };
 function artVon(v) { return typeof v === 'string' ? 'str' : typeof v === 'boolean' ? 'bool' : typeof v === 'number' ? 'int' : Array.isArray(v) ? 'list' : 'dict'; }
 function zeichenName(z) {
   if (/^ +$/.test(z)) return z.length === 1 ? 'ein Leerzeichen' : `${z.length} Leerzeichen`;
@@ -32,7 +32,7 @@ function vergleichen(soll, t) {
     const diff = Math.round((t.zahl - soll) * 1e6) / 1e6;
     if (Math.abs(diff) === 1) normal.satz = `Genau 1 zu ${diff > 0 ? 'viel' : 'wenig'}. Läuft eine Schleife einmal zu ${diff > 0 ? 'oft' : 'selten'}, oder stimmt der Startwert nicht?`;
   } else if (ART_NAMEN[t.art] !== ART_NAMEN[art]) {
-    normal.satz = `Erwartet ist ${ART_NAMEN[art]}, bekommen hat der Kunde ${ART_NAMEN[t.art] || 'etwas anderes'}.`;
+    normal.satz = `Erwartet ist ${ART_NAMEN[art]}, bekommen hat der Kunde ${(ART_NAMEN[t.art] || 'etwas anderes').replace(/^ein /, 'einen ')}.`;
   }
   return normal;
 }

@@ -3,6 +3,7 @@
 const PY_WOERTER = new Set(['def', 'return', 'if', 'elif', 'else', 'for', 'while', 'in', 'not', 'and', 'or', 'break', 'continue', 'pass', 'import', 'from', 'is', 'lambda', 'try', 'except']);
 const PY_WERTE = new Set(['True', 'False', 'None']);
 const PY_EINGEBAUT = new Set(['print', 'len', 'range', 'round', 'str', 'int', 'float', 'sum', 'min', 'max', 'list', 'dict', 'abs', 'sorted']);
+let schrittZeile = null; // Zeile, die 👣 Schritt für Schritt gerade zeigt
 let fehlerZeile = null, merkTimer = null;
 
 function pyFarben(code) {
@@ -20,15 +21,24 @@ function pyFarben(code) {
 function editorMalen() {
   const ed = document.getElementById('editor'), n = ed.value.split('\n').length;
   document.getElementById('editor-farben').innerHTML = pyFarben(ed.value) + '\n';
-  document.getElementById('editor-nummern').innerHTML = Array.from({ length: n }, (_, i) => `<div class="${i + 1 === fehlerZeile ? 'fehlerzeile' : ''}">${i + 1}</div>`).join('');
+  document.getElementById('editor-nummern').innerHTML = Array.from({ length: n }, (_, i) => `<div class="${i + 1 === fehlerZeile ? 'fehlerzeile' : i + 1 === schrittZeile ? 'schrittzeile' : ''}">${i + 1}</div>`).join('');
   zeilenAnzeigen(); editorRollen();
 }
 function editorRollen() {
   const ed = document.getElementById('editor');
   document.getElementById('editor-farben').style.transform = `translate(${-ed.scrollLeft}px, ${-ed.scrollTop}px)`;
   document.getElementById('editor-nummern').style.transform = `translateY(${-ed.scrollTop}px)`;
+  const band = document.getElementById('editor-band');
+  band.hidden = !schrittZeile;
+  if (schrittZeile) band.style.transform = `translateY(${10 + 22 * (schrittZeile - 1) - ed.scrollTop}px)`;
 }
-function editorSetzen(code) { fehlerZeile = null; document.getElementById('editor').value = code; editorMalen(); }
+function schrittZeileZeigen(nr) {
+  schrittZeile = nr || null; if (nr) fehlerZeile = null;
+  const ed = document.getElementById('editor'), y = 22 * ((nr || 1) - 1);
+  if (nr && (y < ed.scrollTop || y > ed.scrollTop + ed.clientHeight - 44)) ed.scrollTop = Math.max(0, y - ed.clientHeight / 2);
+  editorMalen();
+}
+function editorSetzen(code) { fehlerZeile = schrittZeile = null; document.getElementById('editor').value = code; editorMalen(); }
 function fehlerZeileZeigen(nr) { fehlerZeile = nr || null; editorMalen(); }
 
 // Code sofort merken, nicht erst beim Testen. Beim Tippen kurz warten, beim Wechseln und Verlassen gleich.
@@ -48,7 +58,10 @@ function einsetzen(ed, text) {
 // Tab = 4 Leerzeichen (bei markierten Zeilen: alle einrücken, mit Umschalt zurück), Enter behält die Einrückung (nach „:“ eine Stufe mehr).
 function editorEinrichten() {
   const ed = document.getElementById('editor');
-  ed.addEventListener('input', () => { fehlerZeile = null; editorMalen(); clearTimeout(merkTimer); merkTimer = setTimeout(codeMerken, 400); });
+  ed.addEventListener('input', () => {
+    fehlerZeile = null;
+    if (SPUR_ANSICHT) { schritteBeenden(); document.getElementById('ergebnis').innerHTML = ''; } // passt nicht mehr zum Code
+    editorMalen(); clearTimeout(merkTimer); merkTimer = setTimeout(codeMerken, 400); });
   ed.addEventListener('scroll', editorRollen);
   addEventListener('pagehide', codeSichern);
   document.addEventListener('visibilitychange', () => { if (document.hidden) codeSichern(); });

@@ -95,7 +95,7 @@ function postfachEintraege() {
   const k = aktSchritt(), haupt = hauptMissionen();
   return {
     haupt: k && k.mission ? auftragById(k.mission) : null,
-    neben: AUFTRAEGE.filter(a => !haupt.includes(a.id) && kann(a.konzept) && !(S.auftraege[a.id] || {}).basis)
+    neben: AUFTRAEGE.filter(a => (!k || !haupt.includes(a.id)) && kann(a.konzept) && !(S.auftraege[a.id] || {}).basis)
       .sort((a, b) => Object.keys(KONZEPTE).indexOf(b.konzept) - Object.keys(KONZEPTE).indexOf(a.konzept)), // das Neueste zuerst
     // Boni noch offen zuerst, ganz fertige zuletzt
     erledigt: AUFTRAEGE.filter(a => (S.auftraege[a.id] || {}).basis).sort((a, b) => bonusOffen(b) - bonusOffen(a)),
@@ -130,6 +130,7 @@ function postfachZeigen() {
   if (e.haupt) html += karte(e.haupt, 'haupt');
   else if (k && k.angriff) html += `<p class="warnung">⚠️ Virenangriff läuft! Erst abwehren, dann gibt es neue Missionen.</p><button class="gross" onclick="angriffWarnen()">⚠️ Zum Angriff</button>`;
   else html += '<p class="leise">Alle Missionen erledigt! 🏆 Weiter geht es mit 🎲 Zufallsaufträgen und dem 🌐 Dauerbetrieb.</p>';
+  html += reviewKarten();
   html += '<h3>💼 Nebenjobs <span class="leise">(nur Geld)</span></h3>';
   const top = e.neben.length > 4 ? angebote(e.neben) : e.neben, rest = e.neben.filter(a => !top.includes(a));
   html += top.map(a => karte(a)).join('');
@@ -151,12 +152,15 @@ function postfachZeigen() {
   p.innerHTML = html;
   p.querySelectorAll('.gruppe').forEach(d => d.ontoggle = () => d.open ? postfachOffen.add(d.dataset.gruppe) : postfachOffen.delete(d.dataset.gruppe));
   const zk = document.getElementById('zufall-karte'); if (zk) zk.onclick = zufallOeffnen;
+  p.querySelectorAll('[data-review]').forEach(b => b.onclick = () => reviewOeffnen(b.dataset.review));
   p.querySelectorAll('[data-auftrag]').forEach(b => b.onclick = () => auftragOeffnen(auftragById(b.dataset.auftrag)));
 }
 
 // ── Alarm-Dialog ──
 // art: '' = Gefahr (rot), 'gut' (grün), 'info' (blau)
-function alarm(titel, html, knoepfe, art = '') {
+// esc: was die Esc-Taste tut. Ohne Angabe: den einzigen Knopf drücken oder nur schließen. false = Esc gesperrt.
+let dialogEsc = null, dialogSeit = 0;
+function alarm(titel, html, knoepfe, art = '', esc) {
   document.getElementById('w-alarm').className = 'fenster alarm-fenster ' + art;
   document.getElementById('alarm-titel').textContent = titel;
   const inh = document.getElementById('alarm-inhalt');
@@ -165,12 +169,25 @@ function alarm(titel, html, knoepfe, art = '') {
   knoepfe.forEach(([text, fn, klasse]) => {
     const b = document.createElement('button');
     b.textContent = text; b.className = klasse || '';
-    b.onclick = () => { document.getElementById('alarm-hinter').hidden = true; fn && fn(); };
+    b.onclick = () => { document.getElementById('alarm-hinter').hidden = true; dialogZu(); fn && fn(); };
     kn.appendChild(b);
   });
   document.getElementById('alarm-hinter').hidden = false;
+  dialogEsc = esc === false ? null : esc || (knoepfe.length === 1 ? knoepfe[0][1] : null) || (() => {});
+  dialogSeit = performance.now();
+  // Der Rest der Seite ist solange aus: Mit Tab bleibt man im Fenster, Enter drückt den Hauptknopf
+  document.querySelectorAll('#desktop > *:not(#alarm-hinter):not(#urkunde), #taskleiste').forEach(e => { e.inert = true; });
+  const haupt = kn.querySelector('.gross') || kn.lastElementChild;
+  if (haupt) haupt.focus({ preventScroll: true });
   inh.scrollTop = 0;
 }
+function dialogZu() { dialogEsc = null; document.querySelectorAll('[inert]').forEach(e => { e.inert = false; }); }
+addEventListener('keydown', (e) => {
+  if (document.getElementById('alarm-hinter').hidden) return;
+  if (e.key === 'Escape' && dialogEsc) { const f = dialogEsc; e.preventDefault(); document.getElementById('alarm-hinter').hidden = true; dialogZu(); f(); }
+  // Wer beim Auftauchen noch die Leertaste (Feuern, Vorspulen) oder Enter drückt, soll nicht aus Versehen etwas auswählen
+  else if ([' ', 'Enter'].includes(e.key) && e.target.tagName === 'BUTTON' && (e.repeat || performance.now() - dialogSeit < 500)) e.preventDefault();
+}, true);
 
 function gegnerText(k) {
   const anzahl = {}; k.gegner.forEach(g => { anzahl[g] = (anzahl[g] || 0) + 1; });
@@ -193,8 +210,16 @@ function angriffWarnen() {
 function welleWarnen() {
   const k = welle(S.welle);
   alarm('🌐 ' + k.angriff, `<p>${k.text}</p><div class="gegner">${gegnerText(k)}</div>
-    <p class="leise">Geschaffte Wellen bisher: ${S.welle - 1}</p>`,
-    [['🛒 Vorrat kaufen', () => fensterOeffnen('w-bytezon')], ['📜 Bilanz', bilanzZeigen], ['⚔️ Los!', () => angriffStarten(k), 'gross']]);
+    <div class="rekord">🏆 Rekord: <b>${S.rekord}</b> ${S.rekord === 1 ? 'Welle' : 'Wellen'} ohne Niederlage<br>
+    <span class="leise">${S.lauf ? `Dein Lauf: ${S.welle - 1} geschafft` : 'Für den Rekord zählt nur ein Lauf ab Welle 1 ohne Niederlage. Mit ↺ fängst du einen neuen an.'}</span></div>
+    ${k.welle <= S.welleMax ? '<p class="leise">Diese Welle kennst du schon, deshalb gibt es das halbe Kopfgeld.</p>' : ''}`,
+    [['🛒 Vorrat kaufen', () => fensterOeffnen('w-bytezon')], ['📜 Bilanz', bilanzZeigen], ...(S.welle > 1 ? [['↺ Neuer Lauf', laufNeu]] : []), ['⚔️ Los!', () => angriffStarten(k), 'gross']]);
+}
+// Neuer Lauf im Dauerbetrieb: wieder bei Welle 1, die Ausrüstung bleibt
+function laufNeu() {
+  S.welle = 1; S.lauf = true;
+  Object.keys(S.versuche).filter(n => n.startsWith('Dauerbetrieb')).forEach(n => delete S.versuche[n]);
+  speichern(); welleWarnen();
 }
 
 // Nach einer erledigten Mission oder einem gewonnenen Angriff: Abrechnung und nächster Schritt in EINEM Fenster.

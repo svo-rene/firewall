@@ -11,7 +11,7 @@ button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding:
 button:hover:not(:disabled) { filter: brightness(1.08); }
 button:disabled { opacity: .45; cursor: default; }
 button.gross { background: #3b5bdb; color: #fff; font-weight: 700; }
-button.haupt { background: #2b8a3e; color: #fff; font-weight: 700; }
+button.haupt { background: #277c38; color: #fff; font-weight: 700; }
 button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,.25); color: inherit; }
 
 /* ── Desktop ── */
@@ -63,7 +63,7 @@ details { margin: 14px 0 6px; } summary { cursor: pointer; font-weight: 700; mar
 
 /* Code-Editor */
 .inhalt.ide { display: grid; grid-template-columns: minmax(220px, 34%) 1fr; gap: 16px; }
-.a-art { font-size: .8em; font-weight: 700; color: #b26b00; }
+.a-art { font-size: .8em; font-weight: 700; color: #9a5b00; }
 .a-kunde { font-weight: 800; font-size: 1.15em; }
 .story { font-style: italic; margin: 4px 0 10px; opacity: .8; }
 .aufgabe { margin-bottom: 8px; }
@@ -128,7 +128,7 @@ mark.luecke { background: #ff8787; border-radius: 2px; padding: 0 2px; margin: 0
 .bil-zeile b { text-align: right; }
 .bil-balken { height: 10px; background: #e9ecef; border-radius: 5px; overflow: hidden; }
 .bil-balken div { height: 100%; background: #2b8a3e; }
-.bil-zahlen { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; text-align: center; font-size: .8em; }
+.bil-zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; text-align: center; font-size: .8em; }
 .bil-zahlen div { background: #fff; border: 1px solid #e2dccd; border-radius: 8px; padding: 6px 4px; }
 .bil-zahlen b { display: block; font-size: 1.7em; }
 .bil-kaempfe { columns: 2; font-size: .9em; }
@@ -222,14 +222,14 @@ mark.luecke { background: #ff8787; border-radius: 2px; padding: 0 2px; margin: 0
 .p-bild, .a-bild { width: 74px; height: 74px; flex: none; display: grid; place-items: center; font-size: 44px; background: #f6f6f6; border-radius: 8px; }
 .p-text, .a-text { flex: 1; font-size: .92em; line-height: 1.45; }
 .p-name, .a-name { font-weight: 700; color: #0f5a9c; }
-.p-sterne { color: #f59f00; }
+.p-sterne { color: #b35c00; } .shop .leise { opacity: 1; color: #59616f; font-weight: 400; } .bytezon .p-sterne .leise { color: #59616f; }
 .p-werbung { margin: 2px 0; }
 .p-rezension { font-style: italic; color: #666; font-size: .92em; }
-.p-stufe { font-size: .85em; color: #1c7ed6; }
+.p-stufe { font-size: .85em; color: #1560a8; }
 .p-gesperrt { color: #c92a2a; font-size: .88em; }
 .p-kauf, .a-kauf { width: 130px; flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: right; }
 .p-preis, .a-preis { font-size: 1.3em; font-weight: 800; }
-.p-prime { font-size: .75em; color: #1c7ed6; }
+.p-prime { font-size: .75em; color: #1560a8; }
 .p-kauf button { background: #ffd814; border-radius: 20px; font-weight: 700; }
 .p-kauf button:disabled { background: #eee; }
 
@@ -239,7 +239,7 @@ mark.luecke { background: #ff8787; border-radius: 2px; padding: 0 2px; margin: 0
 .eb-logo span:nth-child(1) { color: #12b886; } .eb-logo span:nth-child(2) { color: #7048e8; }
 .eb-logo span:nth-child(3) { color: #f76707; } .eb-logo span:nth-child(4) { color: #1098ad; }
 .eb-claim { color: #666; font-size: .9em; }
-.a-zustand { font-size: .85em; color: #2b8a3e; font-weight: 600; }
+.a-zustand { font-size: .85em; color: #237032; font-weight: 600; }
 .a-verkaeufer { font-size: .82em; color: #555; }
 .a-kauf button { background: #7048e8; color: #fff; border-radius: 20px; font-weight: 700; }
 .a-kauf button:disabled { background: #ddd; color: #666; }
@@ -303,3 +303,40 @@ mark.luecke { background: #ff8787; border-radius: 2px; padding: 0 2px; margin: 0
   #kampagne-leiste { max-width: 96vw; overflow-x: auto; justify-content: flex-start; }
   #taskleiste .logo { display: none; } #taskleiste .rechts { gap: 8px; } #task-fenster { display: none; }
 }
+
+/* ── Hilfe-Stufen, Schritt für Schritt ── */
+.hilfestufe { background: #fff8e1; border-left: 4px solid #f59f00; border-radius: 6px; padding: 8px 12px; margin: 8px 0; line-height: 1.5; }
+.hilfestufe > div + div { margin-top: 5px; } .hilfestufe details { margin: 8px 0 0; }
+.hilfestufe pre, .rv-richtig { background: #121826; color: #e6edf7; padding: 8px 12px; border-radius: 6px; overflow-x: auto; margin: 6px 0; line-height: 1.45; }
+#editor-band { position: absolute; left: 0; right: 0; top: 0; height: 22px; background: rgba(255,209,102,.24); }
+#editor-nummern .schrittzeile { background: #ffd166; color: #1d2433; font-weight: 700; }
+.spur { border: 2px solid #ffd166; border-radius: 8px; padding: 8px 10px; background: #fff; }
+.spur-kopf, .spur-knoepfe { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .spur-kopf { justify-content: space-between; }
+.spur-kopf select { font: 14px Consolas, monospace; padding: 4px; max-width: 320px; } .spur-knoepfe { margin: 8px 0; }
+.spur-text { min-height: 46px; background: #f4f6fb; border-radius: 6px; padding: 6px 10px; line-height: 1.6; overflow-wrap: anywhere; }
+.spur-ende { margin-top: 4px; padding: 3px 8px; border-radius: 4px; } .spur-ende.gut { background: #d3f9d8; } .spur-ende.schlecht { background: #ffe3e3; }
+.spur-tabelle { max-height: 190px; overflow: auto; margin-top: 8px; }
+.spur-tabelle table { border-collapse: collapse; font: 14px Consolas, monospace; min-width: 60%; }
+.spur-tabelle th { position: sticky; top: 0; background: #1d2433; color: #fff; } .spur-tabelle th, .spur-tabelle td { padding: 2px 10px; text-align: left; border: 1px solid #dfe3ea; white-space: nowrap; }
+.spur-tabelle tr.jetzt td { background: #fff3bf; } .spur-tabelle td.neuwert { font-weight: 700; color: #a33b00; }
+
+/* ── Code-Review ── */
+.karte.review { border-color: #63c5b5; background: #effbf8; }
+.rv-kopf { display: flex; align-items: center; gap: 10px; } .rv-stand { margin-left: auto; letter-spacing: 2px; }
+.rv-code { background: #121826; color: #e6edf7; border-radius: 8px; padding: 8px 0; margin: 8px 0; overflow-x: auto; }
+.rv-zeile { display: flex; width: 100%; background: none; color: inherit; border-radius: 0; padding: 2px 0; text-align: left; font-size: 15px; }
+.rv-zeile code { background: none; white-space: pre; padding: 0 12px; } .rv-nr { width: 36px; flex: none; text-align: right; color: #7f8db0; font: 14px Consolas, monospace; }
+button.rv-zeile { padding: 5px 0; } button.rv-zeile:hover, button.rv-zeile:focus-visible { background: rgba(255,107,107,.3); }
+.rv-zeile.falsch { background: rgba(224,49,49,.4); }
+.rv-antworten { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; } .rv-antworten button { text-align: left; background: #e7ebf5; }
+.rv-auftrag { background: #fff8e1; border-radius: 6px; padding: 6px 10px; }
+
+/* ── Profile, Rekord, Pause ── */
+.profil { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; } .profil-wahl { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; background: #fff; border: 2px solid #d5dcea; }
+.profil-icon { font-size: 30px; } .profil-neu { display: flex; gap: 8px; margin-top: 12px; } .profil-neu input { flex: 1; min-width: 0; font: inherit; padding: 6px 12px; border: 1px solid #8d97ab; border-radius: 8px; }
+.rekord { background: #fff3bf; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+#pystatus { background: none; color: inherit; padding: 0; cursor: default; white-space: nowrap; } #pystatus.kaputt { background: #e03131; opacity: 1; padding: 4px 10px; cursor: pointer; }
+#tab-pause { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; background: rgba(5,10,30,.88); color: #fff; text-align: center; }
+:focus-visible { outline: 3px solid #4c8dff; outline-offset: 2px; } #editor:focus-visible { outline: none; }
+@media (max-width: 900px) { .linie { width: 6px; } .schritt { width: 24px; height: 24px; } #w-review { width: calc(100vw - 120px) !important; } }
+@media (max-width: 700px) { #w-review { width: 100vw !important; } }

@@ -110,7 +110,8 @@ function angriffStarten(k = aktSchritt(), schwer = false) {
   G.top = gelaendeErzeugen();
 
   // mehr Leben und mehr Schaden für die Viren
-  const leben = G.haerte = (k.haerte || 1) * (schwer ? SCHWER.haerte : lernRabatt(S.versuche[k.angriff] || 0));
+  const mal = schwer ? SCHWER.haerte : lernRabatt(S.versuche[k.angriff] || 0), leben = (k.haerte || 1) * mal;
+  G.schaden = (k.schaden || k.haerte || 1) * mal;
   const maxHp = 100 + 25 * lv('speicher');
   const sp = { team: 'spieler', name: 'Firewall', icon: '🔥', farbe: '#0ff', x: B * 0.12, hp: maxHp, max: maxHp, blick: 1, winkel: 45, kraft: 60 };
   G.einheiten.push(sp); G.spieler = sp;
@@ -326,7 +327,7 @@ function kampfUpdate(dt) {
         gerechnet = true; ki.plan = kiZielen(e); ki.pause = 0.55;
       } else {
         const wf = GEGNER_TYPEN[e.typ].waffe;
-        for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e, winkel: ki.plan.winkel, kraft: ki.plan.kraft, waffe: wf, schaden: wf.schaden * G.haerte, nr: i });
+        for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e, winkel: ki.plan.winkel, kraft: ki.plan.kraft, waffe: wf, schaden: wf.schaden * G.schaden, nr: i });
         ki.fertig = true;
       }
     }
@@ -352,14 +353,20 @@ function kampfUpdate(dt) {
         for (let j = 0; j < g.waffe.splitter; j++) G.geschosse.push({ x: g.x, y: g.y, vx: g.vx + (j - (g.waffe.splitter - 1) / 2) * 45, vy: g.vy, waffe: g.waffe, schaden: g.schaden, von: g.von, geteilt: true, alter: 0, nr: j, bahn: j === 2 ? g.bahn : null });
         KB.funken(g.x, g.y, '#b197fc', 14); TON.teilen(); break;
       }
-      // if-Zünder: explodiert, sobald ein gegnerisches Ziel nah ist
-      const nahZiel = g.waffe.nah && G.einheiten.some(e => e.hp > 0 && e.team !== g.von.team && Math.hypot(e.x - g.x, e.y - 12 - g.y) < g.waffe.nah);
+      // if-Zünder: Ist ein Virus nah, wartet er den nächsten Punkt ab und explodiert, bevor er sich wieder entfernt
+      let nahZiel = false;
+      if (g.waffe.nah) {
+        const d = Math.min(...lebend('virus').map(e => Math.hypot(e.x - g.x, e.y - 12 - g.y)));
+        nahZiel = d < g.waffe.nah && d > (g.abstand ?? Infinity); g.abstand = d;
+      }
       const trifftEinheit = g.alter > 0.08 && G.einheiten.some(e => e.hp > 0 && Math.hypot(e.x - g.x, e.y - 12 - g.y) < (e.treffer || 14));
       if (nahZiel || trifftEinheit || g.y >= hoehe(g.x)) {
         explosion(g.x, g.y, g.waffe, g.schaden, g.von);
         if (g.bahn) { g.bahn.pkte.push([g.x, g.y]); g.bahn = null; } // Aufschlagpunkt merken
         // while energie > 0: huepfen()
-        if (--g.energie > 0) { g.y = Math.min(g.y, hoehe(g.x)) - 6; g.vx = 75 * Math.sign(g.vx || 1); g.vy = -190; g.alter = -0.3; g.spur = []; TON.huepfen(); }
+        if (--g.energie > 0) {
+          const z = lebend('virus').sort((a, b) => Math.abs(a.x - g.x) - Math.abs(b.x - g.x))[0]; // auf den nächsten Virus zu
+          g.y = Math.min(g.y, hoehe(g.x)) - 6; g.vx = z ? Math.max(-90, Math.min(90, (z.x - g.x) / 1.2)) : 75; g.vy = -190; g.alter = -0.3; g.spur = []; TON.huepfen(); }
         else g.weg = true;
       }
     }
@@ -438,7 +445,7 @@ function kampfEnde(sieg) {
   const g = G, k = g.k;
   sieg ? TON.sieg() : TON.niederlage();
   const viren = g.einheiten.filter(e => e.team === 'virus');
-  const grundlohn = Math.round((40 + 20 * Math.min(4, k.gegner.length) + 10 * (k.staerke || 1) + 5 * ((k.welle || 1) - 1)) * LOHN_FAKTOR), lohn = grundlohn * (g.schwer ? SCHWER.lohn : 1);
+  const grundlohn = Math.round((40 + 20 * Math.min(4, k.gegner.length) + 10 * (k.staerke || 1) + 5 * ((k.welle || 1) - 1)) * LOHN_FAKTOR * (k.welle && k.welle <= S.welleMax ? 0.5 : 1)), lohn = grundlohn * (g.schwer ? SCHWER.lohn : 1);
   // Niederlagen auf der freiwilligen schweren Stufe zählen nicht mit und machen die Viren nicht schwächer
   const versuch = (S.versuche[k.angriff] || 0) + 1, zaehlt = sieg || !g.schwer;
   if (zaehlt) S.versuche[k.angriff] = versuch;
@@ -447,8 +454,12 @@ function kampfEnde(sieg) {
   const anteil = viren.reduce((s, e) => s + e.max - e.hp, 0) / viren.reduce((s, e) => s + e.max, 0);
   const bisher = S.trost[k.angriff] || 0, trost = sieg ? 0 : Math.max(0, Math.round(grundlohn * 0.5 * (anteil - bisher)));
   if (!sieg) S.trost[k.angriff] = Math.max(bisher, anteil);
-  if (sieg) { buchen(lohn, 'CERT – Computer-Notfallteam', `Kopfgeld: ${k.angriff}`); if (k.welle) S.welle = k.welle + 1; else if (g.schwer) S.schwer.push(k.angriff); }
-  else if (trost) buchen(trost, 'CERT – Computer-Notfallteam', `Aufwandsentschädigung: ${k.angriff}`);
+  if (sieg) { buchen(lohn, 'CERT – Computer-Notfallteam', `Kopfgeld: ${k.angriff}`); if (k.welle) {
+    S.welle = k.welle + 1; S.welleMax = Math.max(S.welleMax, k.welle);
+    if (S.lauf && k.welle > S.rekord) { S.rekord = k.welle; g.neuerRekord = true; }
+  } else if (g.schwer) S.schwer.push(k.angriff); }
+  if (!sieg && k.welle) S.lauf = false;
+  if (trost) buchen(trost, 'CERT – Computer-Notfallteam', `Aufwandsentschädigung: ${k.angriff}`);
   speichern();
   setTimeout(() => {
     if (G !== g) return;
@@ -461,7 +472,7 @@ function kampfEnde(sieg) {
         <div class="abrechnung">${g.schwer ? '🔥 Doppeltes' : '🏅'} Kopfgeld: <b>+${lohn} 🪙</b><br><span class="leise">${g.schuesse} Schüsse · ${Math.ceil(g.spieler.hp)} von ${g.spieler.max} Leben übrig${versuch > 1 ? ` · geschafft im ${versuch}. Versuch` : ''}</span></div>` +
         (k.zielhilfe && lv('zielhilfe') < k.zielhilfe ? '<p class="geliehen">🎯 Die Zielhilfe war nur geliehen. Behalten kannst du sie bei 🏷️ eBit.</p>' : '');
       zu();
-      if (k.welle) alarm(`🌐 Welle ${k.welle} geschafft!`, bericht, [['🛒 Einkaufen', () => fensterOeffnen('w-bytezon')], ['📜 Bilanz', bilanzZeigen], [`⚔️ Welle ${S.welle}`, welleWarnen, 'gross']], 'gut');
+      if (k.welle) alarm(`🌐 Welle ${k.welle} geschafft!`, bericht + (g.neuerRekord ? `<div class="rekord">🏆 Neuer Rekord: <b>${S.rekord}</b> ${S.rekord === 1 ? 'Welle' : 'Wellen'} ohne Niederlage!</div>` : ''), [['🛒 Einkaufen', () => fensterOeffnen('w-bytezon')], ['📜 Bilanz', bilanzZeigen], [`⚔️ Welle ${S.welle}`, welleWarnen, 'gross']], 'gut');
       else weiter('🛡️ Angriff abgewehrt!', bericht);
       return;
     }
@@ -473,11 +484,12 @@ function kampfEnde(sieg) {
     const boni = postfachEintraege().erledigt.filter(bonusOffen).length;
     if (boni) tipps.push(`✨ Bei ${boni === 1 ? 'einem Auftrag' : boni + ' Aufträgen'} fehlen noch Boni.`);
     if (!(k.zielhilfe || lv('zielhilfe'))) tipps.push('🎯 Die Zielhilfe zeigt dir, wohin dein Schuss fliegt.');
-    if (k.gegner.includes('popup') && !lv('zuender') && kann('if')) tipps.push('🔍 Gegen schwebende Pop-ups hilft der if-Zünder: Er explodiert schon in der Luft.');
+    if (k.gegner.includes('popup') && !lv('zuender') && kann('if')) tipps.push('🔍 Gegen schwebende Pop-ups hilft der if-Zünder: Er muss nicht genau treffen.');
     alarm('💥 Systemabsturz', `<p>Die Viren haben gewonnen, aber du hast ${Math.round(anteil * 100)} % von ihnen zerlegt.</p>
       ${trost ? `<div class="abrechnung">🩹 Aufwandsentschädigung: <b>+${trost} 🪙</b></div>` : ''}
       ${g.schwer ? '<p>🔥 Das war die schwere Stufe. „Nochmal“ startet den normalen Angriff.</p>' : lernRabatt(versuch) < lernRabatt(versuch - 1) ? '<p>🧠 Dein Virenscanner lernt dazu: Beim nächsten Versuch sind die Viren <b>10 % schwächer</b>.</p>' : ''}
+      ${k.welle ? `<div class="rekord">🏆 Dein Rekord: <b>${S.rekord}</b> ${S.rekord === 1 ? 'Welle' : 'Wellen'} ohne Niederlage</div>` : ''}
       ${tipps.length ? '<div class="tipps">' + tipps.join('<br>') + '</div>' : ''}`,
-      [['📧 Zum Postfach', () => { zu(); fensterOeffnen('w-postfach'); }], ['🛒 Einkaufen', () => { zu(); fensterOeffnen('w-bytezon'); }], ['⚔️ Nochmal', () => { zu(); angriffStarten(k); }, 'gross']]);
+      [['📧 Zum Postfach', () => { zu(); fensterOeffnen('w-postfach'); }], ['🛒 Einkaufen', () => { zu(); fensterOeffnen('w-bytezon'); }], ...(k.welle ? [['↺ Neuer Lauf', () => { zu(); laufNeu(); }]] : []), ['⚔️ Nochmal', () => { zu(); angriffStarten(k); }, 'gross']], '', zu);
   }, 1300);
 }

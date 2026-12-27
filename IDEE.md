@@ -31,17 +31,18 @@ Die Reihenfolge steht in **`js/kampagne.js`** und lässt sich dort leicht änder
 | kasse, bug_paket | Listen, Fehlersuche | Große Viruswelle |
 | vokale, rabatt | (üben) | Pop-up-Plage |
 | maximum, sparschwein | while | Trojaner-Alarm |
-| logs, lager | Wörterbücher | Angriff aus dem Botnetz |
-| spam | (alles zusammen) | Finale: Ransomware |
+| wechselgeld, lager | Wörterbücher | Angriff aus dem Botnetz |
+| logs, verkauf, spam | (alles zusammen) | Finale: Ransomware |
 
-Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man kann also auch mitten im Schuljahr umstellen.
+Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man kann also auch mitten im Schuljahr umstellen. Wer das Finale schon geschafft hat, bekommt später ergänzte Missionen als Nebenjobs.
 
 - **Mission** (`{ mission: 'id' }`): Hauptauftrag, danach geht es weiter.
 - **Angriff** (`{ angriff, gegner, staerke, text }`): Rundenkampf. Wer verliert, rüstet auf und versucht es nochmal. Nach jeder Niederlage sind die Viren 10 % schwächer (höchstens 50 %), und für neu angerichteten Schaden gibt es eine Entschädigung (bis zum halben Kopfgeld).
 - **🔥 Schwere Stufe**: freiwillig bei jedem Angriff ab dem zweiten – Viren 40 % härter, doppeltes Kopfgeld. Niederlagen dort zählen nicht mit.
 - **🎲 Zufallsaufträge** (`js/zufall.js`): nach dem Finale, und immer wenn keine Nebenjobs mehr offen sind. 15 Vorlagen mit wechselnden Zahlen, jede Person bekommt andere. Der erste neue Auftrag eines Tages zahlt doppelt.
-- **🌐 Dauerbetrieb**: nach dem Finale kommen endlos Wellen, jede etwas stärker, jede fünfte mit Boss.
+- **🌐 Dauerbetrieb**: nach dem Finale kommen endlos Wellen, jede etwas stärker, jede fünfte mit Boss. Der **Rekord** zählt Wellen ohne Niederlage ab Welle 1, „↺ Neuer Lauf“ fängt wieder vorne an. Schon geschaffte Wellen bringen das halbe Kopfgeld.
 - **📜 Bilanz** am Ende: Aufträge, Boni, Kämpfe, gelernte Begriffe und eine **Urkunde** zum Ausdrucken (der Name dafür wird nicht gespeichert).
+- **🔍 Code-Reviews** (`js/reviews.js`): Andere Entwickler schicken ihren Code und bezahlen für das Prüfen. Drei Fragen: Was macht der Code wirklich? Was kommt bei diesem Aufruf heraus? Kann das so raus, oder in welcher Zeile steckt der Fehler? Erst bei der dritten Frage steht da, was verlangt war. Auf Anhieb richtig bringt den vollen Anteil, im zweiten Versuch die Hälfte, danach gibt es die Auflösung ohne Geld. 17 Reviews, 6 davon sind fehlerfrei.
 - **Nebenjobs**: Alle Aufträge, die nicht in der Kampagne stehen. Jederzeit machbar (sobald man das Konzept kann), bringen nur Geld – damit kommt man nach einer Niederlage weiter.
 
 ## Aufträge (Code-Editor)
@@ -49,15 +50,19 @@ Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man ka
 - Alle sichtbaren Beispiele stimmen → **Grundlohn**
 - Auch die versteckten Tests (Randfälle) stimmen → **Bonus 🛡️ fehlerfrei**
 - Höchstens so viele Zeilen wie erwartet → **Bonus ✨ sauber**
+- Verlangt der Auftrag eine bestimmte Schleife (`muss: ['for']`), gibt es erst Lohn, wenn sie auch benutzt wird.
+- Mehrere Befehle in einer Zeile (`a = 1; b = 2` oder `if x: return y`) zählen einzeln.
 - Erneut abgeben geht, bezahlt wird nur, was neu dazukommt.
 - Jeder Auftrag bringt einen Programmierbegriff mit (if, for, Listen, while, Wörterbücher). Erst dann gibt es die passenden Waffen.
 - Vor dem ersten Auftrag mit einem neuen Begriff erscheint eine **Erklärkarte** 📘 mit kurzem Beispiel (`js/konzepte.js`), im Editor jederzeit wieder aufrufbar.
 - **🐞 Fehlersuche** (`fehlersuche: true`): Der Anfangscode ist fast fertig, enthält aber einen Fehler.
 - Vor Aufträgen mit `extra: 'texte'` kommt zusätzlich die Karte „Texte untersuchen“ (`in`, `.lower()`, `.startswith()`).
 - **Rückmeldungen**: Fehler stehen in einfachem Deutsch da, darunter klein das Original von Python. Bei falschen Texten ist die Stelle mit dem Unterschied markiert (`js/vergleich.js`). Scheitert ein versteckter Test, gibt es den eigenen Hinweis des Auftrags (`tipp`), ohne die Lösung zu verraten.
+- **Hilfe, die mitwächst** (`js/stufen.js`): ab dem 2. Fehlversuch der erkannte Denkfehler mit Zeile (Diagnose in `js/python-worker.js`, z. B. `return` in der Schleife, Startwert in der Schleife, `or` ohne zweiten Vergleich) oder der Plan in Worten, ab dem 4. ein Gerüst mit Lücken zum Aufklappen. Wer dreimal am selben Randfall scheitert, bekommt die Eingabe verraten.
+- **👣 Schritt für Schritt** (`js/schritte.js`): zeigt nach jeder Zeile die Werte aller Variablen, wie ein Schreibtischtest.
 - **Editor** (`js/editor.js`): Zeilennummern, Farben, markierte Fehlerzeile. Der Code wird beim Tippen gespeichert.
 - Das Postfach zeigt drei Angebote (neuester Begriff, Fehlersuche, Wiederholung), der Rest ist nach Begriffen eingeklappt.
-- Zurzeit 35 Aufträge: 12 Hauptmissionen und 23 Nebenjobs.
+- Zurzeit 37 Aufträge: 14 Hauptmissionen und 23 Nebenjobs.
 
 ## Kampf
 
@@ -92,10 +97,10 @@ Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man ka
 |---|---|---|
 | 🔹 Ping | Standard, unbegrenzt | – |
 | 💣 Datenbombe | großer Krater, viel Schaden | – |
-| 🔁 Schleifen-Salve | `for i in range(3): feuern()` | for |
-| 🔍 if-Zünder | explodiert in der Luft, sobald ein Virus nah ist | if |
+| 🔁 Schleifen-Salve | `for i in range(3): feuern()`, drei volle Schüsse | for |
+| 🔍 if-Zünder | muss nicht genau treffen, explodiert am nächsten Punkt | if |
 | 🧹 Antivirus-Cluster | teilt sich in eine Liste aus 5 Bomben | Listen |
-| 🦘 while-Hopser | explodiert und springt weiter, `while energie > 0` | while |
+| 🦘 while-Hopser | springt 4 Mal auf den nächsten Virus zu, `while energie > 0` | while |
 | 🧬 Signatur-Rakete | schlägt mit `viren["Wurm"]` das Ziel nach und lenkt hin | Wörterbücher |
 
 Waffen-Stufe = Schüsse pro Kampf.
@@ -138,6 +143,9 @@ Stellschrauben ganz oben in `js/spielstand.js`: `LOHN_FAKTOR` und `PREIS_ANSTIEG
 
 ## Technik
 
-Statische Seite, offline, ohne Build. Python läuft über Pyodide (`vendor/pyodide`, kopiert aus automate-the-castle) in einem Web Worker, damit Endlosschleifen nach 3 s abgebrochen werden. Spielstand in `localStorage` (`firewall_save2`).
+Statische Seite ohne Build. Python läuft über Pyodide (`vendor/pyodide`, kopiert aus automate-the-castle) in einem Web Worker, damit Endlosschleifen nach 3 s abgebrochen werden. Lässt sich Python nicht laden (Netz weg, Schulfilter), sagt das Spiel das und bietet „Nochmal versuchen“ an.
+
+- **Spielstände** (`js/profile.js`) in `localStorage`: Die erste Person hat `firewall_save2`, weitere `firewall_save2_…`. Beim Öffnen fragt das Spiel, wer spielt. Ein Passwort gibt es nicht. Ist derselbe Spielstand in zwei Tabs offen, pausiert der ältere.
+- **Zwischenspeicher** (`sw.js`): Python kommt nach dem ersten Mal aus dem Browser, alle übrigen Dateien immer zuerst frisch aus dem Netz. Wird Pyodide ausgetauscht, dort `VENDOR` hochzählen.
 
 Starten: `start.bat` (Server auf Port 8020) oder `python serve.py 8020` und http://localhost:8020 öffnen.

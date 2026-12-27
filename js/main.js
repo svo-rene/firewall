@@ -41,6 +41,10 @@ kampagneZeigen();
 
 document.getElementById('icon-angriff').onclick = angriffWarnen;
 document.getElementById('testen').onclick = () => ausfuehren(false);
+document.getElementById('schritte').onclick = () => schritteStarten();
+document.getElementById('pystatus').onclick = () => PY.nochmal();
+document.getElementById('profil').onclick = () => profileZeigen();
+profilAnzeigen();
 document.getElementById('abgeben').onclick = () => ausfuehren(true);
 document.getElementById('zuruecksetzen').onclick = () => {
   if (aktAuftrag && confirm('Code dieses Auftrags auf den Anfang zurücksetzen?')) { editorSetzen(aktAuftrag.start); codeMerken(); }
@@ -53,7 +57,7 @@ document.getElementById('stand-datei').onchange = async (e) => {
   if (f) spielstandLaden(await f.text());
 };
 document.getElementById('neustart').onclick = () => {
-  if (confirm('Ganzes Spiel neu starten? Der Spielstand wird gelöscht.')) { aktAuftrag = null; localStorage.removeItem(SAVE_KEY); location.reload(); }
+  if (confirm(`Ganzes Spiel neu starten? Der Spielstand von „${PROFIL.name}“ wird gelöscht.`)) { aktAuftrag = null; localStorage.removeItem(SAVE_KEY); sessionStorage.setItem('firewall_profil', PROFIL.id); location.reload(); }
 };
 
 document.getElementById('icon-welle').onclick = welleWarnen;
@@ -63,12 +67,32 @@ const bildSchritt = (name) => { const i = KAMPAGNE.findIndex(x => x.mission === 
 if (BILD === 'editor') { bildSchritt('vokale'); fensterOeffnen('w-postfach'); auftragOeffnen(auftragById('vokale')); editorSetzen('def vokale(text):\n    anzahl = 0\n    for zeichen in text:\n        if zeichen.lower() in "aeiou":\n            anzahl += 1\n    return anzahl'); }
 else if (BILD === 'laden') { const bz = document.getElementById('w-bytezon'); bz.style.left = '150px'; fensterOeffnen('w-bytezon'); document.getElementById('w-bank').style.left = (innerWidth - 440) + 'px'; fensterOeffnen('w-bank'); }
 else if (BILD === 'kampf') { bildSchritt('Große Viruswelle'); angriffStarten(); }
-else if (Math.min(innerWidth, innerHeight) < 600 && innerWidth < 1000) alarm('📱 Etwas eng hier', '<p>Zum Programmieren braucht Firewall Platz. Am besten spielst du am <b>Computer</b> oder auf einem <b>Tablet im Querformat</b>.</p>', [['Trotzdem spielen', starten]], 'info');
-else starten();
+else if (profilFrageNoetig()) profileZeigen(loslegen, true);
+else loslegen();
+
+function loslegen() {
+  sessionStorage.setItem('firewall_profil', PROFIL.id);
+  tabUebernehmen();
+  if (Math.min(innerWidth, innerHeight) < 600 && innerWidth < 1000) alarm('📱 Etwas eng hier', '<p>Zum Programmieren braucht Firewall Platz. Am besten spielst du am <b>Computer</b> oder auf einem <b>Tablet im Querformat</b>.</p>', [['Trotzdem spielen', starten]], 'info');
+  else starten();
+}
 
 function starten() {
   const k = aktSchritt();
   if (!S.tourGesehen) tourStarten();
   else if (k && k.angriff) angriffWarnen();
   else fensterOeffnen('w-postfach');
+}
+
+// ── Zwischenspeicher ──
+// Ein Service Worker (sw.js) hebt Python und das Spiel auf: Der zweite Start ist schnell und geht auch ohne Internet.
+if ('serviceWorker' in navigator && window.isSecureContext && !BILD) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  PY.nachStart = async () => {
+    PY.nachStart = null;
+    const sw = await navigator.serviceWorker.ready;
+    // Alles, was diese Seite gebraucht hat. Python liegt jetzt schon im Browser, wird also nicht doppelt geladen.
+    const dateien = [location.pathname, ...performance.getEntriesByType('resource').map(r => r.name).filter(n => n.startsWith(location.origin))];
+    sw.active.postMessage({ merken: dateien });
+  };
 }

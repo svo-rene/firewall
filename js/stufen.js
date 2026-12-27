@@ -1,0 +1,128 @@
+// 🪜 Hilfe, die mitwächst: Je öfter ein Auftrag scheitert, desto genauer hilft das Spiel.
+//   ab dem 2. Fehlversuch: der erkannte Denkfehler (Diagnose in python-worker.js) oder der Plan in Worten
+//   ab dem 4. Fehlversuch: zusätzlich ein Gerüst mit Lücken, das man selbst aufklappt
+//   ab dem 3. Abgeben mit falschem Randfall: die Eingabe des versteckten Tests
+// Schlüssel = Auftrags-Id, bei Zufallsaufträgen der Funktionsname. Neuer Auftrag? Dann hier Plan und Gerüst ergänzen (___ = Lücke).
+const STUFE_TIPP = 2, STUFE_GERUEST = 4, STUFE_RANDFALL = 3;
+
+const STUFEN = {
+  gruss: ['Du brauchst drei Teile: den Text vor dem Namen, den Namen selbst, das Ausrufezeichen. Verbinde sie mit + und gib alles mit return zurück.',
+    'def gruss(name):\n    return "Hallo, " + ___ + ___'],
+  brutto: ['Rechne erst netto * 1.19. Das Ergebnis kommt dann als erster Wert in round(…, 2).',
+    'def brutto(netto):\n    return round(___, 2)'],
+  einlass: ['Eine einzige Frage reicht: Ist das Alter mindestens 16? Wenn ja, gib True zurück, sonst False.',
+    'def darf_rein(alter):\n    if alter ___ 16:\n        return ___\n    return ___'],
+  rabatt: ['Frage zuerst, ob der Betrag größer als 100 ist. Nur dann rechnest du mal 0.9.',
+    'def preis(betrag):\n    if ___:\n        return ___\n    return betrag'],
+  passwort: ['len(pw) sagt dir, wie viele Zeichen es sind. Vergleiche das mit 8.',
+    'def passwort_ok(pw):\n    if ___ >= 8:\n        return ___\n    return ___'],
+  summe: ['1. Vor der Schleife: Ergebnis auf 0 setzen. 2. In der Schleife: die aktuelle Zahl dazuzählen. 3. Nach der Schleife: das Ergebnis zurückgeben.',
+    'def summe(n):\n    ergebnis = 0\n    for i in range(1, ___):\n        ergebnis = ergebnis + ___\n    return ergebnis'],
+  countdown: ['Fang mit einem leeren Text an. Hänge in jeder Runde die Zahl und ein Leerzeichen an, ganz zum Schluss „Start“.',
+    'def countdown(n):\n    text = ""\n    for i in range(n, 0, -1):\n        text = text + ___ + " "\n    return ___'],
+  vokale: ['Geh den Text Zeichen für Zeichen durch. Ist das Zeichen einer der fünf Vokale, zähl eins weiter. Mach vorher alles klein.',
+    'def vokale(text):\n    anzahl = 0\n    for zeichen in ___:\n        if zeichen in ___:\n            anzahl = ___\n    return anzahl'],
+  maximum: ['Merk dir die bisher größte Zahl. Am Anfang ist das die erste der Liste. Findest du eine größere, merkst du dir die.',
+    'def maximum(liste):\n    groesste = ___\n    for zahl in liste:\n        if ___:\n            groesste = ___\n    return groesste'],
+  logs: ['Geh die Texte einzeln durch und frage bei jedem, ob er mit "ERROR" anfängt. Wenn ja, zähl eins weiter.',
+    'def fehler_zaehlen(zeilen):\n    anzahl = 0\n    for zeile in ___:\n        if zeile.startswith(___):\n            anzahl = ___\n    return anzahl'],
+  spam: ['Mach den Betreff klein. Geh dann die drei Wörter durch: Kommt eins vor, bist du sofort fertig (True). Erst wenn keins gepasst hat, kommt False.',
+    'def ist_spam(betreff):\n    betreff = betreff.___\n    for wort in ["gratis", "gewinn", "sofort"]:\n        if ___:\n            return True\n    return ___'],
+  verdoppeln: ['Mal rechnet man in Python mit dem Sternchen *.',
+    'def verdoppeln(x):\n    return x ___'],
+  gerade: ['Eine Zahl ist gerade, wenn beim Teilen durch 2 kein Rest bleibt. Vergleiche den Rest also mit 0.',
+    'def ist_gerade(n):\n    return n % 2 ___'],
+  sterne: ['Fang mit einem leeren Text an und hänge in jeder Runde ein Sternchen an. Wie viele Runden braucht es?',
+    'def sterne(n):\n    text = ""\n    for i in range(___):\n        text = ___\n    return text'],
+  kasse: ['Vor der Schleife ist die Summe 0. Geh die Preise durch und zähl jeden dazu. Zurückgeben erst nach der Schleife.',
+    'def gesamt(preise):\n    summe = 0\n    for preis in ___:\n        summe = summe + ___\n    return summe'],
+  bug_paket: ['Nimm eine Liste mit zwei schweren Paketen und geh den Code mit 👣 durch. Was steht nach dem zweiten in anzahl?',
+    'def schwere_pakete(gewichte):\n    anzahl = 0\n    for g in gewichte:\n        if g > 20:\n            anzahl = ___\n    return anzahl'],
+  sparschwein: ['Solange das Geld nicht reicht, kommen 5 € dazu und eine Woche ist vorbei. In der Schleife ändern sich also zwei Werte.',
+    'def wochen(ziel):\n    geld = 10\n    anzahl = 0\n    while geld ___:\n        geld = ___\n        anzahl = ___\n    return anzahl'],
+  wechselgeld: ['Nimm immer zuerst die größte Münze. Solange noch 5 € hineinpassen, zieh 5 ab und zähl eine Münze. Danach dasselbe mit 2 €. Was dann übrig ist, sind 1-€-Münzen.',
+    'def muenzen(betrag):\n    anzahl = 0\n    while betrag >= 5:\n        betrag = ___\n        anzahl = anzahl + 1\n    while betrag >= ___:\n        betrag = ___\n        anzahl = anzahl + 1\n    return anzahl + ___'],
+  lager: ['Frag zuerst, ob die Ware im Wörterbuch steht. Nur dann darfst du nachschlagen.',
+    'def preis_von(ware, preise):\n    if ware in ___:\n        return ___\n    return ___'],
+  verkauf: ['Verkaufen geht nur, wenn die Ware im Lager steht und mindestens einmal da ist. Dann wird ihr Wert um 1 kleiner. Zurück kommt immer das ganze Lager.',
+    'def verkaufe(ware, lager):\n    if ware in lager and ___:\n        lager[ware] = ___\n    return ___'],
+  temperatur: ['Die Formel steht schon in der Aufgabe. Schreib sie hinter return.',
+    'def fahrenheit(celsius):\n    return celsius * ___ + ___'],
+  bug_teppich: ['Einer der Fehler steckt im Befehl (anzeigen oder zurückgeben?), der andere im Rechenzeichen.',
+    'def flaeche(laenge, breite):\n    ___ laenge ___ breite'],
+  bewertung: ['Drei Fälle: Prüfe zuerst die höchste Grenze, dann mit elif die nächste. Alles andere fängt else auf.',
+    'def urteil(punkte):\n    if punkte >= ___:\n        return "super"\n    elif ___:\n        return "okay"\n    else:\n        return ___'],
+  bug_achterbahn: ['Probier den Code mit genau 140. Was kommt heraus, was sollte herauskommen?',
+    'def darf_fahren(groesse):\n    if groesse ___ 140:\n        return True\n    return False'],
+  fakultaet: ['Fast wie beim Addieren, nur mit mal. Mit welcher Zahl musst du anfangen, damit beim Malnehmen nicht immer 0 herauskommt?',
+    'def reihenfolgen(n):\n    ergebnis = ___\n    for i in range(1, ___):\n        ergebnis = ergebnis ___\n    return ergebnis'],
+  umdrehen: ['Geh den Text Zeichen für Zeichen durch. Setz jedes neue Zeichen nicht hinten an, sondern vorne.',
+    'def rueckwaerts(text):\n    neu = ""\n    for zeichen in text:\n        neu = ___ + ___\n    return neu'],
+  bug_ziffern: ['Schau dir mit 👣 an, wie oft die Schleife läuft. Welche Zeile beendet die Funktion zu früh?',
+    'def quersumme(nummer):\n    summe = 0\n    for ziffer in nummer:\n        summe += int(ziffer)\n    ___ summe'],
+  durchschnitt: ['Prüfe zuerst, ob die Liste leer ist. Danach teilst du die Summe durch die Anzahl.',
+    'def durchschnitt(zahlen):\n    if len(zahlen) == 0:\n        return ___\n    return sum(zahlen) / ___'],
+  lange_woerter: ['Fang mit einer leeren Liste an. Geh die Wörter durch und hänge jedes lange mit .append(…) an.',
+    'def lange(woerter):\n    ergebnis = []\n    for wort in woerter:\n        if ___ > 5:\n            ergebnis.append(___)\n    return ergebnis'],
+  bug_minimum: ['Womit fängt kleinster an? Kann ein Preis kleiner als dieser Startwert sein?',
+    'def billigstes(preise):\n    kleinster = ___\n    for p in preise:\n        if p < kleinster:\n            kleinster = p\n    return kleinster'],
+  halbieren: ['Solange n größer als 1 ist: halbieren und eins weiterzählen.',
+    'def halbierungen(n):\n    anzahl = 0\n    while ___:\n        n = ___\n        anzahl = ___\n    return anzahl'],
+  collatz: ['Die Schleife läuft, solange n nicht 1 ist. In ihr entscheidet ein if / else, wie n sich ändert. Gezählt wird in jedem Fall.',
+    'def schritte(n):\n    anzahl = 0\n    while ___:\n        if n % 2 == ___:\n            n = ___\n        else:\n            n = ___\n        anzahl = anzahl + 1\n    return anzahl'],
+  bug_akku: ['Welcher Wert müsste in der Schleife kleiner werden, damit sie irgendwann aufhört?',
+    'def minuten(prozent):\n    zeit = 0\n    while prozent > 0:\n        zeit += 1\n        prozent = ___\n    return zeit'],
+  woerter_zaehlen: ['Fang mit einem leeren Wörterbuch an. Kommt ein Name zum ersten Mal vor, trag ihn mit 0 ein. Danach zählst du bei jedem Namen eins dazu.',
+    'def auszaehlen(zettel):\n    stimmen = {}\n    for name in zettel:\n        if name not in ___:\n            stimmen[name] = ___\n        stimmen[name] = ___\n    return stimmen'],
+  uebersetzer: ['Bau eine neue Liste. .get(wort, wort) liefert die Übersetzung, oder das Wort selbst, wenn es nicht im Lexikon steht.',
+    'def uebersetze(woerter, lexikon):\n    ergebnis = []\n    for wort in woerter:\n        ergebnis.append(lexikon.get(___, ___))\n    return ergebnis'],
+  highscore: ['Merk dir den Namen, der bisher vorne liegt. Am Anfang gibt es noch keinen (None). Schlag beim Vergleichen die Punkte beider Namen nach.',
+    'def champion(punkte):\n    bester = None\n    for name in punkte:\n        if bester is None or punkte[name] > ___:\n            bester = ___\n    return bester'],
+  bug_bestand: ['Was macht lager[teil], wenn es das Teil gar nicht gibt? Es gibt eine Schreibweise mit Ersatzwert.',
+    'def vorrat(teil, lager):\n    return lager.get(___, ___)'],
+
+  // Zufallsaufträge
+  kosten: ['Erst die Anzahl mal den Preis, dann die Grundgebühr dazu.',
+    'def kosten(anzahl):\n    return ___ + ___ * anzahl'],
+  schild: ['Drei Teile, verbunden mit +: der Text davor, der Name, der Text danach.',
+    'def schild(name):\n    return "___" + ___ + "___"'],
+  versand: ['Eine Frage reicht: Ist der Betrag groß genug für kostenlosen Versand?',
+    'def versand(betrag):\n    if betrag >= ___:\n        return ___\n    return ___'],
+  abzeichen: ['Prüfe zuerst die höchste Grenze, dann mit elif die nächste. Der Rest ist else.',
+    'def abzeichen(punkte):\n    if punkte >= ___:\n        return ___\n    elif punkte >= ___:\n        return ___\n    else:\n        return ___'],
+  zoo_summe: ['Geh alle Zahlen von 1 bis n durch. Nur wenn der Rest beim Teilen 0 ist, zählst du die Zahl dazu.',
+    'def zoo_summe(n):\n    summe = 0\n    for i in range(1, ___):\n        if i % ___ == 0:\n            summe = ___\n    return summe'],
+  zaehle_taste: ['Mach den Text klein und geh ihn Zeichen für Zeichen durch.',
+    'def zaehle_taste(text):\n    anzahl = 0\n    for zeichen in ___:\n        if zeichen == ___:\n            anzahl = ___\n    return anzahl'],
+  muster: ['Fang mit einem leeren Text an und hänge in jeder Runde das Muster an.',
+    'def muster(n):\n    text = ""\n    for i in range(___):\n        text = text + ___\n    return text'],
+  warme_tage: ['Geh die Liste durch und zähl eins weiter, wenn der Wert über der Grenze liegt.',
+    'def warme_tage(grad):\n    anzahl = 0\n    for g in grad:\n        if g > ___:\n            anzahl = ___\n    return anzahl'],
+  behalten: ['Fang mit einer leeren Liste an und hänge nur die passenden Längen an.',
+    'def behalten(fische):\n    neu = []\n    for f in fische:\n        if f >= ___:\n            neu.append(___)\n    return neu'],
+  neue_preise: ['Fang mit einer leeren Liste an und hänge jeden Preis mit dem Aufschlag an.',
+    'def neue_preise(preise):\n    neu = []\n    for p in preise:\n        neu.append(___)\n    return neu'],
+  grosse_betraege: ['Geh den Code mit 👣 Zeile für Zeile durch und vergleiche jede Zeile mit der Aufgabe: Vergleich, Summe, Einrückung vom return.',
+    'def grosse_betraege(betraege):\n    summe = 0\n    for x in betraege:\n        if x ___ ___:\n            summe = ___\n    return summe'],
+  tage: ['Solange die Blume zu klein ist, wächst sie und ein Tag ist vorbei.',
+    'def tage(ziel):\n    hoehe = ___\n    anzahl = 0\n    while hoehe < ___:\n        hoehe = hoehe + ___\n        anzahl = anzahl + 1\n    return anzahl'],
+  stunden: ['Solange es zu wenige sind, verdoppelst du und zählst eine Stunde weiter.',
+    'def stunden(ziel):\n    bakterien = ___\n    anzahl = 0\n    while bakterien < ___:\n        bakterien = ___\n        anzahl = anzahl + 1\n    return anzahl'],
+  rechnung: ['Geh den Einkauf durch, nicht die Preisliste. Steht die Ware im Wörterbuch, zähl ihren Preis dazu.',
+    'def rechnung(einkauf, preise):\n    summe = 0\n    for ware in ___:\n        if ware in ___:\n            summe = summe + ___\n    return summe'],
+  leistbar: ['Geh das Wörterbuch durch. Den Preis bekommst du mit preise[ware].',
+    'def leistbar(preise):\n    liste = []\n    for ware in preise:\n        if ___ <= ___:\n            liste.append(___)\n    return liste'],
+};
+
+// Kasten unter den Testergebnissen
+function stufenHtml(a, res, fehlversuche) {
+  if (fehlversuche < STUFE_TIPP) return '';
+  const [plan, geruest] = STUFEN[a.zufall ? a.funktion : a.id] || [];
+  const h = !res.fehler && res.diagnose && res.diagnose.hinweise[0];
+  const teile = [];
+  if (h) teile.push(`💡 <b>Zeile ${h.zeile}:</b> ${w(h.text)}`);
+  if (plan && (!h || fehlversuche > STUFE_TIPP)) teile.push(`🧭 <b>So kannst du vorgehen:</b> ${w(plan)}`);
+  if (res.tests && res.tests.length) teile.push('👣 Mit „Schritt für Schritt“ siehst du, was dein Code wirklich macht.');
+  return `<div class="hilfestufe">${teile.map(t => `<div>${t}</div>`).join('')}` +
+    (geruest && fehlversuche >= STUFE_GERUEST ? `<details><summary>🪜 Gerüst mit Lücken zeigen</summary><pre>${pyFarben(geruest)}</pre><div class="leise">Ersetze jedes ___ durch das, was fehlt.</div></details>` : '') + '</div>';
+}

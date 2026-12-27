@@ -1,7 +1,36 @@
 // Code-Editor: Auftrag anzeigen, Testen, Abgeben, Lohn.
 let aktAuftrag = null;
 
-function zeilenZahl(code) { return code.split('\n').filter(z => z.trim() && !z.trim().startsWith('#')).length; }
+// Zeilen zählen wie der Kunde: Leerzeilen und Kommentare zählen nicht.
+// „a = 1; b = 2“ sind zwei Zeilen und „if x: return y“ auch, sonst könnte man sich den Kurz-Bonus erschummeln.
+function zeilenZahl(code) {
+  const nackt = code.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|#[^\n]*/g, (m, text) => text ? '""' : '');
+  let n = 0;
+  for (const zeile of nackt.split('\n')) {
+    for (const teil of zeile.split(';')) {
+      if (!teil.trim()) continue;
+      n++;
+      if (!/^\s*(def|if|elif|else|for|while)\b/.test(teil)) continue;
+      let tiefe = 0; // der Doppelpunkt außerhalb aller Klammern beendet den Kopf
+      for (let i = 0; i < teil.length; i++) {
+        if ('([{'.includes(teil[i])) tiefe++; else if (')]}'.includes(teil[i])) tiefe--;
+        else if (teil[i] === ':' && !tiefe) { if (teil.slice(i + 1).trim()) n++; break; }
+      }
+    }
+  }
+  return n;
+}
+let letzteTests = { auftrag: null, ok: [] }; // welche Beispiele zuletzt gestimmt haben (für 👣)
+const MUSS_NAMEN = { for: 'for-Schleife', while: 'while-Schleife', if: 'if-Abfrage' };
+
+// Fehler: erst in einfachem Deutsch, darunter klein, was Python wirklich sagt
+function fehlerText(f) { return `${f.zeile ? `<b>Zeile ${f.zeile}:</b> ` : ''}${w(f.fehler)}${f.original ? `<div class="original">Python sagt: ${w(f.original)}</div>` : ''}`; }
+function laufKnoepfe(aus) { document.querySelectorAll('.lauf').forEach(b => { b.disabled = aus; }); }
+function pythonFehltZeigen(erg) {
+  erg.innerHTML = `<div class="fehler"><b>⚠️ Python konnte nicht geladen werden.</b><br>Dein Code ist gespeichert, daran liegt es nicht. Vielleicht ist das Internet weg, oder das Schulnetz sperrt eine Datei.
+    <div class="original">Für die Lehrkraft: Freigegeben sein muss ${w(location.host)} mit den Dateitypen .wasm und .zip. (${w(PY.grund)})</div></div><button id="py-nochmal" class="gross">🔄 Nochmal versuchen</button>`;
+  document.getElementById('py-nochmal').onclick = () => { PY.nochmal(); erg.innerHTML = '<p class="leise">🐍 Python lädt … Danach kannst du wieder testen.</p>'; };
+}
 function w(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pyRepr(v) {
   if (v === true) return 'True';
@@ -16,6 +45,7 @@ function istHaupt(a) { const k = aktSchritt(); return k && k.mission === a.id; }
 
 function auftragOeffnen(a) {
   codeSichern(); // was beim vorigen Auftrag getippt wurde
+  SPUR_ANSICHT = null;
   // Neuer Programmierbegriff? Dann erst kurz erklären.
   const neueKarten = kartenVon(a).filter(k => !S.karten.includes(k));
   aktAuftrag = a;
@@ -49,6 +79,7 @@ function zeilenAnzeigen() {
   const n = zeilenZahl(document.getElementById('editor').value);
   const el = document.getElementById('zeilen');
   el.textContent = `${n} / ${aktAuftrag.zeilen} Zeilen`;
+  el.title = 'Leerzeilen und Kommentare zählen nicht. Mehrere Befehle in einer Zeile zählen einzeln.';
   el.className = n <= aktAuftrag.zeilen ? 'ok' : 'zuviel';
 }
 
@@ -58,23 +89,35 @@ async function ausfuehren(abgeben) {
   const erg = document.getElementById('ergebnis');
   codeMerken();
   erg.innerHTML = '<p class="leise">⏳ Läuft …</p>';
-  document.querySelectorAll('.lauf').forEach(b => b.disabled = true);
+  schritteBeenden(); laufKnoepfe(true);
 
   const verboten = (a.verboten || []).find(v => code.includes(v));
   const tests = abgeben ? [...a.tests, ...a.versteckt] : a.tests;
   const res = verboten ? { fehler: `Der Kunde hat ${verboten} verboten.`, tests: [] } : await PY.pruefe(code, a.funktion, tests);
-  document.querySelectorAll('.lauf').forEach(b => b.disabled = false);
+  laufKnoepfe(false);
+  if (aktAuftrag !== a) return; // inzwischen wurde ein anderer Auftrag geöffnet
+  if (res.ladefehler) return pythonFehltZeigen(erg);
+
+  const stand = S.auftraege[a.id], sichtbar = res.tests.slice(0, a.tests.length);
+  const beispieleOk = !res.fehler && sichtbar.every(t => t.ok);
+  letzteTests = { auftrag: a.id, ok: sichtbar.map(t => t.ok) };
+  // Verlangt der Kunde eine bestimmte Anweisung, muss sie auch da sein
+  const fehlt = beispieleOk && a.muss && !a.muss.some(m => res.diagnose.benutzt.includes(m)) ? a.muss : null;
+  if (!verboten) stand.fehl = beispieleOk ? 0 : (stand.fehl || 0) + 1;
+  const randfallOffen = abgeben && beispieleOk && !fehlt && res.tests.some(t => !t.ok);
+  if (abgeben && beispieleOk) stand.randfehl = randfallOffen ? (stand.randfehl || 0) + 1 : 0;
+  const verraten = randfallOffen && stand.randfehl >= STUFE_RANDFALL ? res.tests.findIndex(t => !t.ok) : -1; // ein versteckter Test wird gezeigt
+
+  speichern();
 
   let html = '';
-  // Fehler: erst in einfachem Deutsch, darunter klein, was Python wirklich sagt
-  const fehlerText = (f) => `${f.zeile ? `<b>Zeile ${f.zeile}:</b> ` : ''}${w(f.fehler)}${f.original ? `<div class="original">Python sagt: ${w(f.original)}</div>` : ''}`;
   if (res.fehler) html += `<div class="fehler">❌ ${fehlerText(res)}</div>`;
   let letzterFehler = ''; // denselben Fehler nicht bei jedem Beispiel wiederholen
   res.tests.forEach((t, i) => {
     const tt = tests[i], verst = i >= a.tests.length;
     const aufruf = verst ? `🛡️ versteckter Test ${i - a.tests.length + 1}` : `<code>${a.funktion}(${tt.args.map(pyRepr).join(', ')})</code>`;
     let zusatz = '';
-    if (!t.ok && verst) zusatz = ' – stimmt noch nicht';
+    if (!t.ok && verst) zusatz = i === verraten ? ` – der Kunde verrät dir die Eingabe: <code>${w(`${a.funktion}(${tt.args.map(pyRepr).join(', ')})`)}</code>` : ' – stimmt noch nicht';
     else if (!t.ok && t.fehler) { zusatz = letzterFehler === t.fehler ? ' – derselbe Fehler' : `<div>${fehlerText(t)}</div>`; letzterFehler = t.fehler; }
     else if (!t.ok) {
       const v = vergleichen(tt.erwartet, t);
@@ -83,13 +126,15 @@ async function ausfuehren(abgeben) {
     html += `<div class="test ${t.ok ? 'gut' : 'schlecht'}">${t.ok ? '✔' : '✘'} ${aufruf}${zusatz}</div>`;
   });
   if (res.ausgabe) html += `<pre class="ausgabe">${w(res.ausgabe)}</pre>`;
+  if (fehlt) html = `<div class="hilfestufe">👍 Die Ergebnisse stimmen! Der Kunde möchte aber ausdrücklich eine <b>${fehlt.map(m => MUSS_NAMEN[m]).join('</b> oder <b>')}</b>. Schaffst du es auch damit?</div>` + html;
+  if (!beispieleOk && !verboten) html += stufenHtml(a, res, stand.fehl);
   const suchtipp = suchVorschlagFuer(res);
   if (suchtipp) html += `<button class="such-tipp" data-q="${w(suchtipp)}">🔎 Im Netz suchen: „${w(suchtipp)}“</button>`;
   else if (res.tests.some(t => !t.ok) || res.fehler) html += `<button class="such-tipp" data-q="">🔎 Hilfe zu diesem Auftrag suchen</button>`;
 
   let missionFertig = false, bericht = '', extra = [];
   if (abgeben && !res.fehler) {
-    const sichtbarOk = res.tests.slice(0, a.tests.length).every(t => t.ok);
+    const sichtbarOk = beispieleOk && !fehlt;
     const verstecktOk = sichtbarOk && res.tests.slice(a.tests.length).every(t => t.ok);
     const zuLang = zeilenZahl(code) > a.zeilen, sauberOk = sichtbarOk && !zuLang;
     const r = S.auftraege[a.id], grund = lohnVon(a), bonus = Math.round(grund / 2);
@@ -106,11 +151,14 @@ async function ausfuehren(abgeben) {
         gelernt = `🎓 Neu gelernt: <b>${KONZEPTE[a.konzept]}</b>` + (neu.length ? `<br>Jetzt im Laden: <b>${neu.join(', ')}</b>` : '');
         const jobs = AUFTRAEGE.filter(x => x.konzept === a.konzept && !hauptMissionen().includes(x.id)).length;
         if (jobs) gelernt += `<br>💼 ${jobs} neue Nebenjobs im Postfach`;
+        const pruef = REVIEWS.filter(x => x.konzept === a.konzept && !x.nach).length;
+        if (pruef) gelernt += `<br>🔍 ${pruef === 1 ? 'Ein Entwickler bittet' : `${pruef} Entwickler bitten`} dich um ein Code-Review`;
       }
     }
     if (verstecktOk && !r.versteckt) zahlen('versteckt', bonus, '🛡️ Fehlerfrei, auch bei Randfällen', 'Bonus fehlerfrei');
     if (sauberOk && !r.sauber) zahlen('sauber', bonus, '✨ Sauberer, kurzer Code', 'Bonus sauber');
-    if (!sichtbarOk) z.push('😕 Der Kunde ist nicht zufrieden: Die Beispiele stimmen noch nicht. Kein Lohn.');
+    if (fehlt) z.push('Fast! Bezahlt wird, sobald der Kunde bekommt, was er bestellt hat.');
+    else if (!sichtbarOk) z.push('😕 Der Kunde ist nicht zufrieden: Die Beispiele stimmen noch nicht. Kein Lohn.');
     else if (!lohn) z.push('Nichts Neues verdient – dieser Stand wurde schon bezahlt.');
     const verpasst = [];
     if (sichtbarOk && !verstecktOk && !r.versteckt) verpasst.push(`🛡️ <b>${bonus} 🪙</b> verpasst: ${w(randTipp(code, a))}`);

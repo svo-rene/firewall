@@ -6,6 +6,7 @@
 // fehlersuche: true → 🐞 Der Anfangscode ist schon da, enthält aber Fehler. Die Beispiele müssen mit ihm scheitern.
 // tipp: Hinweis, wenn beim Abgeben ein versteckter Test scheitert (nicht die Lösung verraten).
 // extra: 'texte' → vorher die Erklärkarte „Texte untersuchen“ zeigen (siehe konzepte.js).
+// muss: ['for'] → Das Ergebnis zählt nur, wenn der Code eine dieser Anweisungen benutzt ('for', 'while' oder 'if').
 // konzept: wird freigeschaltet, wenn der Auftrag vollständig (sichtbar) gelöst ist.
 
 const KONZEPTE = {
@@ -100,7 +101,7 @@ const AUFTRAEGE = [
     ],
   },
   {
-    id: 'summe', kunde: '📊 Statistikamt Bitfeld', konzept: 'for', lohn: 55, zeilen: 5,
+    id: 'summe', kunde: '📊 Statistikamt Bitfeld', konzept: 'for', lohn: 55, zeilen: 5, muss: ['for'],
     story: 'Wir müssen ständig 1 + 2 + 3 + … rechnen. Das dauert per Hand ewig.',
     aufgabe: 'Schreibe <code>summe(n)</code>. Gib die Summe 1 + 2 + … + n zurück. Benutze eine <code>for</code>-Schleife.',
     tipp: 'Ist n selbst in der Summe dabei? Und kommt bei n = 0 auch 0 heraus?',
@@ -224,7 +225,7 @@ const AUFTRAEGE = [
     versteckt: [{ args: [0], erwartet: true }, { args: [-2], erwartet: true }, { args: [1], erwartet: false }],
   },
   {
-    id: 'sterne', kunde: '⭐ Bewertungsportal Klickstern', konzept: 'for', lohn: 35, zeilen: 5,
+    id: 'sterne', kunde: '⭐ Bewertungsportal Klickstern', konzept: 'for', lohn: 35, zeilen: 5, muss: ['for'],
     story: 'Wir zeigen Bewertungen als Sterne an.',
     aufgabe: 'Schreibe <code>sterne(n)</code>. Gib einen Text aus n Sternchen <code>"*"</code> zurück – mit einer <code>for</code>-Schleife.',
     tipp: 'Bei 0 kommt ein leerer Text heraus.',
@@ -235,7 +236,7 @@ const AUFTRAEGE = [
   },
   // ── Hauptmissionen: Listen, while, Wörterbücher ──
   {
-    id: 'kasse', kunde: '🏪 Kiosk Klick & Go', konzept: 'listen', lohn: 60, zeilen: 5,
+    id: 'kasse', kunde: '🏪 Kiosk Klick & Go', konzept: 'listen', lohn: 60, zeilen: 5, muss: ['for', 'while'],
     story: 'Unser Taschenrechner ist kaputt. Kannst du die Preise auf dem Kassenband zusammenzählen?',
     aufgabe: 'Schreibe <code>gesamt(preise)</code>. <code>preise</code> ist eine Liste von Zahlen. Gib ihre Summe zurück – <b>ohne</b> <code>sum()</code>, mit einer Schleife.',
     tipp: 'Bei einer leeren Liste ist die Summe 0. Und ein Rabatt kann auch negativ sein.',
@@ -255,7 +256,7 @@ const AUFTRAEGE = [
     versteckt: [{ args: [[]], erwartet: 0 }, { args: [[20, 21]], erwartet: 1 }],
   },
   {
-    id: 'sparschwein', kunde: '🐷 Jugendbank Klimperkasse', konzept: 'while', lohn: 70, zeilen: 7,
+    id: 'sparschwein', kunde: '🐷 Jugendbank Klimperkasse', konzept: 'while', lohn: 70, zeilen: 7, muss: ['while'],
     story: 'Kinder fragen uns ständig: Wie lange muss ich noch sparen?',
     aufgabe: 'Schreibe <code>wochen(ziel)</code>. Im Sparschwein sind am Anfang 10 €, jede Woche kommen 5 € dazu. Gib zurück, nach wie vielen Wochen <b>mindestens</b> <code>ziel</code> Euro drin sind. Benutze eine <code>while</code>-Schleife.',
     tipp: 'Am Anfang sind schon 10 € drin. Für 10 € oder weniger braucht es also 0 Wochen.',
@@ -273,6 +274,26 @@ const AUFTRAEGE = [
     start: 'def preis_von(ware, preise):\n    ',
     tests: [{ args: ['Apfel', { Apfel: 2, Brot: 4 }], erwartet: 2 }, { args: ['Käse', { Apfel: 2, Brot: 4 }], erwartet: 0 }],
     versteckt: [{ args: ['Brot', { Brot: 4 }], erwartet: 4 }, { args: ['Apfel', {}], erwartet: 0 }],
+  },
+  {
+    id: 'wechselgeld', kunde: '🎡 Freizeitpark Looping', konzept: 'while', lohn: 75, zeilen: 9, muss: ['while'],
+    story: 'Unser Automat soll Wechselgeld geben, mit möglichst wenigen Münzen.',
+    aufgabe: 'Im Automaten liegen Chips zu 5 €, Münzen zu 2 € und Münzen zu 1 €. Schreibe <code>muenzen(betrag)</code>: Wie viele Stück braucht man <b>mindestens</b> für den Betrag? Benutze <code>while</code>-Schleifen.',
+    tipp: 'Bei 0 € gibt es kein Stück. Und passt ein Betrag genau, darf keine Schleife zu früh aufhören.',
+    funktion: 'muenzen',
+    start: 'def muenzen(betrag):\n    anzahl = 0\n    \n    return anzahl',
+    tests: [{ args: [8], erwartet: 3 }, { args: [14], erwartet: 4 }],
+    versteckt: [{ args: [0], erwartet: 0 }, { args: [5], erwartet: 1 }, { args: [4], erwartet: 2 }, { args: [28], erwartet: 7 }],
+  },
+  {
+    id: 'verkauf', kunde: '🍦 Eisdiele Gletscher', konzept: 'dict', lohn: 85, zeilen: 4,
+    story: 'Nach jedem verkauften Eis soll unser Lager stimmen. Von allein!',
+    aufgabe: 'Schreibe <code>verkaufe(ware, lager)</code>. <code>lager</code> ist ein Wörterbuch (Ware → Anzahl). Ist die Ware da, wird ihre Anzahl um 1 kleiner. Gibt es sie nicht oder ist sie schon bei 0, ändert sich nichts. Gib immer <code>lager</code> zurück.',
+    tipp: 'Die Anzahl darf nie unter 0 fallen, und eine unbekannte Ware darf keinen Fehler geben.',
+    funktion: 'verkaufe',
+    start: 'def verkaufe(ware, lager):\n    \n    return lager',
+    tests: [{ args: ['Vanille', { Vanille: 5, Kirsche: 2 }], erwartet: { Vanille: 4, Kirsche: 2 } }, { args: ['Kirsche', { Kirsche: 1 }], erwartet: { Kirsche: 0 } }],
+    versteckt: [{ args: ['Minze', { Minze: 0 }], erwartet: { Minze: 0 } }, { args: ['Zitrone', { Kirsche: 2 }], erwartet: { Kirsche: 2 } }, { args: ['Vanille', {}], erwartet: {} }],
   },
 
   // ── Nebenjobs ──

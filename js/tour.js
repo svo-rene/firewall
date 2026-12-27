@@ -8,6 +8,7 @@ const TOUR = [
 // Fenster → Hinweis beim ersten Öffnen
 const HINWEISE = {
   'w-ide': '🐍 Hier schreibst du deinen Code. <b>▶ Testen</b> prüft die Beispiele, <b>📤 Abgeben</b> bringt dein Geld. Dein Code wird automatisch gespeichert.',
+  'w-review': '🔍 Hier <b>liest</b> du Code von anderen und wirst dafür bezahlt. Drei Fragen, je zwei Versuche. Auf Anhieb richtig bringt am meisten.',
   'w-suche': '🔎 Du hängst fest? Such nach der Fehlermeldung oder beschreib, was passiert. Hier stehen Tipps, aber keine fertigen Lösungen.',
   'w-bytezon': '🛒 Hier gibt es <b>Waffen</b> und <b>Vorrat</b> gegen Viren. Manches wird erst lieferbar, wenn du den passenden Programmierbegriff gelernt hast.',
   'w-ebit': '🏷️ Hier gibt es gebrauchte <b>Verbesserungen</b>: mehr Leben, Zielhilfe, eine Mauer. Ganz unten: <b>Design</b> für deine Firewall.',

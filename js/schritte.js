@@ -19,7 +19,7 @@ async function schritteStarten(beispiel) {
     return;
   }
   // Schritt 0 ist der Aufruf, danach kommt je Schritt eine ausgeführte Zeile
-  const schritte = [{ zeile: null, werte: lauf.anfang || {}, ausgabe: '' }, ...lauf.schritte];
+  const schritte = [{ zeile: null, werte: lauf.anfang || {}, ausgabe: '', rahmen: 1 }, ...lauf.schritte];
   SPUR_ANSICHT = { lauf, schritte, nr: 0, a, t, code: code.split('\n') };
   erg.innerHTML = `<div class="spur">
     <div class="spur-kopf"><label>👣 <select id="spur-beispiel" aria-label="Beispiel">${a.tests.map((x, i) => `<option value="${i}" ${i === nr ? 'selected' : ''}>${w(`${a.funktion}(${x.args.map(pyRepr).join(', ')})`)}</option>`).join('')}</select></label>
@@ -39,18 +39,26 @@ async function schritteStarten(beispiel) {
   erg.scrollIntoView({ block: 'nearest' });
 }
 
+// Werte derselben Funktion im letzten Schritt davor. Jeder Aufruf hat seine eigenen Variablen.
+function werteVorher(i) {
+  const { schritte } = SPUR_ANSICHT, r = schritte[i].rahmen;
+  for (let k = i - 1; k >= 0; k--) if ((schritte[k].rahmen || 1) === r) return schritte[k].werte;
+  return {};
+}
 // Was ist in diesem Schritt passiert? (ein Satz)
 function schrittSatz(i) {
-  const { schritte, lauf, a, t } = SPUR_ANSICHT, s = schritte[i], vor = i ? schritte[i - 1].werte : {};
+  const { schritte, lauf, a, t } = SPUR_ANSICHT, s = schritte[i], vor = werteVorher(i), innen = s.rahmen > 1; // innen: in einer Hilfsfunktion
   if (!i) return `Die Funktion wird aufgerufen: <code>${w(`${a.funktion}(${t.args.map(pyRepr).join(', ')})`)}</code>`;
   let text;
-  if (s.art === 'for') text = s.drin ? `Nächste Runde: <code>${w(s.name)}</code>${s.werte[s.name] !== undefined ? ` ist jetzt <code>${w(s.werte[s.name])}</code>` : ''}` : 'Es ist nichts mehr übrig, die Schleife ist zu Ende.';
+  if (s.art === 'aufruf') text = `Sprung in deine Funktion: <code>${w(s.name)}</code>`;
+  else if (s.art === 'for') text = s.drin ? `Nächste Runde: <code>${w(s.name)}</code>${s.werte[s.name] !== undefined ? ` ist jetzt <code>${w(s.werte[s.name])}</code>` : ''}` : 'Es ist nichts mehr übrig, die Schleife ist zu Ende.';
   else if (s.art) text = s.drin ? 'Die Bedingung stimmt ✔, es geht eingerückt weiter.' : s.art === 'while' ? 'Die Bedingung stimmt nicht mehr ✘, die Schleife ist zu Ende.' : 'Die Bedingung stimmt nicht ✘, der eingerückte Teil wird übersprungen.';
   else {
     const neu = Object.keys(s.werte).filter(k => s.werte[k] !== vor[k]);
     text = neu.map(k => vor[k] === undefined ? `<code>${w(k)}</code> wird angelegt: <code>${w(s.werte[k])}</code>` : `<code>${w(k)}</code> ändert sich von <code>${w(vor[k])}</code> auf <code>${w(s.werte[k])}</code>`).join('<br>') ||
-      (/^\s*return\b/.test(SPUR_ANSICHT.code[s.zeile - 1] || '') ? 'return: Die Funktion gibt ihr Ergebnis zurück und ist fertig.' : 'Diese Zeile wird ausgeführt.');
+      (/^\s*return\b/.test(SPUR_ANSICHT.code[s.zeile - 1] || '') ? (innen ? '' : 'return: Die Funktion gibt ihr Ergebnis zurück und ist fertig.') : 'Diese Zeile wird ausgeführt.');
   }
+  if (innen && s.rueck !== undefined) text += `${text ? '<br>' : ''}<code>${w(s.in)}</code> ist fertig und gibt <code>${w(s.rueck)}</code> zurück.`;
   if (i === schritte.length - 1) {
     if (lauf.abgebrochen) text += `<div class="spur-ende schlecht">Nach ${lauf.schritte.length} Schritten ist hier Schluss. Hört die Schleife überhaupt irgendwann auf?</div>`;
     else if (lauf.fehler) text += `<div class="spur-ende schlecht">❌ ${fehlerText({ ...lauf, zeile: null })}</div>`;
@@ -75,9 +83,10 @@ function schrittZeigen() {
   document.getElementById('spur-zurueck').disabled = document.getElementById('spur-anfang').disabled = !nr;
   document.getElementById('spur-weiter').disabled = document.getElementById('spur-ende').disabled = nr === schritte.length - 1;
   const namen = []; schritte.forEach(x => Object.keys(x.werte).forEach(k => { if (!namen.includes(k)) namen.push(k); }));
+  const mehrere = schritte.some(x => x.rahmen > 1); // Hilfsfunktionen: dazuschreiben, wo wir gerade sind
   document.getElementById('spur-namen').innerHTML = `<tr><th>Zeile</th>${namen.map(k => `<th>${w(k)}</th>`).join('')}</tr>`;
-  document.getElementById('spur-zeilen').innerHTML = schritte.slice(0, nr + 1).map((x, i) => `<tr class="${i === nr ? 'jetzt' : ''}"><td>${x.zeile || 'Aufruf'}</td>${namen.map(k => {
-    const v = x.werte[k], neu = v !== undefined && (!i || v !== schritte[i - 1].werte[k]);
+  document.getElementById('spur-zeilen').innerHTML = schritte.slice(0, nr + 1).map((x, i) => `<tr class="${i === nr ? 'jetzt' : ''}"><td>${x.zeile ? (mehrere ? `<span class="leise">${w(x.in)}</span> ` : '') + x.zeile : 'Aufruf'}</td>${namen.map(k => {
+    const v = x.werte[k], neu = v !== undefined && (!i || v !== werteVorher(i)[k]);
     return `<td class="${neu ? 'neuwert' : ''}">${v === undefined ? '' : w(v)}</td>`;
   }).join('')}</tr>`).join('');
   const tab = document.querySelector('.spur-tabelle'); tab.scrollTop = tab.scrollHeight;

@@ -92,12 +92,12 @@ function ebitZeigen() {
   });
   box.insertAdjacentHTML('beforeend', `<h3>🎨 Design <span class="leise">(sieht nur gut aus)</span></h3><div class="anprobe"><canvas id="anprobe" width="300" height="220"></canvas><div class="leise">So sieht deine Firewall gerade aus.<br>${matchMedia('(hover: none)').matches ? 'Tippe auf ein Design' : 'Fahr mit der Maus über ein Design'}, um es anzuprobieren.</div></div>`);
   const zeigen = (d) => KB.vorschau(document.getElementById('anprobe'), d);
-  DESIGNS.forEach(u => {
+  DESIGNS.filter(u => u.preis || S.designs.includes(u.id)).forEach(u => {
     const hat = S.designs.includes(u.id), an = S.design[u.art] === u.id;
     const d = document.createElement('div');
     d.className = 'angebot';
     d.innerHTML = `<div class="a-bild">${u.icon}</div>
-      <div class="a-text"><div class="a-name">${u.name}</div><div class="leise">„${u.werbung}“</div><div class="a-verkaeufer">Verkäufer: <b>${u.verkaeufer}</b></div></div>
+      <div class="a-text"><div class="a-name">${u.name}</div><div class="leise">„${u.werbung}“</div><div class="a-verkaeufer">${u.preis ? `Verkäufer: <b>${u.verkaeufer}</b>` : '🏅 Belohnung für ein Abzeichen'}</div></div>
       <div class="a-kauf"><div class="a-preis">${hat ? 'gehört dir' : u.preis + ' 🪙'}</div></div>`;
     const b = document.createElement('button');
     b.textContent = !hat ? 'Sofort-Kaufen' : an ? 'Ablegen' : 'Anlegen';
@@ -115,6 +115,9 @@ function ebitZeigen() {
     d.querySelector('.a-kauf').appendChild(b);
     box.appendChild(d);
   });
+  const zu = DESIGNS.filter(u => !u.preis && !S.designs.includes(u.id)).length;
+  if (zu) box.insertAdjacentHTML('beforeend', `<p class="leise">🏅 ${zu === 1 ? 'Ein weiteres Design gibt' : `${zu} weitere Designs gibt`} es nur als Belohnung für Abzeichen. <button class="klein" data-oeffne="w-abzeichen">Abzeichen ansehen</button></p>`);
+  box.querySelectorAll('[data-oeffne]').forEach(b => b.onclick = () => fensterOeffnen(b.dataset.oeffne));
   zeigen(S.design);
 }
 

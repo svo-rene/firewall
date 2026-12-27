@@ -47,7 +47,7 @@ document.getElementById('profil').onclick = () => profileZeigen();
 profilAnzeigen();
 document.getElementById('abgeben').onclick = () => ausfuehren(true);
 document.getElementById('zuruecksetzen').onclick = () => {
-  if (aktAuftrag && confirm('Code dieses Auftrags auf den Anfang zurücksetzen?')) { editorSetzen(aktAuftrag.start); codeMerken(); }
+  if (aktAuftrag && confirm('Code dieses Auftrags auf den Anfang zurücksetzen?')) { editorSetzen(startCode(aktAuftrag)); codeMerken(); markeSetzen(); document.getElementById('editor').focus(); }
 };
 document.getElementById('stand-sichern').onclick = spielstandSichern;
 document.getElementById('stand-laden').onclick = () => document.getElementById('stand-datei').click();
@@ -73,6 +73,7 @@ else loslegen();
 function loslegen() {
   sessionStorage.setItem('firewall_profil', PROFIL.id);
   tabUebernehmen();
+  if (!BILD) abzeichenPruefen(); // alte Spielstände: was schon geschafft ist, zählt
   if (Math.min(innerWidth, innerHeight) < 600 && innerWidth < 1000) alarm('📱 Etwas eng hier', '<p>Zum Programmieren braucht Firewall Platz. Am besten spielst du am <b>Computer</b> oder auf einem <b>Tablet im Querformat</b>.</p>', [['Trotzdem spielen', starten]], 'info');
   else starten();
 }

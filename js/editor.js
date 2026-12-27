@@ -38,6 +38,15 @@ function schrittZeileZeigen(nr) {
   if (nr && (y < ed.scrollTop || y > ed.scrollTop + ed.clientHeight - 44)) ed.scrollTop = Math.max(0, y - ed.clientHeight / 2);
   editorMalen();
 }
+// Schreibmarke dorthin, wo es weitergeht: in die leere Zeile des Anfangscodes, sonst ans Ende
+function markeSetzen() {
+  const ed = document.getElementById('editor'), v = ed.value, leer = [...v.matchAll(/^[ ]+$/gm)].pop();
+  const p = leer ? leer.index + leer[0].length : v.trimEnd().length;
+  ed.setSelectionRange(p, p); ed.scrollLeft = 0;
+  // langer Code (Großaufträge): so weit rollen, dass die Schreibmarke zu sehen ist
+  const hoehe = parseFloat(getComputedStyle(ed).lineHeight) || 22;
+  ed.scrollTop = Math.max(0, v.slice(0, p).split('\n').length * hoehe - ed.clientHeight * 0.7);
+}
 function editorSetzen(code) { fehlerZeile = schrittZeile = null; document.getElementById('editor').value = code; editorMalen(); }
 function fehlerZeileZeigen(nr) { fehlerZeile = nr || null; editorMalen(); }
 

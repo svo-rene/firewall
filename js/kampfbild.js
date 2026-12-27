@@ -314,12 +314,16 @@ const KB = (() => {
   }
 
   // Kaufbare Designs (Ids wie in spielstand.js)
-  const FLAMME = { normal: ['#ff6b1a', '#ffb03a', '#fff2b0'], blau: ['#1c7ed6', '#4dd2ff', '#e7fbff'], gruen: ['#2b8a3e', '#51e36b', '#e6ffe0'] };
+  const FLAMME = { normal: ['#ff6b1a', '#ffb03a', '#fff2b0'], blau: ['#1c7ed6', '#4dd2ff', '#e7fbff'], gruen: ['#2b8a3e', '#51e36b', '#e6ffe0'],
+    lila: ['#7b2cbf', '#c77dff', '#f3e1ff'], stern: ['#ffd43b', '#fff3bf', '#ffffff'], schwarz: ['#0b0713', '#3b1f5c', '#b197fc'] };
   const STEIN = {
     normal: { fuge: '#4a1a14', loch: '#22100f', farben: ['#c2452d', '#b03d28', '#d0563a'], glanz: 0.14 },
     eis: { fuge: '#4d8fb3', loch: '#1d4a66', farben: ['#a9e2f7', '#8fd2ee', '#c8f0ff'], glanz: 0.5 },
     neon: { fuge: '#120a2a', loch: '#05030d', farben: ['#24124d', '#1c0e40', '#2f1866'], rand: '#e64bff', glanz: 0.2 },
     gold: { fuge: '#7a5200', loch: '#3b2800', farben: ['#ffcf33', '#f2b705', '#ffe07a'], glanz: 0.55 },
+    stahl: { fuge: '#495057', loch: '#212529', farben: ['#adb5bd', '#98a2ab', '#c3cad1'], rand: '#6c757d', glanz: 0.45 },
+    schach: { fuge: '#868e96', loch: '#495057', farben: ['#f8f9fa', '#212529', '#212529'], glanz: 0.2 },
+    lava: { fuge: '#ff6b1a', loch: '#ffd43b', farben: ['#2b1410', '#3a1c15', '#241009'], glanz: 0.1 },
   };
   // hoch: so viel höher rückt das Namensschild · flamme, x: wo die Flamme herauskommt
   const HUT = {
@@ -335,6 +339,25 @@ const KB = (() => {
       c.strokeStyle = '#b37a00'; c.lineWidth = 1.2; c.stroke();
       for (const [x, f] of [[-9, '#e03131'], [0, '#22b8cf'], [9, '#e03131']]) { c.fillStyle = f; kreis(c, x, -39, 2); c.fill(); }
       if (Math.sin(t * 2) > 0.8) { c.fillStyle = '#fff'; kreis(c, -17, -50, 1.8); c.fill(); } } },
+    lupe: { hoch: 10, flamme: 13, x: 0, malen() {
+      c.fillStyle = '#8a6a43'; c.beginPath(); c.arc(0, -36, 14.5, Math.PI, 0); c.fill();
+      c.strokeStyle = '#5c4326'; c.lineWidth = 1; for (const x of [-9, -3, 3, 9]) { c.beginPath(); c.moveTo(x, -36); c.lineTo(x * 0.7, -47.5); c.stroke(); }
+      c.beginPath(); c.moveTo(-13, -41); c.lineTo(13, -41); c.stroke();
+      c.fillStyle = '#6e5232'; c.beginPath(); c.ellipse(17, -35, 8, 3, 0.25, 0, 7); c.fill(); c.beginPath(); c.ellipse(-17, -35, 8, 3, -0.25, 0, 7); c.fill();
+      c.fillStyle = '#c92a2a'; kreis(c, 0, -50, 2.4); c.fill(); } },
+    helm: { hoch: 11, flamme: 14, x: 0, malen() {
+      c.fillStyle = '#ffc107'; c.beginPath(); c.arc(0, -36, 15, Math.PI, 0); c.fill();
+      c.fillStyle = '#e0a800'; rund(c, -21, -38, 42, 4, 2); c.fill(); c.fillStyle = '#fff3c4'; rund(c, -2.5, -51.5, 5, 14, 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(-8, -44, 2, 4, 0.5, 0, 7); c.fill(); } },
+    fuehler: { hoch: 20, flamme: 5, x: 0, malen(t) {
+      c.fillStyle = '#c92a2a'; rund(c, -16, -39, 32, 5, 2.5); c.fill(); c.fillStyle = '#212529'; for (const x of [-10, 0, 10]) { kreis(c, x, -36.5, 1.6); c.fill(); }
+      const n = Math.sin(t * 4) * 1.5; c.strokeStyle = '#212529'; c.lineWidth = 1.8;
+      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(12 * s, -38); c.quadraticCurveTo(13 * s, -52, 19 * s + n, -56); c.stroke(); c.fillStyle = '#c92a2a'; kreis(c, 19 * s + n, -57, 3); c.fill(); } } },
+    doktor: { hoch: 16, flamme: 16, x: 0, malen(t) {
+      c.fillStyle = '#212529'; rund(c, -12, -43, 24, 8, 2); c.fill();
+      c.fillStyle = '#343a40'; c.beginPath(); c.moveTo(0, -53); c.lineTo(23, -46); c.lineTo(0, -39.5); c.lineTo(-23, -46); c.closePath(); c.fill();
+      const n = Math.sin(t * 2.5) * 1.5; c.strokeStyle = '#ffc914'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -46.5); c.lineTo(17, -44); c.lineTo(17 + n, -34); c.stroke();
+      c.fillStyle = '#ffc914'; c.fillRect(15.5 + n, -35, 3, 6); kreis(c, 0, -46.5, 1.6); c.fill(); } },
   };
 
   const FIGUR = {

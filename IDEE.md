@@ -42,7 +42,10 @@ Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man ka
 - **🎲 Zufallsaufträge** (`js/zufall.js`): nach dem Finale, und immer wenn keine Nebenjobs mehr offen sind. 15 Vorlagen mit wechselnden Zahlen, jede Person bekommt andere. Der erste neue Auftrag eines Tages zahlt doppelt.
 - **🌐 Dauerbetrieb**: nach dem Finale kommen endlos Wellen, jede etwas stärker, jede fünfte mit Boss. Der **Rekord** zählt Wellen ohne Niederlage ab Welle 1, „↺ Neuer Lauf“ fängt wieder vorne an. Schon geschaffte Wellen bringen das halbe Kopfgeld.
 - **📜 Bilanz** am Ende: Aufträge, Boni, Kämpfe, gelernte Begriffe und eine **Urkunde** zum Ausdrucken (der Name dafür wird nicht gespeichert).
-- **🔍 Code-Reviews** (`js/reviews.js`): Andere Entwickler schicken ihren Code und bezahlen für das Prüfen. Drei Fragen: Was macht der Code wirklich? Was kommt bei diesem Aufruf heraus? Kann das so raus, oder in welcher Zeile steckt der Fehler? Erst bei der dritten Frage steht da, was verlangt war. Auf Anhieb richtig bringt den vollen Anteil, im zweiten Versuch die Hälfte, danach gibt es die Auflösung ohne Geld. 17 Reviews, 6 davon sind fehlerfrei.
+- **🔍 Code-Reviews** (`js/reviews.js`): Andere Entwickler schicken ihren Code und bezahlen für das Prüfen. Drei Fragen: Was macht der Code wirklich? Was kommt bei diesem Aufruf heraus? Kann das so raus, oder in welcher Zeile steckt der Fehler? Erst bei der dritten Frage steht da, was verlangt war. Jede Frage bringt auf Anhieb ein Viertel des Lohns, im zweiten Versuch nur noch ein Zwanzigstel. Das letzte Viertel gibt es, wenn alle drei sofort stimmen. So lohnt sich Lesen, Raten kaum. Die Antworten sind etwa gleich lang, damit nicht schon die Länge die richtige verrät. 17 Reviews, 6 davon sind fehlerfrei.
+- **🎲 Zufalls-Reviews** (`js/reviews-zufall.js`): kommen, sobald alle offenen Reviews geprüft sind und Listen gelernt wurden. 10 Vorlagen mit wechselnden Zahlen, jede richtig oder mit einem von drei typischen Fehlern. Bezahlt wird ab zwei Antworten auf Anhieb.
+- **🏗️ Großaufträge** (`js/projekte.js`): ein Programm aus drei Funktionen, ab den Wörterbüchern. Der Code wächst von Teil zu Teil mit, und der letzte Teil muss die ersten beiden Funktionen benutzen. Zurzeit: ein Kassenzettel und die Auswertung eines Turniers.
+- **🏅 Abzeichen** (`js/abzeichen.js`): zehn Ziele, zum Beispiel fünf Reviews ohne Fehler oder ein Angriff ohne einen einzigen Treffer. Zu jedem gibt es ein Design, das man nicht kaufen kann.
 - **Nebenjobs**: Alle Aufträge, die nicht in der Kampagne stehen. Jederzeit machbar (sobald man das Konzept kann), bringen nur Geld – damit kommt man nach einer Niederlage weiter.
 
 ## Aufträge (Code-Editor)
@@ -59,10 +62,11 @@ Der Spielstand merkt sich, **was** erledigt ist, nicht die Schrittnummer. Man ka
 - Vor Aufträgen mit `extra: 'texte'` kommt zusätzlich die Karte „Texte untersuchen“ (`in`, `.lower()`, `.startswith()`).
 - **Rückmeldungen**: Fehler stehen in einfachem Deutsch da, darunter klein das Original von Python. Bei falschen Texten ist die Stelle mit dem Unterschied markiert (`js/vergleich.js`). Scheitert ein versteckter Test, gibt es den eigenen Hinweis des Auftrags (`tipp`), ohne die Lösung zu verraten.
 - **Hilfe, die mitwächst** (`js/stufen.js`): ab dem 2. Fehlversuch der erkannte Denkfehler mit Zeile (Diagnose in `js/python-worker.js`, z. B. `return` in der Schleife, Startwert in der Schleife, `or` ohne zweiten Vergleich) oder der Plan in Worten, ab dem 4. ein Gerüst mit Lücken zum Aufklappen. Wer dreimal am selben Randfall scheitert, bekommt die Eingabe verraten.
-- **👣 Schritt für Schritt** (`js/schritte.js`): zeigt nach jeder Zeile die Werte aller Variablen, wie ein Schreibtischtest.
+- **👣 Schritt für Schritt** (`js/schritte.js`): zeigt nach jeder Zeile die Werte aller Variablen, wie ein Schreibtischtest. Ruft der Code eigene Hilfsfunktionen auf, springt die Anzeige mit hinein und wieder zurück.
 - **Editor** (`js/editor.js`): Zeilennummern, Farben, markierte Fehlerzeile. Der Code wird beim Tippen gespeichert.
 - Das Postfach zeigt drei Angebote (neuester Begriff, Fehlersuche, Wiederholung), der Rest ist nach Begriffen eingeklappt.
-- Zurzeit 37 Aufträge: 14 Hauptmissionen und 23 Nebenjobs.
+- Zurzeit 37 Aufträge: 14 Hauptmissionen und 23 Nebenjobs. Dazu 2 Großaufträge mit je drei Teilen.
+- Tippfehler zählen nicht als Fehlversuch. Plan und Gerüst kommen erst, wenn das Ergebnis mehrmals falsch war.
 
 ## Kampf
 
@@ -120,7 +124,7 @@ Waffen-Stufe = Schüsse pro Kampf.
 | 🔐 Verschlüsselung | −15 % Schaden |
 | 🩹 Auto-Patch | +4 Leben zu Beginn jedes Zugs (braucht if) |
 
-**Design** (eBit): Hüte, Flammenfarben und Steine für die Firewall. Nur Aussehen, kein Vorteil.
+**Design** (eBit): Hüte, Flammenfarben und Steine für die Firewall. Nur Aussehen, kein Vorteil. Zehn weitere gibt es nur als Belohnung für Abzeichen.
 
 ### Wirtschaft: warum Geldausgeben spannend bleibt
 

@@ -80,6 +80,18 @@ const STUFEN = {
     'def champion(punkte):\n    bester = None\n    for name in punkte:\n        if bester is None or punkte[name] > ___:\n            bester = ___\n    return bester'],
   bug_bestand: ['Was macht lager[teil], wenn es das Teil gar nicht gibt? Es gibt eine Schreibweise mit Ersatzwert.',
     'def vorrat(teil, lager):\n    return lager.get(___, ___)'],
+  bon_zeile: ['Rechne zuerst aus, wie viele Punkte fehlen: 12 minus die Länge der Ware minus die Länge des Preises. len geht nur bei Texten, also mach aus dem Preis erst einen.',
+    'def bon_zeile(ware, preis):\n    punkte = 12 - len(ware) - len(___)\n    return ware + "." * ___ + ___'],
+  bon_summe: ['Fang bei 0 an. Geh den Korb durch und zähl für jede Ware ihren Preis dazu. Den Preis schlägst du mit preise[ware] nach.',
+    'def bon_summe(korb, preise):\n    geld = 0\n    for ware in ___:\n        geld = geld + ___\n    return geld'],
+  bon: ['Leere Liste anlegen. Für jede Ware im Korb bon_zeile aufrufen und das Ergebnis anhängen. Nach der Schleife noch eine Zeile für die Summe anhängen.',
+    'def bon(korb, preise):\n    zeilen = []\n    for ware in korb:\n        zeilen.append(bon_zeile(ware, ___))\n    zeilen.append(bon_zeile("Summe", ___))\n    return zeilen'],
+  siege_zaehlen: ['Leeres Wörterbuch anlegen. Für jeden Namen: Steht er noch nicht darin, trag ihn mit 0 ein. Danach zähl 1 dazu.',
+    'def siege_zaehlen(spiele):\n    siege = {}\n    for name in spiele:\n        if name not in ___:\n            siege[name] = ___\n        siege[name] = ___\n    return siege'],
+  platz_eins: ['Merk dir den besten Namen und seine Siege. Am Anfang sind das "niemand" und 0. Findest du jemanden mit mehr Siegen, merkst du dir beides neu.',
+    'def platz_eins(siege):\n    bester = "niemand"\n    meiste = 0\n    for name in siege:\n        if ___:\n            bester = ___\n            meiste = ___\n    return bester'],
+  bericht: ['Zuerst siege_zaehlen aufrufen und das Wörterbuch speichern. Dieses Wörterbuch gibst du platz_eins. Die Anzahl der Spiele ist die Länge der Liste.',
+    'def bericht(spiele):\n    siege = ___\n    name = platz_eins(___)\n    return "Platz 1: " + name + ", Spiele: " + str(___)'],
 
   // Zufallsaufträge
   kosten: ['Erst die Anzahl mal den Preis, dann die Grundgebühr dazu.',

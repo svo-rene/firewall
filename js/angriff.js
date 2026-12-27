@@ -298,7 +298,7 @@ function explosion(x, y, wf, schaden, von) {
       let s = schaden * (1 - 0.5 * d / r);
       if (e.team === 'spieler') s *= 1 - 0.15 * lv('schild');
       s = Math.round(s);
-      e.hp = Math.max(0, e.hp - s);
+      e.hp = Math.max(0, e.hp - s); if (s) e.getroffen = true;
       if (von.team === 'spieler' && e.team === 'virus') { S.statistik.schaden += s; if (!e.hp) S.statistik.geloescht++; }
       KB.getroffen(e); TON.treffer(e.team === 'spieler');
       schweben(e.x, e.y - 50, `−${s}`, e.team === 'spieler' ? '#ff6b6b' : '#ffd166', 18 + s / 4);
@@ -459,7 +459,9 @@ function kampfEnde(sieg) {
     if (S.lauf && k.welle > S.rekord) { S.rekord = k.welle; g.neuerRekord = true; }
   } else if (g.schwer) S.schwer.push(k.angriff); }
   if (!sieg && k.welle) S.lauf = false;
+  if (sieg && !g.spieler.getroffen) S.unberuehrt++;
   if (trost) buchen(trost, 'CERT – Computer-Notfallteam', `Aufwandsentschädigung: ${k.angriff}`);
+  abzeichenPruefen();
   speichern();
   setTimeout(() => {
     if (G !== g) return;
@@ -469,7 +471,7 @@ function kampfEnde(sieg) {
     };
     if (sieg) {
       const bericht = `<p>Alle Viren gelöscht. Dein Rechner ist sicher – vorerst.</p>
-        <div class="abrechnung">${g.schwer ? '🔥 Doppeltes' : '🏅'} Kopfgeld: <b>+${lohn} 🪙</b><br><span class="leise">${g.schuesse} Schüsse · ${Math.ceil(g.spieler.hp)} von ${g.spieler.max} Leben übrig${versuch > 1 ? ` · geschafft im ${versuch}. Versuch` : ''}</span></div>` +
+        <div class="abrechnung">${g.schwer ? '🔥 Doppeltes' : '🏅'} Kopfgeld: <b>+${lohn} 🪙</b><br><span class="leise">${g.schuesse} Schüsse · ${Math.ceil(g.spieler.hp)} von ${g.spieler.max} Leben übrig${versuch > 1 ? ` · geschafft im ${versuch}. Versuch` : ''}${g.spieler.getroffen ? '' : '<br>🛡️ Ohne einen einzigen Treffer!'}</span></div>` +
         (k.zielhilfe && lv('zielhilfe') < k.zielhilfe ? '<p class="geliehen">🎯 Die Zielhilfe war nur geliehen. Behalten kannst du sie bei 🏷️ eBit.</p>' : '');
       zu();
       if (k.welle) alarm(`🌐 Welle ${k.welle} geschafft!`, bericht + (g.neuerRekord ? `<div class="rekord">🏆 Neuer Rekord: <b>${S.rekord}</b> ${S.rekord === 1 ? 'Welle' : 'Wellen'} ohne Niederlage!</div>` : ''), [['🛒 Einkaufen', () => fensterOeffnen('w-bytezon')], ['📜 Bilanz', bilanzZeigen], [`⚔️ Welle ${S.welle}`, welleWarnen, 'gross']], 'gut');

@@ -40,6 +40,8 @@ def _syntax(e, code):
     zeilen = code.split('\n')
     nr = _zeile(e) or 1
     z = zeilen[nr - 1].strip() if 0 < nr <= len(zeilen) else ''
+    if re.match(r'def\s+\w+\s*\(\s*["\'\d]', z):
+        return 'In der Klammer nach def stehen Namen, keine Werte. Den Wert bekommt die Funktion erst beim Aufruf.'
     if 'expected an indented block' in msg:
         return 'Nach dem Doppelpunkt fehlt eingerückter Code. Schreib ihn in die Zeile darunter, mit der Tab-Taste eingerückt.'
     if 'unexpected indent' in msg:
@@ -93,7 +95,7 @@ def _klartext(e, code, ns):
         return 'input() brauchst du hier nicht. Niemand sitzt an der Tastatur, der Wert kommt schon durch die Klammer hinter dem Funktionsnamen herein.'
     if isinstance(e, UnboundLocalError):
         m = re.search(r"variable '(\w+)'", s)
-        return f'{m.group(1) if m else "Die Variable"} hat hier noch keinen Wert. Leg sie an, bevor du sie benutzt, zum Beispiel vor der Schleife.'
+        return f'{m.group(1) if m else "Die Variable"} hat hier noch keinen Wert. Leg die Variable an, bevor du sie benutzt, zum Beispiel vor der Schleife.'
     if isinstance(e, NameError):
         n = getattr(e, 'name', None) or ''
         namen = set(re.findall(r'[A-Za-z_]\w*', re.sub(r'#.*|"[^"\n]*"|\'[^\'\n]*\'', '', code))) - {n}
@@ -145,7 +147,20 @@ def _klartext(e, code, ns):
         return 'Dieser Text lässt sich nicht in eine Zahl umwandeln.'
     return 'Hier geht etwas schief.'
 
-def _fehler(e, code, ns):
+def _zeig(v):
+    # wie repr, aber Texte immer in doppelten Anführungszeichen wie im Auftrag
+    if isinstance(v, str): return json.dumps(v, ensure_ascii=False)
+    if type(v) in (list, dict) and '...' in repr(v): return repr(v) # enthält sich selbst
+    if type(v) is list: return '[' + ', '.join(_zeig(x) for x in v) + ']'
+    if type(v) is dict: return '{' + ', '.join(_zeig(k) + ': ' + _zeig(x) for k, x in v.items()) + '}'
+    return repr(v)
+
+def _fehler(e, code, ns, fname=None):
+    if fname and type(e) is NameError and getattr(e, 'name', None) == fname:
+        # gruss("Ada") steht im Code, aber die Funktion fehlt oder kommt erst weiter unten
+        text = 'Diesen Aufruf brauchst du nicht, das Spiel probiert deine Funktion selbst aus. Lösche die Zeile.' if re.search(r'^\s*def\s+' + fname + r'\b', code, re.M) \
+            else f'Hier rufst du {fname} auf, aber diese Funktion gibt es noch nicht. Du sollst sie erst bauen, mit def {fname}(...): am Anfang.'
+        return {'fehler': text, 'zeile': _zeile(e), 'original': 'NameError: ' + str(e)}
     if isinstance(e, _KeinInput): return {'fehler': _klartext(e, code, ns), 'zeile': _zeile(e), 'original': ''}
     msg = e.msg if isinstance(e, SyntaxError) else str(e)
     return {'fehler': _klartext(e, code, ns), 'zeile': _zeile(e), 'original': type(e).__name__ + ': ' + str(msg)}
@@ -165,7 +180,7 @@ def _gleich(a, b):
     return a == b
 
 # ── Typische Denkfehler erkennen, ohne das Programm auszuführen ──
-# Ergebnis: {'hinweise': [{'art', 'zeile', 'text'}], 'benutzt': ['for', 'if', …], 'while': [Zeilen]}
+# Ergebnis: {'hinweise': [{'art', 'zeile', 'text'}], 'benutzt': ['for', 'if', …], 'while': [Zeilen], 'aufrufe': [Funktionen], 'kurzform': [x for x in …]?}
 # Die Hinweise zeigt das Spiel erst, wenn ein Test mehrmals gescheitert ist (siehe stufen.js).
 def _laden(n): return {x.id for x in ast.walk(n) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Load)}
 def _setzt(n):
@@ -191,7 +206,7 @@ def _sammelt(n):
 def _leer(v): return isinstance(v, ast.Constant) or (isinstance(v, ast.List) and not v.elts) or (isinstance(v, ast.Dict) and not v.keys)
 
 def _diagnose(code):
-    res = {'hinweise': [], 'benutzt': [], 'while': []}
+    res = {'hinweise': [], 'benutzt': [], 'while': [], 'aufrufe': [], 'kurzform': False}
     try:
         baum = ast.parse(code)
     except Exception:
@@ -201,6 +216,8 @@ def _diagnose(code):
         for art, typ in (('for', ast.For), ('while', ast.While), ('if', (ast.If, ast.IfExp))):
             if isinstance(n, typ) and art not in res['benutzt']: res['benutzt'].append(art)
         if isinstance(n, ast.While): res['while'].append(n.lineno)
+        if isinstance(n, (ast.ListComp, ast.GeneratorExp, ast.SetComp, ast.DictComp)): res['kurzform'] = True
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id not in res['aufrufe']: res['aufrufe'].append(n.func.id)
     res['while'].sort()
     for f in [n for n in ast.walk(baum) if isinstance(n, ast.FunctionDef)]:
         parameter = [a.arg for a in f.args.args]
@@ -208,7 +225,28 @@ def _diagnose(code):
             if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id in parameter and _leer(n.value):
                 h('fest', n, f'Hier überschreibst du {n.targets[0].id} mit einem festen Wert. Lösche die Zeile: Den Wert bekommt die Funktion beim Aufruf.')
         for p in parameter:
-            if p not in _laden(f): h('parameter', f, f'Du benutzt {p} nirgends. Das Ergebnis soll aber von {p} abhängen.')
+            if p in _laden(f): continue
+            # name steht nur in einem Text: "Hallo, name!"
+            im_text = next((x for x in ast.walk(f) if isinstance(x, ast.Constant) and isinstance(x.value, str) and re.search(r'\b' + p + r'\b', x.value)), None)
+            if im_text is not None and '{' + p + '}' in im_text.value:
+                h('imtext', im_text, f'Damit Python {{{p}}} ersetzt, muss vor dem ersten Anführungszeichen ein f stehen: f"..."')
+            elif im_text is not None:
+                h('imtext', im_text, f'{p} steht hier in Anführungszeichen, für Python sind das nur Buchstaben. Beende den Text davor und hänge {p} mit + an, zum Beispiel: "Guten Tag, " + {p}')
+            else: h('parameter', f, f'Du benutzt {p} nirgends. Das Ergebnis soll aber von {p} abhängen.')
+        gibt = any(isinstance(n, ast.Return) and n.value is not None for n in ast.walk(f))
+        for n in ast.walk(f):
+            # Eine Zeile rechnet etwas aus, aber niemand hebt das Ergebnis auf: ergebnis + i
+            if not isinstance(n, ast.Expr): continue
+            v = n.value
+            if isinstance(v, ast.Compare) and len(v.ops) == 1 and isinstance(v.ops[0], ast.Eq) and isinstance(v.left, ast.Name):
+                h('verpufft', n, f'== vergleicht nur. Zum Speichern brauchst du ein einzelnes Gleichheitszeichen: {v.left.id} = ...')
+            elif isinstance(v, ast.BinOp) or (isinstance(v, ast.Call) and ((isinstance(v.func, ast.Attribute) and v.func.attr in ('lower', 'upper', 'strip', 'replace')) or (isinstance(v.func, ast.Name) and v.func.id in ('round', 'str', 'int', 'len', 'sum', 'sorted')))):
+                links = v
+                while isinstance(links, ast.BinOp): links = links.left
+                if isinstance(links, ast.Call) and isinstance(links.func, ast.Attribute): links = links.func.value
+                name = links.id if isinstance(links, ast.Name) else None
+                if not gibt and n is f.body[-1]: h('verpufft', n, 'Hier wird etwas ausgerechnet, aber nicht zurückgegeben. Es fehlt return am Anfang der Zeile.')
+                else: h('verpufft', n, 'Diese Zeile rechnet etwas aus, merkt sich das Ergebnis aber nicht.' + (f' Speichere es mit {name} = ... am Anfang der Zeile.' if name else ' Speichere es in einer Variable.'))
         for n in ast.walk(f):
             if isinstance(n, ast.BoolOp) and any(isinstance(v, ast.Constant) and not isinstance(v.value, bool) for v in n.values):
                 wort = 'or' if isinstance(n.op, ast.Or) else 'and'
@@ -245,7 +283,7 @@ def _diagnose(code):
                 if not raus and not (set(namen) & aendert):
                     eigene = [x for x in namen if x not in parameter] or namen
                     h('endlos', s, f'In dieser Schleife ändert sich {" oder ".join(eigene)} nie. Deshalb hört sie nicht auf.' if eigene else 'Diese Schleife hört nie auf, denn ihre Bedingung ist immer wahr.')
-    rang = ['fest', 'endlos', 'oder', 'startwert', 'return', 'ersetzt', 'print', 'parameter', 'range']
+    rang = ['fest', 'imtext', 'verpufft', 'endlos', 'oder', 'startwert', 'return', 'ersetzt', 'print', 'parameter', 'range']
     res['hinweise'].sort(key=lambda x: rang.index(x['art']))
     return res
 
@@ -254,8 +292,10 @@ def _diagnose_json(code): return json.dumps(_diagnose(code))
 # ── Schritt für Schritt: jede ausgeführte Zeile mit den Werten danach aufschreiben ──
 class _Genug(BaseException): pass
 def _kurz(v):
-    s = repr(v)
+    s = _zeig(v)
     return s if len(s) <= 60 else s[:57] + '...'
+# Jeder Schritt: {'zeile', 'werte', 'ausgabe', 'in': Name der Funktion, 'rahmen': Nummer des Aufrufs}
+# dazu bei if/while/for 'art' und 'drin', vor dem Sprung in eine eigene Hilfsfunktion 'art': 'aufruf' und 'name', bei return 'rueck'
 def _spur(code, fname, args_json, grenze=300):
     res = {'schritte': [], 'fehler': None, 'zeile': None, 'original': '', 'ergebnis': None, 'abgebrochen': False}
     out, ns = io.StringIO(), {}
@@ -267,45 +307,62 @@ def _spur(code, fname, args_json, grenze=300):
             res['fehler'] = _fehlt(fname, ns)
             return json.dumps(res)
     except Exception as e:
-        res.update(_fehler(e, code, ns))
+        res.update(_fehler(e, code, ns, fname))
         return json.dumps(res)
     koepfe = {}
     for n in ast.walk(ast.parse(code)):
         if isinstance(n, (ast.If, ast.While, ast.For)) and n.body[0].lineno > n.lineno:
             koepfe[n.lineno] = (type(n).__name__.lower(), n.body[0].lineno, n.body[-1].end_lineno, ast.unparse(n.target) if isinstance(n, ast.For) else '')
-    schritte, offen = res['schritte'], {}
+    schritte, offen, nummern, geplatzt = res['schritte'], {}, {}, set()
     out.seek(0); out.truncate()
     werte = lambda fr: {k: _kurz(v) for k, v in fr.f_locals.items() if not callable(v)}
     def fertig(fr, naechste):
-        i = offen.pop(id(fr), None)
-        if i is None: return
-        s = schritte[i]
+        s = offen.pop(id(fr), None)
+        if s is None: return
         s['werte'] = werte(fr); s['ausgabe'] = out.getvalue()[-300:]
         k = koepfe.get(s['zeile'])
         if k:
             drin = naechste is not None and k[1] <= naechste <= k[2]
             s['art'] = k[0]; s['drin'] = drin; s['name'] = k[3]
     def melden(fr, ereignis, arg):
-        if fr.f_code.co_filename != '<dein code>': return None
-        if ereignis == 'line':
+        if fr.f_code.co_filename != '<dein code>' or fr.f_code.co_name.startswith('<'): return None
+        def neu(rahmen, zeile):
+            if len(schritte) >= grenze: raise _Genug()
+            s = {'zeile': zeile, 'werte': {}, 'ausgabe': '', 'in': rahmen.f_code.co_name, 'rahmen': nummern[id(rahmen)]}
+            schritte.append(s); offen[id(rahmen)] = s
+        if ereignis == 'call':
+            nummern[id(fr)] = nummern['n'] = nummern.get('n', 0) + 1; geplatzt.discard(id(fr))
+            # Eine Zeile ruft eine eigene Hilfsfunktion auf: erst der Sprung, dann deren Zeilen, dann der Rest der Zeile
+            oben = fr.f_back
+            while oben and oben.f_code.co_name.startswith('<') and oben.f_code.co_filename == '<dein code>': oben = oben.f_back
+            s = offen.get(id(oben))
+            if s:
+                fertig(oben, None)
+                s['art'] = 'aufruf'; s['name'] = fr.f_code.co_name + '(' + ', '.join(_kurz(fr.f_locals[x]) for x in fr.f_code.co_varnames[:fr.f_code.co_argcount]) + ')'
+        elif ereignis == 'exception': geplatzt.add(id(fr))
+        elif ereignis == 'line':
+            geplatzt.discard(id(fr))
             if not schritte: res['anfang'] = werte(fr)
             fertig(fr, fr.f_lineno)
-            if len(schritte) >= grenze: raise _Genug()
-            offen[id(fr)] = len(schritte)
-            schritte.append({'zeile': fr.f_lineno, 'werte': {}, 'ausgabe': ''})
+            neu(fr, fr.f_lineno)
         elif ereignis == 'return':
-            fertig(fr, None)
+            s = offen.get(id(fr)); fertig(fr, None)
+            if id(fr) in geplatzt: return melden # abgebrochen, es kommt nichts zurück
+            if s: s['rueck'] = _kurz(arg)
+            oben = fr.f_back
+            while oben and oben.f_code.co_name.startswith('<') and oben.f_code.co_filename == '<dein code>': oben = oben.f_back
+            if id(oben) in nummern: neu(oben, oben.f_lineno)
         return melden
     try:
         with contextlib.redirect_stdout(out):
             sys.settrace(melden)
             try: wert = f(*json.loads(args_json))
             finally: sys.settrace(None)
-        res['ergebnis'] = repr(wert)
+        res['ergebnis'] = _zeig(wert)
     except _Genug:
         res['abgebrochen'] = True
     except Exception as e:
-        res.update(_fehler(e, code, ns))
+        res.update(_fehler(e, code, ns, fname))
     return json.dumps(res)
 
 def _pruefe(code, fname, tests_json):
@@ -317,7 +374,7 @@ def _pruefe(code, fname, tests_json):
         with contextlib.redirect_stdout(out):
             exec(compile(code, '<dein code>', 'exec'), ns)
     except Exception as e:
-        res.update(_fehler(e, code, ns))
+        res.update(_fehler(e, code, ns, fname))
         res['ausgabe'] = out.getvalue()[:2000]
         return json.dumps(res)
     f = ns.get(fname)
@@ -328,7 +385,7 @@ def _pruefe(code, fname, tests_json):
         try:
             with contextlib.redirect_stdout(out):
                 got = f(*t['args'])
-            r = {'ok': _gleich(got, t['erwartet']), 'bekommen': repr(got), 'art': type(got).__name__}
+            r = {'ok': _gleich(got, t['erwartet']), 'bekommen': _zeig(got), 'art': type(got).__name__}
             if isinstance(got, str): r['text'] = got[:500]
             elif isinstance(got, (int, float)) and not isinstance(got, bool) and abs(got) < 1e15: r['zahl'] = got
             res['tests'].append(r)

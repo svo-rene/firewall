@@ -71,6 +71,17 @@ const DESIGNS = [
   { id: 'regenbogen', art: 'flamme', icon: '🌈', name: 'Regenbogen-Flamme', preis: 240, verkaeufer: 'rgb_ralf', werbung: 'RGB macht alles schneller. Ehrlich.' },
   { id: 'gold', art: 'stein', icon: '🟨', name: 'Goldbarren', preis: 320, verkaeufer: 'dago_b', werbung: 'Für alle, die es geschafft haben.' },
   { id: 'krone', art: 'hut', icon: '👑', name: 'Krone', preis: 450, verkaeufer: 'koenig_kunde', werbung: 'Der Kunde ist König. Du jetzt auch.' },
+  // Nicht zu kaufen, nur als Belohnung für ein Abzeichen (siehe abzeichen.js)
+  { id: 'lupe', art: 'hut', icon: '🕵️', name: 'Detektivmütze', abzeichen: 'adlerauge', werbung: 'Sieht jeden Fehler, auch bei Nebel.' },
+  { id: 'helm', art: 'hut', icon: '👷', name: 'Bauhelm', abzeichen: 'baustelle', werbung: 'Für alle, die groß bauen.' },
+  { id: 'fuehler', art: 'hut', icon: '🐞', name: 'Käferfühler', abzeichen: 'kaeferjagd', werbung: 'Wer Käfer jagt, muss denken wie ein Käfer.' },
+  { id: 'doktor', art: 'hut', icon: '🎓', name: 'Doktorhut', abzeichen: 'meister', werbung: 'Dr. py. h. c.' },
+  { id: 'lila', art: 'flamme', icon: '🟣', name: 'Lila Flamme', abzeichen: 'randfall', werbung: 'Brennt auch bei 0 und bei leeren Listen.' },
+  { id: 'stern', art: 'flamme', icon: '✨', name: 'Sternenfeuer', abzeichen: 'blitzblank', werbung: 'Sauber verbrannt, ganz ohne Rauch.' },
+  { id: 'schwarz', art: 'flamme', icon: '🖤', name: 'Schattenflamme', abzeichen: 'nerven', werbung: 'Je dunkler, desto heißer.' },
+  { id: 'stahl', art: 'stein', icon: '🔩', name: 'Stahlplatten', abzeichen: 'unberuehrt', werbung: 'Noch kein einziger Kratzer.' },
+  { id: 'schach', art: 'stein', icon: '🏁', name: 'Schachbrett', abzeichen: 'stamm', werbung: 'Immer einen Zug voraus.' },
+  { id: 'lava', art: 'stein', icon: '🌋', name: 'Lavastein', abzeichen: 'wellen', werbung: 'Die Wellen kamen. Die Wellen verdampften.' },
 ];
 
 function upgradePreis(u, stufe) { return Math.round(u.preis * Math.pow(PREIS_ANSTIEG, stufe)); }
@@ -96,11 +107,15 @@ function neuerStand() {
     welleMax: 0,       // höchste geschaffte Welle
     lauf: true,        // im Dauerbetrieb seit Welle 1 noch nicht verloren?
     rekord: 0,         // so viele Wellen am Stück ohne Niederlage
-    reviews: {},       // review-id → {schritt, fehl, punkte}
+    reviews: {},       // review-id → {schritt, fehl, punkte, lohn}
     buchungen: [],     // Kontoauszug: {zeit, betrag, gegen, zweck}
     statistik: { schuesse: 0, schaden: 0, geloescht: 0 },
     zufall: null,      // aktueller Zufallsauftrag: {nr, art, saat, doppelt, tag, zuletzt}
     zufallGeschafft: 0,
+    rvZufall: null,    // aktuelles Zufalls-Review: {nr, art, variante, saat, zuletzt}
+    rvZufallGeschafft: 0, rvZufallPerfekt: 0,
+    abzeichen: [],     // verdiente Abzeichen
+    unberuehrt: 0,     // Angriffe ohne einen einzigen Treffer gewonnen
     hinweise: [],      // Fenster, die beim ersten Öffnen schon erklärt wurden
     tourGesehen: false,
   };

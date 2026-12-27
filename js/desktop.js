@@ -2,8 +2,10 @@
 let zOben = 10;
 
 function fensterOeffnen(id) {
-  const f = document.getElementById(id);
+  const f = document.getElementById(id), aktiv = document.activeElement;
   f.classList.add('offen');
+  // Der Tastatur-Fokus zieht mit um. Sonst tippt man unbemerkt im Editor hinter dem neuen Fenster weiter.
+  if (aktiv && aktiv.closest('.fenster') !== f) { f.tabIndex = -1; f.focus({ preventScroll: true }); }
   f.style.zIndex = ++zOben;
   // Fenster ganz auf den Bildschirm holen (kleine Bildschirme)
   const r = f.getBoundingClientRect(), d = document.getElementById('desktop').clientWidth;
@@ -13,6 +15,7 @@ function fensterOeffnen(id) {
   if (id === 'w-bytezon') bytezonZeigen();
   if (id === 'w-ebit') ebitZeigen();
   if (id === 'w-bank') bankZeigen();
+  if (id === 'w-abzeichen') abzeichenZeigen();
   erstHinweis(id);
   taskleisteZeigen();
 }
@@ -60,7 +63,7 @@ function taskleisteZeigen() {
   document.querySelectorAll('.fenster.offen:not(.alarm-fenster)').forEach(f => {
     const b = document.createElement('button');
     b.textContent = f.dataset.titel;
-    b.onclick = () => { f.style.zIndex = ++zOben; };
+    b.onclick = () => { f.style.zIndex = ++zOben; f.tabIndex = -1; f.focus({ preventScroll: true }); };
     t.appendChild(b);
   });
   document.getElementById('k-credits').textContent = `🪙 ${S.credits}`;
@@ -131,6 +134,7 @@ function postfachZeigen() {
   else if (k && k.angriff) html += `<p class="warnung">⚠️ Virenangriff läuft! Erst abwehren, dann gibt es neue Missionen.</p><button class="gross" onclick="angriffWarnen()">⚠️ Zum Angriff</button>`;
   else html += '<p class="leise">Alle Missionen erledigt! 🏆 Weiter geht es mit 🎲 Zufallsaufträgen und dem 🌐 Dauerbetrieb.</p>';
   html += reviewKarten();
+  html += projektKarten();
   html += '<h3>💼 Nebenjobs <span class="leise">(nur Geld)</span></h3>';
   const top = e.neben.length > 4 ? angebote(e.neben) : e.neben, rest = e.neben.filter(a => !top.includes(a));
   html += top.map(a => karte(a)).join('');
@@ -152,6 +156,7 @@ function postfachZeigen() {
   p.innerHTML = html;
   p.querySelectorAll('.gruppe').forEach(d => d.ontoggle = () => d.open ? postfachOffen.add(d.dataset.gruppe) : postfachOffen.delete(d.dataset.gruppe));
   const zk = document.getElementById('zufall-karte'); if (zk) zk.onclick = zufallOeffnen;
+  const zr = document.getElementById('rv-zufall'); if (zr) zr.onclick = reviewZufallOeffnen;
   p.querySelectorAll('[data-review]').forEach(b => b.onclick = () => reviewOeffnen(b.dataset.review));
   p.querySelectorAll('[data-auftrag]').forEach(b => b.onclick = () => auftragOeffnen(auftragById(b.dataset.auftrag)));
 }

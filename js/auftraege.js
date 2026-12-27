@@ -7,6 +7,7 @@
 // tipp: Hinweis, wenn beim Abgeben ein versteckter Test scheitert (nicht die Lösung verraten).
 // extra: 'texte' → vorher die Erklärkarte „Texte untersuchen“ zeigen (siehe konzepte.js).
 // muss: ['for'] → Das Ergebnis zählt nur, wenn der Code eine dieser Anweisungen benutzt ('for', 'while' oder 'if').
+// Mehrteilige Großaufträge stehen in projekte.js.
 // konzept: wird freigeschaltet, wenn der Auftrag vollständig (sichtbar) gelöst ist.
 
 const KONZEPTE = {
@@ -454,4 +455,4 @@ const AUFTRAEGE = [
   },
 ];
 
-function auftragById(id) { return String(id).startsWith('zufall-') ? zufallAktuell() : AUFTRAEGE.find(a => a.id === id); }
+function auftragById(id) { return String(id).startsWith('zufall-') ? zufallAktuell() : AUFTRAEGE.find(a => a.id === id) || projektTeile().find(a => a.id === id); }

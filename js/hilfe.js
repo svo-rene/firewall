@@ -443,30 +443,134 @@ for z in [1, 2, 3, 4]:
         gerade.append(z)
 # [2, 4]</pre>`,
   },
+  {
+    frage: 'Mein Programm geht nicht – wo fange ich an?',
+    stichworte: ['geht nicht', 'funktioniert nicht', 'klappt nicht', 'läuft nicht', 'stimmt nicht', 'kaputt', 'falsch', 'komme nicht weiter', 'was tun', 'fehler', 'problem'],
+    themen: ['start'],
+    autor: 'py_oma', punkte: 2750,
+    antwort: `Geh der Reihe nach vor:
+<ol><li>Steht da ein <b>roter Kasten</b> mit einer Zeilennummer? Dann schau dir genau diese Zeile an und die darüber.</li>
+<li>Kein Fehler, aber falsches Ergebnis? Vergleiche „erwartet“ und „bekommen“ Zeichen für Zeichen.</li>
+<li>Drücke <b>👣 Schritt für Schritt</b>. Da siehst du nach jeder Zeile, was in den Variablen steht.</li>
+<li>Lies die Aufgabe noch einmal. Wie heißt die Funktion, was kommt hinein, was soll herauskommen?</li></ol>
+Ändere immer nur <b>eine</b> Sache und teste dann wieder.`,
+  },
+  {
+    frage: 'Wie setze ich den Wert einer Variable in einen Text ein?',
+    stichworte: ['einsetzen', 'name in text', 'variable in text', 'einfügen', 'platzhalter', 'text', 'name', 'f-string', 'geschweifte klammer', 'anführungszeichen'],
+    themen: ['start'],
+    autor: 'f_string_fan', punkte: 1730,
+    antwort: `In Anführungszeichen steht reiner Text. Python schaut dort nicht nach Variablen:
+<pre>tier = "Katze"
+"Das ist eine tier."          # Das ist eine tier.
+"Das ist eine " + tier + "."  # Das ist eine Katze.
+f"Das ist eine {tier}."       # geht auch: f davor, Name in { }</pre>
+Mach also den Text vor der Variable zu, hänge sie mit <code>+</code> an und mach danach einen neuen Text auf.`,
+  },
+  {
+    frage: 'Wie ändere ich einen Wert im Wörterbuch?',
+    stichworte: ['wörterbuch', 'dict', 'ändern', 'eintragen', 'hinzufügen', 'neuer eintrag', 'überschreiben', 'wert setzen', 'löschen'],
+    themen: ['dict', 'woerter_zaehlen', 'bug_bestand'],
+    autor: 'krypto_karl', punkte: 920,
+    antwort: `Schlüssel in eckige Klammern, dann zuweisen. Gibt es den Schlüssel noch nicht, wird er angelegt:
+<pre>alter = {"Ada": 15}
+alter["Ada"] = 16              # ändern
+alter["Ben"] = 14              # neu eintragen
+alter["Ada"] = alter["Ada"] + 1   # um 1 erhöhen
+del alter["Ben"]               # löschen</pre>`,
+  },
+  {
+    frage: 'Wie komme ich an das erste oder letzte Element einer Liste?',
+    stichworte: ['liste', 'element', 'letztes', 'erstes', 'letzte', 'erste', 'index', 'position', 'stelle', '-1', 'eckige klammer'],
+    themen: ['listen', 'maximum'],
+    autor: 'range_ranger', punkte: 1080,
+    antwort: `Mit der Nummer in eckigen Klammern. Python zählt ab <b>0</b>:
+<pre>farben = ["rot", "grün", "blau"]
+farben[0]                 # "rot"   (das erste)
+farben[-1]                # "blau"  (das letzte)
+farben[len(farben) - 1]   # auch das letzte</pre>
+Bei einer leeren Liste gibt das einen IndexError. Mit Texten geht es genauso: <code>"Hallo"[0]</code> ist <code>"H"</code>.`,
+  },
+  {
+    frage: 'Wie mache ich eine Variable um 1 größer oder kleiner?',
+    stichworte: ['um 1 kleiner', 'um 1 größer', 'eins mehr', 'eins weniger', 'erhöhen', 'verringern', 'abziehen', 'wert ändern', 'variable', 'hochzählen', 'runterzählen', '-=', '+=', 'kleiner', 'größer'],
+    themen: ['for', 'while', 'sparschwein'],
+    autor: 'py_oma', punkte: 1340,
+    antwort: `Rechne mit dem alten Wert und <b>speichere</b> das Ergebnis unter demselben Namen:
+<pre>leben = 5
+leben = leben - 1    # jetzt 4
+leben -= 1           # Kurzform, jetzt 3
+leben - 1            # ändert nichts! Das Ergebnis geht verloren.</pre>
+Ohne <code>=</code> merkt sich Python nichts.`,
+  },
+  {
+    frage: 'Wie schreibe ich eine Schleife?',
+    stichworte: ['schleife', 'eine schleife', 'wiederholen', 'mehrmals', 'wiederholung', 'for', 'while', 'durchlauf', 'immer wieder'],
+    themen: ['for'],
+    autor: 'lehrer_lempel', punkte: 2120,
+    antwort: `Weißt du, wie oft? Dann <code>for</code>. Was eingerückt ist, wird wiederholt:
+<pre>for i in range(3):
+    print("Hallo")      # dreimal
+print("fertig")         # einmal, nach der Schleife</pre>
+<code>i</code> ist dabei erst 0, dann 1, dann 2. Weißt du nur, <b>wann Schluss ist</b>, nimm <code>while</code>:
+<pre>energie = 10
+while energie > 0:
+    energie = energie - 3</pre>
+<b>Kurzschreibweisen</b> wie <code>sum(i for i in ...)</code> gibt es auch. Verlangt jemand eine Schleife, ist aber die lange Form mit eigener Zeile gemeint.`,
+  },
+  {
+    frage: 'Wie rufe ich eine Funktion in einer anderen Funktion auf?',
+    stichworte: ['funktion aufrufen', 'aufruf', 'aufrufen', 'hilfsfunktion', 'andere funktion', 'mehrere funktionen', 'wiederverwenden', 'def'],
+    themen: ['bon', 'bericht'],
+    autor: 'clean_coder', punkte: 1290,
+    antwort: `Name, Klammern, Werte. Was die Funktion zurückgibt, kannst du gleich weiterverwenden:
+<pre>def flaeche(a, b):
+    return a * b
+
+def streichen(a, b):
+    liter = flaeche(a, b) / 10
+    return round(liter, 1)</pre>
+Beide <code>def</code> stehen ganz links. Und gib einer Variable nie denselben Namen wie einer Funktion, sonst findet Python die Funktion nicht mehr.`,
+  },
 ];
 
 // ── Suche ──
-const STOPPWOERTER = new Set(['der', 'die', 'das', 'ein', 'eine', 'und', 'oder', 'ich', 'mein', 'meine', 'wie', 'was', 'ist', 'nicht', 'mit', 'in', 'zu', 'man',
+const STOPPWOERTER = new Set(['der', 'die', 'das', 'ein', 'eine', 'und', 'oder', 'ich', 'mein', 'meine', 'wie', 'was', 'ist', 'nicht', 'mit', 'in', 'zu', 'man', 'im', 'einen', 'einer', 'eines', 'einem', 'meinem', 'meiner', 'meinen', 'um', 'am', 'komme', 'soll', 'muss', 'will', 'wenn', 'da', 'an',
   'nur', 'bei', 'auf', 'den', 'dem', 'es', 'hilfe', 'python', 'funktioniert', 'geht', 'warum', 'wieso', 'kann', 'mache', 'mach', 'bitte', 'mir', 'von', 'für', 'mal']);
 
 function norm(s) {
   return s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
 }
 
+// Wortstamm, grob: „letztes“, „letzte“ und „letzten“ sollen dasselbe finden
+const stamm = (x) => x.length > 5 ? x.replace(/(ern|en|er|es|em|e|n|s)$/, '') : x;
+const suchWoerter = (s) => norm(s).split(/[^a-z0-9=<>%+\-:]+/).filter(Boolean);
+let SUCHLISTE = null; // je Eintrag: Wörter der Frage, Stichwörter und mehrteilige Stichwörter
+
 function suchen(anfrage) {
-  const woerter = norm(anfrage).split(/[^a-z0-9=<>%+\-:]+/).filter(w => w.length > 1 && !STOPPWOERTER.has(w) || ['=', '%', 'in'].includes(w));
-  const ctx = suchKontext();
-  return HILFE.map(h => {
-    const sw = h.stichworte.map(norm), text = norm(h.frage + ' ' + h.stichworte.join(' '));
-    let p = 0;
-    for (const w of woerter) {
-      if (sw.includes(w)) p += 3;
-      else if (sw.some(s => s.includes(w) || (w.length > 3 && w.includes(s)))) p += 2;
-      else if (text.includes(w)) p += 1;
-    }
-    if (p > 0 && h.themen.some(t => ctx.includes(t))) p += 1;
-    return { h, p };
-  }).filter(x => x.p > 0).sort((a, b) => b.p - a.p).slice(0, 7).map(x => x.h);
+  SUCHLISTE = SUCHLISTE || HILFE.map(h => ({ h, frage: suchWoerter(h.frage), sw: h.stichworte.flatMap(suchWoerter), ganze: h.stichworte.map(norm) }));
+  const alles = ` ${suchWoerter(anfrage).join(' ')} `, ctx = suchKontext();
+  const woerter = suchWoerter(anfrage).filter(x => (x.length > 1 && !STOPPWOERTER.has(x)) || ['=', '%', 'in'].includes(x));
+  // Wie gut passt ein gesuchtes Wort? genau 3, gleicher Stamm 2.5, Wortanfang 2, irgendwo darin 1
+  const guete = (x, liste) => Math.max(0, ...liste.map(y => y === x ? 3 : STOPPWOERTER.has(y) ? 0 : stamm(y) === stamm(x) ? 2.5 : Math.min(x.length, y.length) > 3 && (y.startsWith(x) || x.startsWith(y)) ? 2 : x.length > 3 && y.includes(x) ? 1 : 0));
+  const passt = SUCHLISTE.map(e => woerter.map(x => Math.max(guete(x, e.sw), guete(x, e.frage) * 0.9)));
+  // seltene Wörter sagen mehr aus als „liste“ oder „text“
+  const wert = woerter.map((x, i) => Math.log(1 + HILFE.length / (1 + passt.filter(p => p[i] >= 2).length)));
+  const treffer = SUCHLISTE.map((e, n) => {
+    let p = passt[n].reduce((s, g, i) => s + g * wert[i], 0);
+    for (const g of e.ganze) if (g.includes(' ') && alles.includes(` ${g} `)) p += 6; // „geht nicht“, „um 1 kleiner“
+    if (p > 0 && e.h.themen.some(t => ctx.includes(t))) p += 1;
+    return { h: e.h, p };
+  }).filter(x => x.p > 0).sort((a, b) => b.p - a.p);
+  const liste = treffer.filter(x => x.p > treffer[0].p * 0.25).slice(0, 7).map(x => x.h);
+  return liste.length ? liste : ausAuftraegen(woerter);
+}
+
+// Nichts gefunden, aber das Wort kommt in einem Auftrag vor („Münzen“)? Dann das zeigen, was dort hilft.
+function ausAuftraegen(woerter) {
+  const lang = woerter.filter(x => x.length > 3);
+  const a = [aktAuftrag, ...AUFTRAEGE, ...projektTeile()].find(x => x && (x === aktAuftrag || kann(x.konzept)) && lang.some(l => norm(`${x.kunde} ${x.story} ${x.aufgabe}`).includes(stamm(l))));
+  return a ? [...new Set([a.id, a.konzept].flatMap(t => HILFE.filter(h => h.themen.includes(t))))].slice(0, 5) : [];
 }
 
 function suchKontext() {
@@ -531,6 +635,7 @@ function suchVorschlagFuer(res) {
     if (/fehlt ein Doppelpunkt/.test(f)) return 'SyntaxError doppelpunkt';
     return 'SyntaxError invalid syntax';
   }
+  if (/def \w+\(\.\.\.\)|Diesen Aufruf brauchst du nicht/.test(res.fehler || '')) return null; // die Meldung sagt schon alles
   if (/NameError/.test(f)) return 'NameError not defined';
   if (/concatenate/.test(f)) return 'text und zahl verbinden';
   if (/KeyError/.test(f)) return 'KeyError wörterbuch';
@@ -539,7 +644,7 @@ function suchVorschlagFuer(res) {
   // Kein Fehler, aber falsche Ergebnisse: nach dem erkannten Denkfehler suchen
   const falsch = (res.tests || []).filter(t => !t.ok);
   const art = falsch.length && res.diagnose && (res.diagnose.hinweise[0] || {}).art;
-  const suche = { return: 'funktion hört nach dem ersten schleifendurchlauf auf', range: 'schleife hört eins zu früh auf', startwert: 'in einer schleife alles zusammen addieren', ersetzt: 'in einer schleife alles zusammen addieren', oder: 'mehrere vergleiche mit or' };
+  const suche = { imtext: 'name in text einsetzen', verpufft: 'variable um 1 größer machen', return: 'funktion hört nach dem ersten schleifendurchlauf auf', range: 'schleife hört eins zu früh auf', startwert: 'in einer schleife alles zusammen addieren', ersetzt: 'in einer schleife alles zusammen addieren', oder: 'mehrere vergleiche mit or' };
   if (suche[art]) return suche[art];
   if (falsch.length && falsch[0].bekommen === 'None') return 'meine funktion gibt nur None zurück';
   return null;

@@ -19,6 +19,7 @@ _DE = {
     'TypeError': 'Falscher Datentyp',
     'ZeroDivisionError': 'Division durch null',
     'IndexError': 'Index außerhalb der Liste',
+    'KeyError': 'Schlüssel nicht im Wörterbuch',
     'AttributeError': 'Unbekannte Methode/Eigenschaft',
     'ValueError': 'Ungültiger Wert',
     'UnboundLocalError': 'Variable vor der Zuweisung benutzt',

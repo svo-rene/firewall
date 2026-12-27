@@ -12,7 +12,7 @@ Du bist Freelancer und programmierst Aufträge für Kunden in Python. Der Lohn l
 
 ## Für Lehrkräfte
 
-Die Reihenfolge aus Missionen und Angriffen steht in [`js/kampagne.js`](js/kampagne.js) und lässt sich dort leicht ändern. Die Aufträge stehen in [`js/auftraege.js`](js/auftraege.js). Mehr zur Idee: [IDEE.md](IDEE.md).
+Die Reihenfolge aus Missionen und Angriffen steht in [`js/kampagne.js`](js/kampagne.js) und lässt sich dort leicht ändern. Die Aufträge stehen in [`js/auftraege.js`](js/auftraege.js). Zu viel oder zu wenig Geld im Spiel? Ganz oben in [`js/spielstand.js`](js/spielstand.js) stehen `LOHN_FAKTOR` und `PREIS_ANSTIEG`. Nach dem Finale zeigt das Spiel eine Bilanz und druckt auf Wunsch eine Urkunde; der eingetippte Name wird nicht gespeichert. Mehr zur Idee: [IDEE.md](IDEE.md).
 
 ## Lokal starten
 

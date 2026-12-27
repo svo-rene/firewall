@@ -2,29 +2,40 @@
 // Gezeichnet wird in kampfbild.js, der Ton steht in ton.js.
 // Teams sind allgemein gehalten ('spieler' / 'virus'), damit später ein 2-Spieler-Modus dazukommen kann.
 
+// treffer: so nah muss ein Schuss für einen direkten Treffer vorbeikommen · schwebt: Höhe über dem Boden
 const GEGNER_TYPEN = {
-  spam: { name: 'Spam-Bot', icon: '✉️', hp: 50, farbe: '#ff9f43', ungenau: 3, laufen: 0,
+  spam: { name: 'Spam-Bot', icon: '✉️', hp: 50, farbe: '#ff9f43', ungenau: 3, laufen: 0, info: 'schießt zweimal, aber ungenau',
     waffe: { name: 'Spamflut', schaden: 12, radius: 22, anzahl: 2 } },
-  wurm: { name: 'Wurm', icon: '🐛', hp: 70, farbe: '#d65cff', ungenau: 1, laufen: 110,
+  wurm: { name: 'Wurm', icon: '🐛', hp: 70, farbe: '#d65cff', ungenau: 1, laufen: 110, info: 'kriecht jede Runde näher',
     waffe: { name: 'Wurmloch', schaden: 22, radius: 30 } },
-  trojaner: { name: 'Trojaner', icon: '🐴', hp: 70, farbe: '#ff4757', ungenau: -2, laufen: 40,
+  popup: { name: 'Pop-up', icon: '🪟', hp: 40, farbe: '#4dabf7', ungenau: 3, laufen: 0, schwebt: 120, treffer: 24, info: 'schwebt in der Luft',
+    waffe: { name: 'Werbebanner', schaden: 14, radius: 24 } },
+  bot: { name: 'Bot', icon: '🤖', hp: 24, farbe: '#a9e34b', ungenau: 4, laufen: 30, treffer: 13, info: 'klein, aber nie allein',
+    waffe: { name: 'Anfrage', schaden: 9, radius: 20 } },
+  trojaner: { name: 'Trojaner', icon: '🐴', hp: 70, farbe: '#ff4757', ungenau: -2, laufen: 40, info: 'zielt sehr genau',
     waffe: { name: 'Hintertür', schaden: 28, radius: 34 } },
-  ransomware: { name: 'Ransomware', icon: '🔒', hp: 200, farbe: '#b3001b', ungenau: 0, laufen: 0, gross: true,
+  ransomware: { name: 'Ransomware', icon: '🔒', hp: 200, farbe: '#b3001b', ungenau: 0, laufen: 0, gross: true, treffer: 24, info: 'Boss mit riesiger Explosion',
     waffe: { name: 'Verschlüsselungsbombe', schaden: 38, radius: 60 } },
 };
+
+// Nach jeder Niederlage werden die Viren 10 % schwächer (höchstens 50 %), damit niemand festhängt.
+function lernRabatt(versuche) { return Math.max(0.5, 1 - 0.1 * versuche); }
+// 🔥 Schwere Stufe: freiwillig, für alle mit guter Ausrüstung
+const SCHWER = { haerte: 1.4, staerke: 1, lohn: 2 };
+const VORSPULEN = 3; // so viel schneller laufen die Züge der Viren mit ⏩ oder gedrückter Leertaste
 
 const GRAV = 320;
 let VMAX = 820; // wird beim Start an die Bildschirmbreite angepasst (Kraft 100 bei 45° ≈ ganze Breite)
 let B = 960, H = 600;
 let G = null;
-const tasten = {};
+let tempo = localStorage.getItem('firewall_tempo') === 'schnell';
 
 addEventListener('keydown', e => {
   if (!G || G.ende || document.activeElement && ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName) && document.activeElement.type !== 'range') return;
   const k = e.key.toLowerCase();
-  tasten[k] = true;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-  if (k === ' ' && spielerAmZug()) feuern();
+  // Leertaste: am eigenen Zug feuern, sonst gedrückt halten zum Vorspulen (Halten löst nie einen Schuss aus)
+  if (k === ' ') { if (!spielerAmZug()) G.vor = true; else if (!e.repeat) feuern(); }
   // Pfeiltasten: jeder Druck (auch gedrückt halten = Tastenwiederholung) ändert um 1
   if (spielerAmZug() && k.startsWith('arrow')) {
     const s = G.spieler;
@@ -34,13 +45,13 @@ addEventListener('keydown', e => {
     if (k === 'arrowleft') s.kraft = Math.max(10, Math.round(s.kraft) - 1);
     reglerSetzen();
   }
-  // Zifferntasten 1–5: Waffe wählen
+  // Zifferntasten: Waffe wählen
   if (/^[1-9]$/.test(k) && spielerAmZug()) {
     const b = document.querySelectorAll('#k-waffen button')[+k - 1];
     if (b) b.click();
   }
 });
-addEventListener('keyup', e => { tasten[e.key.toLowerCase()] = false; });
+addEventListener('keyup', e => { if (e.key === ' ' && G) G.vor = false; });
 
 // ── Gelände (Höhenkarte: top[x] = y der Oberfläche) ──
 function gelaendeErzeugen() {
@@ -83,30 +94,33 @@ function krater(cx, cy, r) {
 }
 
 // ── Start ──
-function angriffStarten() {
-  const k = aktSchritt(); if (!k || !k.angriff) return;
+function angriffStarten(k = aktSchritt(), schwer = false) {
+  if (!k || !k.angriff) return;
   document.querySelectorAll('.fenster.offen').forEach(f => f.classList.remove('offen'));
   taskleisteZeigen();
   document.getElementById('spielfeld').hidden = false; document.getElementById('kampf-panel').hidden = false;
-  waffenLeisteZeigen();
+  waffenLeisteZeigen(); vorratZeigen(); tempoZeigen();
   document.getElementById('icons').hidden = true;
   ({ b: B, h: H } = KB.platz()); // Spielwelt = freie Fläche über der Bedienleiste
   VMAX = Math.sqrt(B * GRAV) * 1.05;
 
-  G = { k, staerke: k.staerke || 1, einheiten: [], geschosse: [], warteschuesse: [], mauer: null,
-    wind: 0, zug: -1, phase: 'start', pause: 0, ende: false, waffe: 'ping', munition: {} };
+  G = { k, schwer, staerke: schwer ? Math.max(k.staerke, Math.min(3, k.staerke + SCHWER.staerke)) : k.staerke || 1, einheiten: [], geschosse: [], warteschuesse: [], mauer: null,
+    wind: null, dran: 'virus', bahn: null, schuesse: 0, phase: 'start', pause: 0, ende: false, waffe: 'ping', munition: {} };
   WAFFEN.forEach(wf => { G.munition[wf.id] = wf.max ? lv(wf.id) : Infinity; });
   G.top = gelaendeErzeugen();
 
+  // mehr Leben und mehr Schaden für die Viren
+  const leben = G.haerte = (k.haerte || 1) * (schwer ? SCHWER.haerte : lernRabatt(S.versuche[k.angriff] || 0));
   const maxHp = 100 + 25 * lv('speicher');
   const sp = { team: 'spieler', name: 'Firewall', icon: '🔥', farbe: '#0ff', x: B * 0.12, hp: maxHp, max: maxHp, blick: 1, winkel: 45, kraft: 60 };
   G.einheiten.push(sp); G.spieler = sp;
   k.gegner.forEach((typ, i) => {
     const T = GEGNER_TYPEN[typ], n = k.gegner.length;
     const x = B * (n === 1 ? 0.82 : 0.6 + 0.32 * i / (n - 1));
-    G.einheiten.push({ team: 'virus', typ, name: T.name, icon: T.icon, farbe: T.farbe, x, hp: T.hp, max: T.hp, blick: -1, winkel: 45, kraft: 60, gross: T.gross });
+    G.einheiten.push({ team: 'virus', typ, name: T.name, icon: T.icon, farbe: T.farbe, x, hp: Math.round(T.hp * leben), max: Math.round(T.hp * leben),
+      blick: -1, winkel: 45, kraft: 60, gross: T.gross, schwebt: T.schwebt, treffer: T.treffer });
   });
-  G.einheiten.forEach(e => { ebnen(e.x, 14); e.y = hoehe(e.x); e.vy = 0; });
+  G.einheiten.forEach(e => { ebnen(e.x, 14); e.y = e.schwebt ? Math.max(80, hoehe(e.x) - e.schwebt) : hoehe(e.x); e.vy = 0; });
   freieSchussbahn(sp);
   if (lv('mauer')) mauerBauen(sp, lv('mauer'));
   sp.y = hoehe(sp.x);
@@ -118,34 +132,75 @@ function angriffStarten() {
   const schritt = (jetzt) => {
     if (G !== meinG) return;
     const dt = Math.min(0.033, Math.max(0, jetzt - letzt) / 1000); KB.messen(jetzt - letzt); letzt = jetzt;
-    if (!G.ende) kampfUpdate(dt);
-    KB.update(dt); KB.zeichnen();
+    for (let i = 0; i < VORSPULEN; i++) {
+      if (i && (spielerAmZug() || !(G.vor || tempo))) break;
+      if (!G.ende) kampfUpdate(dt);
+      KB.update(dt);
+    }
+    KB.zeichnen();
     requestAnimationFrame(schritt);
   };
   requestAnimationFrame(schritt);
 }
 
 function lebend(team) { return G.einheiten.filter(e => e.hp > 0 && (!team || e.team === team)); }
-function amZug() { return G.einheiten[G.zug]; }
-function spielerAmZug() { return G && !G.ende && G.phase === 'zielen' && amZug() && amZug().team === 'spieler'; }
+function istDran(e) { return !G.ende && e.hp > 0 && e.team === G.dran; }
+function spielerAmZug() { return !!G && !G.ende && G.phase === 'zielen'; }
 
+// Es wechseln sich ab: ein Zug der Firewall, dann ein gemeinsamer Zug aller Viren.
 function naechsterZug() {
   if (!lebend('virus').length) return kampfEnde(true);
   if (!lebend('spieler').length) return kampfEnde(false);
-  do { G.zug = (G.zug + 1) % G.einheiten.length; } while (G.einheiten[G.zug].hp <= 0);
-  const e = amZug();
-  // Wind erst ab Stärke 2 (die ersten Angriffe sind windstill)
-  G.wind = G.staerke < 2 ? 0 : Math.round((Math.random() * 2 - 1) * (0.2 * G.staerke) * 10) / 10;
-  G.laufRest = e.team === 'spieler' ? 0 : GEGNER_TYPEN[e.typ].laufen; // nur Viren bewegen sich (der Wurm kriecht heran)
-  if (e.team === 'spieler') {
-    if (lv('patch') && e.hp < e.max) { const h = Math.min(e.max - e.hp, 8 * lv('patch')); e.hp += h; schweben(e.x, e.y - 40, `🩹 +${h}`, '#8ce99a'); }
+  G.dran = G.dran === 'spieler' ? 'virus' : 'spieler';
+  if (G.dran === 'spieler') {
+    const e = G.spieler;
+    windDrehen(); G.tarnung = false;
+    if (lv('patch') && e.hp < e.max) heilen(4 * lv('patch'), '🩹');
     G.phase = 'zielen';
     if (!G.munition[G.waffe]) G.waffe = 'ping';
     reglerSetzen();
+  } else if (G.schlaf) {
+    G.schlaf = false; G.phase = 'warten'; G.pause = 1;
+    lebend('virus').forEach(e => schweben(e.x, e.y - 50, '💤', '#fff'));
   } else {
-    G.phase = 'ki'; G.pause = 0.8; G.kiPlan = null;
+    G.phase = 'ki';
+    lebend('virus').forEach((e, i) => { e.ki = { pause: 0.3 + i * 0.4, laufRest: GEGNER_TYPEN[e.typ].laufen, plan: null, fertig: false }; });
   }
   panelZeigen();
+}
+
+// Wind erst ab Stärke 2. Er dreht nur langsam, damit man aus dem letzten Schuss lernen kann.
+function windDrehen() {
+  const max = G.staerke < 2 ? 0 : 0.2 * G.staerke, z = Math.random() * 2 - 1;
+  const neu = G.wind === null ? z * max : G.wind + z * 0.2;
+  G.wind = Math.round(Math.max(-max, Math.min(max, neu)) * 10) / 10 || 0;
+}
+
+function heilen(wert, icon) {
+  const e = G.spieler, h = Math.min(e.max - e.hp, wert);
+  if (h <= 0) return;
+  e.hp += h; schweben(e.x, e.y - 40, `${icon} +${h}`, '#8ce99a');
+}
+
+// ── Vorrat: Backup, VPN-Tarnung, sleep(1) ──
+function vorratZeigen() {
+  const box = document.getElementById('k-vorrat');
+  box.innerHTML = '';
+  VORRAT.filter(v => S.vorrat[v.id]).forEach(v => {
+    const b = document.createElement('button');
+    b.innerHTML = `${v.icon}<small>${S.vorrat[v.id]}</small>`; b.title = `${v.name}: ${v.text}`;
+    b.dataset.vorrat = v.id;
+    b.onclick = () => { b.blur(); vorratNutzen(v.id); };
+    box.appendChild(b);
+  });
+}
+function vorratNutzen(id) {
+  if (!spielerAmZug() || !S.vorrat[id]) return;
+  const e = G.spieler;
+  if (id === 'backup') { if (e.hp >= e.max) return schweben(e.x, e.y - 50, 'Volles Leben!', '#fff'); heilen(50, '💽'); }
+  if (id === 'vpn') { if (G.tarnung) return; G.tarnung = true; schweben(e.x, e.y - 50, '🕶️ getarnt', '#b197fc'); }
+  if (id === 'sleep') { if (G.schlaf) return; G.schlaf = true; lebend('virus').forEach(v => schweben(v.x, v.y - 50, 'sleep(1)', '#7df9ff')); }
+  S.vorrat[id]--; speichern(); TON.vorrat(); vorratZeigen(); panelZeigen();
 }
 
 // ── Panel ──
@@ -161,8 +216,8 @@ function waffenLeisteZeigen() {
   });
 }
 function panelZeigen() {
-  const e = amZug(), sp = e && e.team === 'spieler';
-  document.getElementById('k-zug').innerHTML = sp ? '🔥 <b>Dein Zug</b>' : `${e.icon} <b>${e.name}</b> …`;
+  const sp = spielerAmZug(), viren = lebend('virus');
+  document.getElementById('k-zug').innerHTML = G.dran === 'spieler' ? '🔥 <b>Dein Zug</b>' : viren.length === 1 ? `${viren[0].icon} <b>${viren[0].name}</b> …` : '🦠 <b>Viren</b> greifen an …';
   document.querySelectorAll('#k-waffen button').forEach(b => {
     const wf = WAFFEN.find(x => x.id === b.dataset.waffe), m = G.munition[wf.id];
     b.innerHTML = `${wf.icon}<small>${m === Infinity ? '∞' : m}</small>`;
@@ -170,6 +225,7 @@ function panelZeigen() {
     b.disabled = !sp || !m;
   });
   ['k-winkel', 'k-kraft', 'k-feuer'].forEach(id => document.getElementById(id).disabled = !sp);
+  document.querySelectorAll('#k-vorrat button').forEach(b => { b.disabled = !sp || b.dataset.vorrat === 'vpn' && G.tarnung || b.dataset.vorrat === 'sleep' && G.schlaf; });
   const wd = G.wind;
   document.getElementById('k-wind').innerHTML = `💨 <b>${wd === 0 ? 'windstill' : (wd < 0 ? '◀'.repeat(Math.ceil(Math.abs(wd) * 3)) : '▶'.repeat(Math.ceil(wd * 3)))}</b>`;
 }
@@ -178,7 +234,15 @@ function reglerSetzen() {
   document.getElementById('k-winkel').value = s.winkel; document.getElementById('k-winkel-w').textContent = s.winkel + '°';
   document.getElementById('k-kraft').value = s.kraft; document.getElementById('k-kraft-w').textContent = s.kraft;
 }
+function tempoZeigen() {
+  const b = document.getElementById('k-tempo');
+  b.classList.toggle('aktiv', tempo);
+  b.title = tempo ? 'Züge der Viren laufen schnell – klicken für normales Tempo' : 'Züge der Viren vorspulen (oder Leertaste gedrückt halten)';
+}
 function panelEinrichten() {
+  document.getElementById('k-tempo').onclick = (e) => {
+    tempo = !tempo; localStorage.setItem('firewall_tempo', tempo ? 'schnell' : 'normal'); tempoZeigen(); e.currentTarget.blur();
+  };
   document.getElementById('k-winkel').oninput = (e) => { G.spieler.winkel = +e.target.value; reglerSetzen(); };
   document.getElementById('k-kraft').oninput = (e) => { G.spieler.kraft = +e.target.value; reglerSetzen(); };
   document.getElementById('k-feuer').onclick = () => feuern();
@@ -186,19 +250,21 @@ function panelEinrichten() {
 }
 
 // ── Schießen ──
-function abschuss(e, winkel, kraft, waffe, schaden, nr) {
+function abschuss(e, winkel, kraft, waffe, schaden, nr, bahn) {
   const r = winkel * Math.PI / 180, v = kraft / 100 * VMAX;
   const ox = e.x + Math.cos(r) * 18 * e.blick, oy = e.y - 14 - Math.sin(r) * 18;
-  G.geschosse.push({ x: ox, y: oy, vx: Math.cos(r) * v * e.blick, vy: -Math.sin(r) * v, waffe, schaden, von: e, alter: 0, nr });
+  G.geschosse.push({ x: ox, y: oy, vx: Math.cos(r) * v * e.blick, vy: -Math.sin(r) * v, waffe, schaden, von: e, alter: 0, nr, energie: waffe.energie || 0, bahn });
   KB.muendung(e, winkel, waffe.id || e.typ); TON.schuss(waffe.id || e.typ);
 }
 function feuern() {
   if (!spielerAmZug()) return;
   const s = G.spieler, wf = WAFFEN.find(x => x.id === G.waffe);
   if (!G.munition[wf.id]) return;
-  G.munition[wf.id]--;
+  G.munition[wf.id]--; G.schuesse++; S.statistik.schuesse++;
+  const bahn = { pkte: [], winkel: s.winkel, kraft: s.kraft }; // die Spur bleibt bis zum nächsten Schuss sichtbar
+  G.bahn = bahn;
   const dmg = wf.schaden * (1 + 0.2 * lv('pruefsumme'));
-  for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e: s, winkel: s.winkel, kraft: s.kraft, waffe: wf, schaden: dmg, nr: i });
+  for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e: s, winkel: s.winkel, kraft: s.kraft, waffe: wf, schaden: dmg, nr: i, bahn: i ? null : bahn });
   G.phase = 'flug'; panelZeigen();
 }
 
@@ -213,6 +279,7 @@ function explosion(x, y, wf, schaden, von) {
       if (e.team === 'spieler') s *= 1 - 0.15 * lv('schild');
       s = Math.round(s);
       e.hp = Math.max(0, e.hp - s);
+      if (von.team === 'spieler' && e.team === 'virus') { S.statistik.schaden += s; if (!e.hp) S.statistik.geloescht++; }
       KB.getroffen(e); TON.treffer(e.team === 'spieler');
       schweben(e.x, e.y - 50, `−${s}`, e.team === 'spieler' ? '#ff6b6b' : '#ffd166', 18 + s / 4);
       if (e.hp <= 0) { KB.zerlegen(e); TON.geloescht(); schweben(e.x, e.y - 70, e.team === 'spieler' ? '💥 Systemabsturz!' : '🗑️ gelöscht!', '#fff'); }
@@ -221,30 +288,34 @@ function explosion(x, y, wf, schaden, von) {
 }
 
 function kampfUpdate(dt) {
-  // KI
+  // Viren: alle laufen, zielen und schießen kurz nacheinander, ohne aufeinander zu warten
   if (G.phase === 'ki') {
-    const e = amZug();
-    G.pause -= dt;
-    if (G.pause <= 0) {
-      if (!G.kiPlan) {
-        if (Math.abs(e.x - G.spieler.x) < 110) G.laufRest = 0; // nicht bis in die Firewall kriechen
-        if (G.laufRest > 0) { e.blick = Math.sign(G.spieler.x - e.x) || -1; if (!laufen(e, e.blick, dt)) G.laufRest = 0; G.pause = 0; return; }
-        G.kiPlan = kiZielen(e); G.pause = 0.9;
-      } else {
-        const T = GEGNER_TYPEN[e.typ], p = G.kiPlan;
-        for (let i = 0; i < (T.waffe.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e, winkel: p.winkel, kraft: p.kraft, waffe: T.waffe, schaden: T.waffe.schaden, nr: i });
-        G.phase = 'flug'; G.kiPlan = null;
+    let gerechnet = false; // Zielen kostet Rechenzeit: höchstens ein Virus pro Bild
+    for (const e of lebend('virus')) {
+      const ki = e.ki;
+      if (ki.fertig) continue;
+      ki.pause -= dt;
+      if (ki.plan) { // Rohr auf das Ziel drehen
+        e.winkel += (ki.plan.winkel - e.winkel) * Math.min(1, dt * 8);
+        e.kraft = ki.plan.kraft; e.blick = ki.plan.blick;
       }
-    } else if (G.kiPlan) {
-      // Rohr langsam auf das Ziel drehen
-      e.winkel += (G.kiPlan.winkel - e.winkel) * Math.min(1, dt * 5);
-      e.kraft += (G.kiPlan.kraft - e.kraft) * Math.min(1, dt * 5);
-      e.blick = G.kiPlan.blick;
+      if (ki.pause > 0) continue;
+      if (!ki.plan) {
+        if (Math.abs(e.x - G.spieler.x) < 110) ki.laufRest = 0; // nicht bis in die Firewall kriechen
+        if (ki.laufRest > 0) { e.blick = Math.sign(G.spieler.x - e.x) || -1; if (!laufen(e, e.blick, dt)) ki.laufRest = 0; continue; }
+        if (gerechnet) continue;
+        gerechnet = true; ki.plan = kiZielen(e); ki.pause = 0.55;
+      } else {
+        const wf = GEGNER_TYPEN[e.typ].waffe;
+        for (let i = 0; i < (wf.anzahl || 1); i++) G.warteschuesse.push({ t: i * 0.3, e, winkel: ki.plan.winkel, kraft: ki.plan.kraft, waffe: wf, schaden: wf.schaden * G.haerte, nr: i });
+        ki.fertig = true;
+      }
     }
+    if (lebend('virus').every(e => e.ki.fertig)) G.phase = 'flug';
   }
 
   // Schüsse abfeuern (Salven nacheinander)
-  for (const w of G.warteschuesse) { w.t -= dt; if (w.t <= 0 && w.e.hp > 0) abschuss(w.e, w.winkel, w.kraft, w.waffe, w.schaden, w.nr); }
+  for (const w of G.warteschuesse) { w.t -= dt; if (w.t <= 0 && w.e.hp > 0) abschuss(w.e, w.winkel, w.kraft, w.waffe, w.schaden, w.nr, w.bahn); }
   G.warteschuesse = G.warteschuesse.filter(w => w.t > 0 && w.e.hp > 0);
 
   // Flug
@@ -252,18 +323,26 @@ function kampfUpdate(dt) {
   for (const g of G.geschosse) {
     for (let i = 0; i < 4 && !g.weg; i++) {
       const h = dt / 4;
+      if (g.waffe.lenkt && g.vy > 0) lenken(g, h);
       g.vx += ax * h; g.vy += GRAV * h; g.x += g.vx * h; g.y += g.vy * h; g.alter += h;
       if (g.x < -200 || g.x > B + 200 || g.y > H + 50) { g.weg = true; break; }
+      if (g.bahn && i === 0) g.bahn.pkte.push([g.x, g.y]);
       // Cluster teilt sich am höchsten Punkt
       if (g.waffe.splitter && !g.geteilt && g.vy > 0) {
         g.weg = true;
-        for (let j = 0; j < g.waffe.splitter; j++) G.geschosse.push({ x: g.x, y: g.y, vx: g.vx + (j - (g.waffe.splitter - 1) / 2) * 45, vy: g.vy, waffe: g.waffe, schaden: g.schaden, von: g.von, geteilt: true, alter: 0, nr: j });
+        for (let j = 0; j < g.waffe.splitter; j++) G.geschosse.push({ x: g.x, y: g.y, vx: g.vx + (j - (g.waffe.splitter - 1) / 2) * 45, vy: g.vy, waffe: g.waffe, schaden: g.schaden, von: g.von, geteilt: true, alter: 0, nr: j, bahn: j === 2 ? g.bahn : null });
         KB.funken(g.x, g.y, '#b197fc', 14); TON.teilen(); break;
       }
       // if-Zünder: explodiert, sobald ein gegnerisches Ziel nah ist
       const nahZiel = g.waffe.nah && G.einheiten.some(e => e.hp > 0 && e.team !== g.von.team && Math.hypot(e.x - g.x, e.y - 12 - g.y) < g.waffe.nah);
-      const trifftEinheit = g.alter > 0.08 && G.einheiten.some(e => e.hp > 0 && Math.hypot(e.x - g.x, e.y - 12 - g.y) < (e.gross ? 24 : 14));
-      if (nahZiel || trifftEinheit || g.y >= hoehe(g.x)) { explosion(g.x, g.y, g.waffe, g.schaden, g.von); g.weg = true; }
+      const trifftEinheit = g.alter > 0.08 && G.einheiten.some(e => e.hp > 0 && Math.hypot(e.x - g.x, e.y - 12 - g.y) < (e.treffer || 14));
+      if (nahZiel || trifftEinheit || g.y >= hoehe(g.x)) {
+        explosion(g.x, g.y, g.waffe, g.schaden, g.von);
+        if (g.bahn) { g.bahn.pkte.push([g.x, g.y]); g.bahn = null; } // Aufschlagpunkt merken
+        // while energie > 0: huepfen()
+        if (--g.energie > 0) { g.y = Math.min(g.y, hoehe(g.x)) - 6; g.vx = 75 * Math.sign(g.vx || 1); g.vy = -190; g.alter = -0.3; g.spur = []; TON.huepfen(); }
+        else g.weg = true;
+      }
     }
   }
   G.geschosse = G.geschosse.filter(g => !g.weg);
@@ -271,36 +350,46 @@ function kampfUpdate(dt) {
   // Einheiten fallen auf den Boden
   let ruhig = true;
   for (const e of G.einheiten) {
-    if (e.hp <= 0) continue;
+    if (e.hp <= 0 || e.schwebt) continue;
     const t = hoehe(e.x);
     if (e.y < t - 0.5) { e.vy += GRAV * dt; e.y = Math.min(t, e.y + e.vy * dt); ruhig = false; }
     else { e.y = t; e.vy = 0; }
   }
 
   if (G.phase === 'flug' && !G.geschosse.length && !G.warteschuesse.length && ruhig) {
-    G.phase = 'warten'; G.pause = 0.7;
+    G.phase = 'warten'; G.pause = 0.45;
   }
   if (G.phase === 'warten') { G.pause -= dt; if (G.pause <= 0) naechsterZug(); }
 }
 
+// Signatur-Rakete: sucht im Sinkflug den nächsten Virus und lenkt auf ihn zu
+function lenken(g, h) {
+  const z = lebend('virus').filter(e => Math.abs(e.x - g.x) < g.waffe.lenkt).sort((a, b) => Math.abs(a.x - g.x) - Math.abs(b.x - g.x))[0];
+  g.ziel = z || null;
+  if (!z) return;
+  const rest = Math.max(0.2, (z.y - 12 - g.y) / Math.max(g.vy, 120)); // geschätzte Zeit bis zum Ziel
+  g.vx += Math.max(-1200, Math.min(1200, ((z.x - g.x) / rest - g.vx) * 7)) * h;
+}
+
 function laufen(e, r, dt) {
-  if (G.laufRest <= 0) return false;
-  const schritt = 70 * dt, nx = Math.max(12, Math.min(B - 12, e.x + r * schritt)), nt = hoehe(nx);
+  const schritt = 120 * dt, nx = Math.max(12, Math.min(B - 12, e.x + r * schritt)), nt = hoehe(nx);
   if (nt < e.y - 4 || nx === e.x) return false; // zu steil
-  e.x = nx; G.laufRest -= schritt;
+  e.x = nx; e.ki.laufRest -= schritt;
   if (nt > e.y) e.y = Math.min(nt, e.y + 4); else e.y = nt;
   return true;
 }
 
 // KI: Flugbahnen durchprobieren, die beste nehmen und dann absichtlich etwas daneben zielen.
-function flugbahn(e, winkel, kraft, blick, maxT = 6) {
+// Die 🧱 Mauer sehen die Viren beim Zielen nicht, deshalb bleiben flache Schüsse in ihr stecken.
+function flugbahn(e, winkel, kraft, blick, maxT = 6, ohneMauer = false) {
+  const m = ohneMauer && G.mauer, boden = (x) => m && x >= m.x1 && x <= m.x2 ? Math.max(m.y, hoehe(x)) : hoehe(x);
   const r = winkel * Math.PI / 180, v = kraft / 100 * VMAX;
   let x = e.x + Math.cos(r) * 18 * blick, y = e.y - 14 - Math.sin(r) * 18, vx = Math.cos(r) * v * blick, vy = -Math.sin(r) * v;
   const h = 1 / 60, pkte = [];
   for (let t = 0; t < maxT; t += h) {
     vx += G.wind * 60 * h; vy += GRAV * h; x += vx * h; y += vy * h;
     pkte.push([x, y]);
-    if (x < -200 || x > B + 200 || y > H + 50 || y >= hoehe(x)) break;
+    if (x < -200 || x > B + 200 || y > H + 50 || y >= boden(x)) break;
   }
   return pkte;
 }
@@ -308,7 +397,7 @@ function kiZielen(e) {
   const ziel = G.spieler, blick = Math.sign(ziel.x - e.x) || -1;
   let best = null;
   const probe = (w, k) => {
-    const b = flugbahn(e, w, k, blick), [x, y] = b[b.length - 1];
+    const b = flugbahn(e, w, k, blick, 6, true), [x, y] = b[b.length - 1];
     const d = Math.hypot(x - ziel.x, y - ziel.y);
     if (!best || d < best.d) best = { d, winkel: w, kraft: k };
   };
@@ -316,7 +405,7 @@ function kiZielen(e) {
   const grob = { ...best };
   for (let w = grob.winkel - 4; w <= grob.winkel + 4; w += 1) for (let k = grob.kraft - 4; k <= grob.kraft + 4; k += 0.5) probe(w, k);
   const T = GEGNER_TYPEN[e.typ] || { ungenau: 0 };
-  const fehler = Math.max(0.5, 7 - 1.5 * G.staerke + T.ungenau);
+  const fehler = Math.max(0.5, 7 - 1.5 * G.staerke + T.ungenau) + (G.tarnung ? 14 : 0);
   return { blick, winkel: Math.max(5, Math.min(85, best.winkel + (Math.random() * 2 - 1) * fehler)),
     kraft: Math.max(15, Math.min(100, best.kraft + (Math.random() * 2 - 1) * fehler * 0.6)) };
 }
@@ -327,32 +416,48 @@ function schweben(x, y, text, farbe, gross) { KB.text(x, y, text, farbe, gross);
 function kampfEnde(sieg) {
   if (G.ende) return;
   G.ende = true;
+  const g = G, k = g.k;
   sieg ? TON.sieg() : TON.niederlage();
-  const g = G;
-  S.versuche[S.schritt] = (S.versuche[S.schritt] || 0) + 1;
+  const viren = g.einheiten.filter(e => e.team === 'virus');
+  const grundlohn = Math.round((40 + 20 * Math.min(4, k.gegner.length) + 10 * (k.staerke || 1) + 5 * ((k.welle || 1) - 1)) * LOHN_FAKTOR), lohn = grundlohn * (g.schwer ? SCHWER.lohn : 1);
+  // Niederlagen auf der freiwilligen schweren Stufe zählen nicht mit und machen die Viren nicht schwächer
+  const versuch = (S.versuche[k.angriff] || 0) + 1, zaehlt = sieg || !g.schwer;
+  if (zaehlt) S.versuche[k.angriff] = versuch;
+  // Trostlohn: für den Schaden, den man angerichtet hat, höchstens die halbe Belohnung.
+  // Bezahlt wird nur, was über den besten bisherigen Versuch hinausgeht – absichtlich verlieren lohnt sich also nicht.
+  const anteil = viren.reduce((s, e) => s + e.max - e.hp, 0) / viren.reduce((s, e) => s + e.max, 0);
+  const bisher = S.trost[k.angriff] || 0, trost = sieg ? 0 : Math.max(0, Math.round(grundlohn * 0.5 * (anteil - bisher)));
+  if (!sieg) S.trost[k.angriff] = Math.max(bisher, anteil);
+  if (sieg) { buchen(lohn, 'CERT – Computer-Notfallteam', `Kopfgeld: ${k.angriff}`); if (k.welle) S.welle = k.welle + 1; else if (g.schwer) S.schwer.push(k.angriff); }
+  else if (trost) buchen(trost, 'CERT – Computer-Notfallteam', `Aufwandsentschädigung: ${k.angriff}`);
+  speichern();
   setTimeout(() => {
+    if (G !== g) return;
     const zu = () => {
       document.getElementById('spielfeld').hidden = true; document.getElementById('kampf-panel').hidden = true;
-      document.getElementById('icons').hidden = false; G = null;
+      document.getElementById('icons').hidden = false; G = null; kampagneZeigen();
     };
     if (sieg) {
-      if (!g) return;
-      const lohn = 40 + 20 * g.k.gegner.length + 10 * g.staerke;
-      buchen(lohn, "CERT – Computer-Notfallteam", `Kopfgeld: ${g.k.angriff}`); speichern();
-      alarm('🛡️ Angriff abgewehrt!', `<p>Alle Viren gelöscht. Dein Rechner ist sicher – vorerst.</p><p>Belohnung: <b>+${lohn} 🪙</b></p>`,
-        [['Weiter', () => { zu(); weiter(); }, 'gross']]);
-    } else {
-      speichern();
-      const tipps = [];
-      const kaufbar = [...WAFFEN.filter(x => x.max), ...UPGRADES].filter(u => kann(u.braucht) && lv(u.id) < u.max && upgradePreis(u, lv(u.id)) <= S.credits);
-      if (kaufbar.length) tipps.push(`🛒 Du kannst dir gerade leisten: ${kaufbar.map(u => u.icon + ' ' + u.name).join(', ')}`);
-      const neben = postfachEintraege().neben.filter(a => !(S.auftraege[a.id] || {}).basis);
-      if (neben.length) tipps.push(`💼 ${neben.length} Nebenjob${neben.length > 1 ? 's' : ''} im Postfach bringen Geld.`);
-      const boni = AUFTRAEGE.filter(a => (S.auftraege[a.id] || {}).basis && !(S.auftraege[a.id].versteckt && S.auftraege[a.id].sauber)).length;
-      if (boni) tipps.push(`✨ Bei ${boni} Aufträgen fehlen noch Boni für fehlerfreien oder sauberen Code.`);
-      if (!lv('zielhilfe')) tipps.push('🎯 Die Zielhilfe zeigt dir, wohin dein Schuss fliegt.');
-      alarm('💥 Systemabsturz', `<p>Die Viren haben gewonnen. Rüste auf und versuch es nochmal!</p>${tipps.length ? '<div class="tipps">' + tipps.join('<br>') + '</div>' : ''}`,
-        [['📧 Zum Postfach', () => { zu(); kampagneZeigen(); fensterOeffnen('w-postfach'); }], ['🛒 Einkaufen', () => { zu(); kampagneZeigen(); fensterOeffnen('w-bytezon'); }], ['⚔️ Nochmal', () => { zu(); angriffStarten(); }, 'gross']]);
+      const bericht = `<p>Alle Viren gelöscht. Dein Rechner ist sicher – vorerst.</p>
+        <div class="abrechnung">${g.schwer ? '🔥 Doppeltes' : '🏅'} Kopfgeld: <b>+${lohn} 🪙</b><br><span class="leise">${g.schuesse} Schüsse · ${Math.ceil(g.spieler.hp)} von ${g.spieler.max} Leben übrig${versuch > 1 ? ` · geschafft im ${versuch}. Versuch` : ''}</span></div>`;
+      zu();
+      if (k.welle) alarm(`🌐 Welle ${k.welle} geschafft!`, bericht, [['🛒 Einkaufen', () => fensterOeffnen('w-bytezon')], ['📜 Bilanz', bilanzZeigen], [`⚔️ Welle ${S.welle}`, welleWarnen, 'gross']], 'gut');
+      else weiter('🛡️ Angriff abgewehrt!', bericht);
+      return;
     }
+    const tipps = [];
+    const kaufbar = [...WAFFEN.filter(x => x.max), ...UPGRADES].filter(u => kann(u.braucht) && lv(u.id) < u.max && upgradePreis(u, lv(u.id)) <= S.credits);
+    if (kaufbar.length) tipps.push(`🛒 Du kannst dir gerade leisten: ${kaufbar.slice(0, 5).map(u => u.icon + ' ' + u.name).join(', ')}`);
+    const neben = postfachEintraege().neben;
+    if (neben.length) tipps.push(`💼 ${neben.length} Nebenjob${neben.length > 1 ? 's' : ''} im Postfach bring${neben.length > 1 ? 'en' : 't'} Geld.`);
+    const boni = postfachEintraege().erledigt.filter(bonusOffen).length;
+    if (boni) tipps.push(`✨ Bei ${boni === 1 ? 'einem Auftrag' : boni + ' Aufträgen'} fehlen noch Boni.`);
+    if (!lv('zielhilfe')) tipps.push('🎯 Die Zielhilfe zeigt dir, wohin dein Schuss fliegt.');
+    if (k.gegner.includes('popup') && !lv('zuender') && kann('if')) tipps.push('🔍 Gegen schwebende Pop-ups hilft der if-Zünder: Er explodiert schon in der Luft.');
+    alarm('💥 Systemabsturz', `<p>Die Viren haben gewonnen, aber du hast ${Math.round(anteil * 100)} % von ihnen zerlegt.</p>
+      ${trost ? `<div class="abrechnung">🩹 Aufwandsentschädigung: <b>+${trost} 🪙</b></div>` : ''}
+      ${g.schwer ? '<p>🔥 Das war die schwere Stufe. „Nochmal“ startet den normalen Angriff.</p>' : lernRabatt(versuch) < lernRabatt(versuch - 1) ? '<p>🧠 Dein Virenscanner lernt dazu: Beim nächsten Versuch sind die Viren <b>10 % schwächer</b>.</p>' : ''}
+      ${tipps.length ? '<div class="tipps">' + tipps.join('<br>') + '</div>' : ''}`,
+      [['📧 Zum Postfach', () => { zu(); fensterOeffnen('w-postfach'); }], ['🛒 Einkaufen', () => { zu(); fensterOeffnen('w-bytezon'); }], ['⚔️ Nochmal', () => { zu(); angriffStarten(k); }, 'gross']]);
   }, 1300);
 }

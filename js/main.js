@@ -4,7 +4,7 @@
 const BILD = new URLSearchParams(location.search).get('bild');
 if (BILD) {
   speichern = () => {};
-  Object.assign(S, neuerStand(), { schritt: 6, credits: 240, konzepte: ['if', 'for'],
+  Object.assign(S, neuerStand(), { credits: 240, konzepte: ['if', 'for', 'listen'], karten: Object.keys(KARTEN), vorrat: { backup: 1, sleep: 1 },
     gekauft: { speicher: 1, bombe: 2, salve: 1, zielhilfe: 2 },
     auftraege: { gruss: { basis: true, versteckt: true, sauber: true }, einlass: { basis: true, versteckt: true }, summe: { basis: true, sauber: true } },
     tourGesehen: true });
@@ -56,10 +56,14 @@ document.getElementById('neustart').onclick = () => {
   if (confirm('Ganzes Spiel neu starten? Der Spielstand wird gelöscht.')) { localStorage.removeItem(SAVE_KEY); location.reload(); }
 };
 
+document.getElementById('icon-welle').onclick = welleWarnen;
+
+// Vorführstand: alles vor diesem Schritt ist erledigt
+const bildSchritt = (name) => { const i = KAMPAGNE.findIndex(x => x.mission === name || x.angriff === name); S.fertig = KAMPAGNE.slice(0, i).map(schrittName); schrittBerechnen(); kampagneZeigen(); };
 const k = aktSchritt();
-if (BILD === 'editor') { S.schritt = 5; kampagneZeigen(); fensterOeffnen('w-postfach'); auftragOeffnen(auftragById('vokale')); document.getElementById('editor').value = 'def vokale(text):\n    anzahl = 0\n    for zeichen in text:\n        if zeichen.lower() in "aeiou":\n            anzahl += 1\n    return anzahl'; zeilenAnzeigen(); }
+if (BILD === 'editor') { bildSchritt('vokale'); fensterOeffnen('w-postfach'); auftragOeffnen(auftragById('vokale')); document.getElementById('editor').value = 'def vokale(text):\n    anzahl = 0\n    for zeichen in text:\n        if zeichen.lower() in "aeiou":\n            anzahl += 1\n    return anzahl'; zeilenAnzeigen(); }
 else if (BILD === 'laden') { const bz = document.getElementById('w-bytezon'); bz.style.left = '150px'; fensterOeffnen('w-bytezon'); document.getElementById('w-bank').style.left = (innerWidth - 440) + 'px'; fensterOeffnen('w-bank'); }
-else if (BILD === 'kampf') { S.schritt = 6; kampagneZeigen(); angriffStarten(); }
+else if (BILD === 'kampf') { bildSchritt('Große Viruswelle'); angriffStarten(); }
 else if (!S.tourGesehen) tourStarten();
 else if (k && k.angriff) angriffWarnen();
 else fensterOeffnen('w-postfach');

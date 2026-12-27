@@ -14,9 +14,10 @@
     <button class="icon" data-oeffne="w-postfach"><span class="ic">📧</span><span>Aufträge</span><span class="badge" id="badge-post" hidden></span></button>
     <button class="icon" data-oeffne="w-ide"><span class="ic">🐍</span><span>Code-Editor</span></button>
     <button class="icon" id="icon-suche"><span class="ic">🔎</span><span>Suchfix</span></button>
-    <button class="icon" id="icon-bytezon" data-oeffne="w-bytezon"><span class="ic">🛒</span><span>Bytezon</span></button>
-    <button class="icon" id="icon-ebit" data-oeffne="w-ebit"><span class="ic">🏷️</span><span>eBit</span></button>
+    <button class="icon" id="icon-bytezon" data-oeffne="w-bytezon"><span class="ic">🛒</span><span>Bytezon</span><span class="badge" id="badge-bytezon" hidden></span></button>
+    <button class="icon" id="icon-ebit" data-oeffne="w-ebit"><span class="ic">🏷️</span><span>eBit</span><span class="badge" id="badge-ebit" hidden></span></button>
     <button class="icon" id="icon-bank" data-oeffne="w-bank"><span class="ic">🏦</span><span>Sparbyte</span></button>
+    <button class="icon" id="icon-welle" hidden><span class="ic">🌐</span><span>Dauerbetrieb</span></button>
     <button class="icon alarm" id="icon-angriff" hidden><span class="ic">⚠️</span><span>Angriff abwehren</span></button>
   </div>
 
@@ -35,6 +36,7 @@
           <div id="a-kunde" class="a-kunde"></div>
           <div id="a-story" class="story"></div>
           <div id="a-aufgabe" class="aufgabe"></div>
+          <button id="a-karte" class="klein"></button>
           <div class="leise">Beispiele:</div>
           <div id="a-beispiele" class="beispiele"></div>
           <div id="a-lohn" class="lohn"></div>
@@ -57,7 +59,7 @@
     <div class="titelleiste"><span>🛒 bytezon.example</span><button class="zu" title="Schließen">✕</button></div>
     <div class="inhalt shop bytezon">
       <div class="bz-kopf"><span class="bz-logo">bytezon<span class="bz-pfeil">.</span></span><span class="bz-claim">Alles von A bis Zero-Day</span></div>
-      <div class="bz-kategorie">Kategorie: <b>Waffen für Firewalls</b> · Kunden, die Viren hassen, kauften auch …</div>
+      <div class="bz-kategorie">Kategorie: <b>Alles für Firewalls</b> · Kunden, die Viren hassen, kauften auch …</div>
       <div id="bytezon-liste"></div>
     </div>
   </div>
@@ -105,16 +107,20 @@
     </div>
   </div>
 
+  <div id="urkunde" hidden></div>
+
   <div id="tour" hidden><div id="tour-blase"></div></div>
 
   <canvas id="spielfeld" hidden></canvas>
   <div id="kampf-panel" hidden>
     <div id="k-zug" class="k-zug"></div>
-    <div id="k-waffen" class="k-waffen" title="Waffe wählen (Tasten 1–5)"></div>
+    <div id="k-waffen" class="k-waffen"></div>
+    <div id="k-vorrat" class="k-waffen k-vorrat"></div>
     <label title="Pfeiltasten hoch / runter">Winkel <kbd>↑↓</kbd> <input type="range" id="k-winkel" min="0" max="90" value="45"><b id="k-winkel-w">45°</b></label>
     <label title="Pfeiltasten links / rechts">Kraft <kbd>←→</kbd> <input type="range" id="k-kraft" min="10" max="100" value="60"><b id="k-kraft-w">60</b></label>
     <button id="k-feuer" class="haupt" title="Leertaste">🔥 Feuer! <kbd>Leertaste</kbd></button>
     <div id="k-wind" class="k-wind" title="Der Wind schiebt alle Schüsse in Pfeilrichtung"></div>
+    <button id="k-tempo" class="klein">⏩</button>
     <button id="k-aufgeben" class="klein" title="Kampf aufgeben">🏳️</button>
   </div>
 </div>
@@ -135,6 +141,7 @@
 </footer>
 
 <script src="js/auftraege.js"></script>
+<script src="js/konzepte.js"></script>
 <script src="js/kampagne.js"></script>
 <script src="js/python.js"></script>
 <script src="js/spielstand.js"></script>
@@ -146,6 +153,7 @@
 <script src="js/ton.js"></script>
 <script src="js/kampfbild.js"></script>
 <script src="js/angriff.js"></script>
+<script src="js/bilanz.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

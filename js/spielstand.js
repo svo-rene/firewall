@@ -1,4 +1,16 @@
 // Spielstand, Waffen, Verbesserungen und Kontobuchungen.
+//
+// ── Wirtschaft ──
+// Damit Geldausgeben spannend bleibt, soll nie alles auf einmal bezahlbar sein. Dafür sorgen fünf Dinge:
+//   1. Neue Programmierbegriffe bringen neue Ware (braucht: …), es gibt also immer wieder etwas zu entdecken.
+//   2. Jede Stufe kostet mehr als die vorige (PREIS_ANSTIEG): breit einkaufen oder eine Sache ausbauen?
+//   3. Vorrat (VORRAT) wird im Kampf verbraucht und muss nachgekauft werden.
+//   4. Design (DESIGNS) ist teuer, sieht gut aus und bringt keinen Vorteil: ein Sparziel für alle, die schon viel haben.
+//   5. Nach dem Finale geht es im Dauerbetrieb weiter, dort wird Vorrat und Ausbau erst richtig gebraucht.
+// Zu viel oder zu wenig Geld im Umlauf? Dann nur diese beiden Zahlen ändern:
+const LOHN_FAKTOR = 1;       // 1.2 = alle Kunden zahlen 20 % mehr
+const PREIS_ANSTIEG = 1.9;   // jede Stufe kostet so viel mal mehr als die vorige
+
 const SAVE_KEY = 'firewall_save2';
 
 // Waffen gibt es bei 🛒 Bytezon. Stufe = Schüsse pro Kampf (Ping hat unendlich viele).
@@ -16,6 +28,22 @@ const WAFFEN = [
   { id: 'cluster', icon: '🧹', name: 'Antivirus-Cluster', text: 'Teilt sich am höchsten Punkt in eine Liste aus 5 Bomben', schaden: 20, radius: 28, splitter: 5, max: 3, preis: 90, braucht: 'listen',
     werbung: 'Eine Bombe, fünf Elemente, Index 0 bis 4. Für ordentliche Aufräumarbeiten.', sterne: 4.8, bewertungen: 512,
     rezension: '„Endlich verstehe ich Listen. Und mein Bildschirm ist virenfrei.“' },
+  { id: 'hopser', icon: '🦘', name: 'while-Hopser', text: 'while energie > 0: huepfen() – explodiert bei jeder Landung und springt weiter, 4 Mal', schaden: 20, radius: 28, energie: 4, max: 3, preis: 95, braucht: 'while',
+    werbung: 'Hört erst auf, wenn die Bedingung nicht mehr stimmt. Endlosschleife ausgeschlossen (meistens).', sterne: 4.6, bewertungen: 404,
+    rezension: '„Ist mir aus der Packung gehüpft. Dann noch dreimal.“' },
+  { id: 'rakete', icon: '🧬', name: 'Signatur-Rakete', text: 'x = viren["Wurm"] – schlägt nach, wo der nächste Virus steht, und lenkt im Sinkflug nach', schaden: 45, radius: 38, lenkt: 260, max: 3, preis: 140, braucht: 'dict',
+    werbung: 'Mit eingebautem Wörterbuch: Schlüssel rein, Virus raus. Muss nur ungefähr in die richtige Richtung.', sterne: 4.9, bewertungen: 256,
+    rezension: '„KeyError? Hatte ich noch nie. Sie findet jeden.“' },
+];
+
+// Vorrat gibt es auch bei 🛒 Bytezon. Wird im Kampf verbraucht, kostet dort keinen Zug.
+const VORRAT = [
+  { id: 'backup', icon: '💽', name: 'Backup', text: 'Stellt im Kampf 50 Leben wieder her', max: 2, preis: 30,
+    werbung: 'Kein Backup, kein Mitleid.', sterne: 4.8, bewertungen: 9001, rezension: '„Erst gekauft, NACHDEM alles weg war. Dumm.“' },
+  { id: 'vpn', icon: '🕶️', name: 'VPN-Tarnung', text: 'Die Viren zielen eine Runde lang weit daneben', max: 2, preis: 25,
+    werbung: 'Du bist jetzt offiziell in Island.', sterne: 4.1, bewertungen: 777, rezension: '„Meine Oma findet mich auch nicht mehr.“' },
+  { id: 'sleep', icon: '⏸️', name: 'sleep(1)', text: 'Alle Viren setzen eine Runde aus', max: 1, preis: 45,
+    werbung: 'Eine Sekunde Ruhe. Für Viren fühlt es sich länger an.', sterne: 4.7, bewertungen: 1001, rezension: '„Wirkt bei meinem kleinen Bruder leider nicht.“' },
 ];
 
 // Verbesserungen gibt es bei 🏷️ eBit (gebraucht, Sofort-Kaufen).
@@ -26,34 +54,74 @@ const UPGRADES = [
     verkaeufer: 'hash_hanna', zustand: 'wie neu', werbung: 'Rechnet nach, ob dein Schaden stimmt – und legt noch was drauf.' },
   { id: 'zielhilfe', icon: '🎯', name: 'Zielhilfe', text: 'Zeigt den Anfang der Flugbahn – je Stufe länger', max: 3, preis: 45,
     verkaeufer: 'parabel_paul', zustand: 'gebraucht – leicht verbogen', werbung: 'Zeigt dir die Flugbahn. Physikunterricht nicht im Lieferumfang.' },
-  { id: 'mauer', icon: '🧱', name: 'Firewall-Mauer', text: 'Vor dir wächst ein Erdwall, der flache Schüsse abfängt – je Stufe höher', max: 3, preis: 45,
+  { id: 'mauer', icon: '🧱', name: 'Firewall-Mauer', text: 'Eine Mauer vor dir fängt flache Schüsse ab, bis sie zerschossen ist – je Stufe höher', max: 3, preis: 45,
     verkaeufer: 'mauer_mia', zustand: 'Selbstabholung empfohlen', werbung: 'Echte Ziegel aus echten Bits. Aufbau in 0,0 Sekunden.' },
   { id: 'schild', icon: '🔐', name: 'Verschlüsselung', text: '−15 % Schaden, den du bekommst', max: 3, preis: 60,
     verkaeufer: 'krypto_karl', zustand: 'neu & versiegelt', werbung: 'Passwort steht auf der Rückseite. Bitte sofort ändern.' },
-  { id: 'patch', icon: '🩹', name: 'Auto-Patch', text: 'if beschaedigt: reparieren() – +8 Leben zu Beginn jedes eigenen Zugs', max: 3, preis: 55, braucht: 'if',
+  { id: 'patch', icon: '🩹', name: 'Auto-Patch', text: 'if beschaedigt: reparieren() – +4 Leben zu Beginn jedes eigenen Zugs', max: 3, preis: 55, braucht: 'if',
     verkaeufer: 'patch_paule', zustand: 'neu – mit Update-Garantie', werbung: 'Repariert sich selbst. Und dich gleich mit.' },
 ];
 
-function upgradePreis(u, stufe) { return Math.round(u.preis * Math.pow(1.6, stufe)); }
+// Design gibt es bei 🏷️ eBit: verändert nur das Aussehen der Firewall.
+const DESIGNS = [
+  { id: 'kappe', art: 'hut', icon: '🧢', name: 'Basecap', preis: 50, verkaeufer: 'cap_can', werbung: 'Verkehrt herum getragen, wie es sich gehört.' },
+  { id: 'blau', art: 'flamme', icon: '🔵', name: 'Blaue Flamme', preis: 60, verkaeufer: 'gas_gina', werbung: 'Heißer als rot. Physik!' },
+  { id: 'gruen', art: 'flamme', icon: '🟢', name: 'Matrix-Flamme', preis: 90, verkaeufer: 'neo_1999', werbung: 'Es gibt keinen Löffel.' },
+  { id: 'eis', art: 'stein', icon: '🧊', name: 'Eisblöcke', preis: 120, verkaeufer: 'iglu_ina', werbung: 'Firewall aus Eis. Fragt nicht, es hält.' },
+  { id: 'zauber', art: 'hut', icon: '🧙', name: 'Zauberhut', preis: 150, verkaeufer: 'merlin_m', werbung: 'Magie ist nur Code, den man nicht versteht.' },
+  { id: 'neon', art: 'stein', icon: '🟪', name: 'Neon-Raster', preis: 190, verkaeufer: 'synth_wave', werbung: 'Leuchtet wie die 80er. Wo ist mein Walkman?' },
+  { id: 'regenbogen', art: 'flamme', icon: '🌈', name: 'Regenbogen-Flamme', preis: 240, verkaeufer: 'rgb_ralf', werbung: 'RGB macht alles schneller. Ehrlich.' },
+  { id: 'gold', art: 'stein', icon: '🟨', name: 'Goldbarren', preis: 320, verkaeufer: 'dago_b', werbung: 'Für alle, die es geschafft haben.' },
+  { id: 'krone', art: 'hut', icon: '👑', name: 'Krone', preis: 450, verkaeufer: 'koenig_kunde', werbung: 'Der Kunde ist König. Du jetzt auch.' },
+];
+
+function upgradePreis(u, stufe) { return Math.round(u.preis * Math.pow(PREIS_ANSTIEG, stufe)); }
+function lohnVon(a) { return Math.round(a.lohn * LOHN_FAKTOR); }
 
 function neuerStand() {
   return {
-    schritt: 0,        // Position in KAMPAGNE
+    schritt: 0,        // Position in KAMPAGNE (wird aus fertig berechnet)
+    fertig: [],        // erledigte Schritte: 'm:auftrag-id' oder 'a:Name des Angriffs'
     credits: 0,
     gekauft: {},       // upgrade-id → Stufe
     auftraege: {},     // auftrag-id → {basis, versteckt, sauber, code}
     konzepte: [],      // freigeschaltete Programmierbegriffe
-    rekord: {},        // schritt → beste Sekunden bei einem Angriff
-    versuche: {},      // schritt → Anzahl Versuche
+    trost: {},         // Name des Angriffs → bester Schadensanteil bei einer Niederlage (0 bis 1)
+    versuche: {},      // Name des Angriffs → Anzahl Versuche
+    vorrat: {},        // vorrat-id → Anzahl
+    designs: [],       // gekaufte Designs
+    design: {},        // angelegt: {hut, flamme, stein}
+    karten: [],        // schon gezeigte Erklärkarten
+    gesehen: [],       // Ware, die im Laden schon einmal angesehen wurde (sonst: NEU)
+    schwer: [],        // Angriffe, die auf der schweren Stufe 🔥 gewonnen wurden
+    welle: 1,          // nächste Welle im Dauerbetrieb
     buchungen: [],     // Kontoauszug: {zeit, betrag, gegen, zweck}
+    statistik: { schuesse: 0, schaden: 0, geloescht: 0 },
     tourGesehen: false,
   };
 }
 
+// Reihenfolge der Kampagne bis Dezember 2026, damit alte Spielstände (nur mit Schrittnummer) weiterlaufen
+const ALTE_KAMPAGNE = ['m:gruss', 'a:Erster Kontakt', 'm:einlass', 'm:summe', 'a:Wurmbefall', 'm:vokale', 'a:Große Viruswelle', 'm:rabatt',
+  'm:countdown', 'a:Trojaner-Alarm', 'm:maximum', 'm:logs', 'a:Angriff aus dem Botnetz', 'm:spam', 'a:Finale: Ransomware'];
+
 let S = (() => {
-  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && 'schritt' in s) return Object.assign(neuerStand(), s); } catch (e) {}
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (s && 'schritt' in s) {
+      if (!s.fertig) {
+        s.fertig = ALTE_KAMPAGNE.slice(0, s.schritt);
+        const v = {}; for (const i in s.versuche || {}) if ((ALTE_KAMPAGNE[i] || '').startsWith('a:')) v[ALTE_KAMPAGNE[i].slice(2)] = s.versuche[i];
+        s.versuche = v; s.karten = ['start', ...(s.konzepte || [])];
+        // was es damals schon gab, ist nicht „neu“
+        s.gesehen = [...WAFFEN, ...UPGRADES].filter(u => !['while', 'dict'].includes(u.braucht)).map(u => u.id);
+      }
+      return Object.assign(neuerStand(), s);
+    }
+  } catch (e) {}
   return neuerStand();
 })();
+schrittBerechnen();
 
 // Geld bewegen: immer über eine Buchung, damit die 🏦 Banking-App alles zeigt.
 function buchen(betrag, gegen, zweck) {
@@ -96,4 +164,11 @@ function spielstandLaden(text) {
 }
 function lv(id) { return S.gekauft[id] || 0; }
 function kann(konzept) { return !konzept || konzept === 'start' || S.konzepte.includes(konzept); }
+function schrittName(k) { return k.mission ? 'm:' + k.mission : 'a:' + k.angriff; }
+function schrittFertig(k) { return S.fertig.includes(schrittName(k)) || !!(k.mission && (S.auftraege[k.mission] || {}).basis); }
+// Der erste Schritt, der noch nicht erledigt ist
+function schrittBerechnen() { const i = KAMPAGNE.findIndex(k => !schrittFertig(k)); S.schritt = i < 0 ? KAMPAGNE.length : i; }
 function aktSchritt() { return KAMPAGNE[S.schritt] || null; }
+
+// Ware, die man kaufen darf, aber noch nie im Laden gesehen hat
+function neueWare(liste) { return liste.filter(u => u.braucht && kann(u.braucht) && !S.gesehen.includes(u.id)); }

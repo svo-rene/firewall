@@ -2,23 +2,31 @@
 // Alle Namen und Logos sind erfunden.
 
 function kaufen(u, preis, laden) {
+  if (S.credits < preis) return;
   buchen(-preis, laden, `Bestellung: ${u.name} (Stufe ${lv(u.id) + 1})`);
   S.gekauft[u.id] = lv(u.id) + 1;
-  speichern(); shopsZeigen(); taskleisteZeigen();
+  nachKauf();
 }
+function nachKauf() { TON.kasse(); speichern(); shopsZeigen(); taskleisteZeigen(); }
+
+// NEU-Schild: gilt für den aktuellen Besuch, danach ist die Ware bekannt
+const neuHeute = new Set();
+function neuMerken(ware) { neueWare(ware).forEach(u => { neuHeute.add(u.id); S.gesehen.push(u.id); }); speichern(); }
+function neuSchild(u) { return neuHeute.has(u.id) ? ' <span class="neu">NEU</span>' : ''; }
 
 function sterneHtml(n) { const v = Math.round(n); return '★'.repeat(v) + '☆'.repeat(5 - v) + ` <span class="leise">${String(n).replace('.', ',')}</span>`; }
 
 function bytezonZeigen() {
   const box = document.getElementById('bytezon-liste');
-  box.innerHTML = '';
+  box.innerHTML = '<h3>⚔️ Waffen <span class="leise">(jede Stufe = ein Schuss pro Kampf)</span></h3>';
+  neuMerken(WAFFEN);
   WAFFEN.filter(u => u.max).forEach(u => {
     const st = lv(u.id), voll = st >= u.max, frei = kann(u.braucht), preis = upgradePreis(u, st);
     const d = document.createElement('div');
     d.className = 'produkt' + (frei ? '' : ' gesperrt');
     d.innerHTML = `<div class="p-bild">${frei ? u.icon : '🔒'}</div>
       <div class="p-text">
-        <div class="p-name">${u.name} <span class="leise">– ${u.text}</span></div>
+        <div class="p-name">${u.name}${neuSchild(u)} <span class="leise">– ${u.text}</span></div>
         <div class="p-sterne">${sterneHtml(u.sterne)} <span class="leise">${u.bewertungen.toLocaleString('de-DE')} Bewertungen</span></div>
         <div class="p-werbung">${u.werbung}</div>
         <div class="p-rezension">${u.rezension}</div>
@@ -37,18 +45,37 @@ function bytezonZeigen() {
     d.querySelector('.p-kauf').appendChild(b);
     box.appendChild(d);
   });
+  box.insertAdjacentHTML('beforeend', '<h3>🎒 Vorrat <span class="leise">(wird im Kampf verbraucht, kostet dort keinen Zug)</span></h3>');
+  VORRAT.forEach(u => {
+    const n = S.vorrat[u.id] || 0, voll = n >= u.max;
+    const d = document.createElement('div');
+    d.className = 'produkt';
+    d.innerHTML = `<div class="p-bild">${u.icon}</div>
+      <div class="p-text"><div class="p-name">${u.name} <span class="leise">– ${u.text}</span></div>
+        <div class="p-sterne">${sterneHtml(u.sterne)} <span class="leise">${u.bewertungen.toLocaleString('de-DE')} Bewertungen</span></div>
+        <div class="p-werbung">${u.werbung}</div><div class="p-rezension">${u.rezension}</div>
+        <div class="p-stufe">Im Rucksack: ${'■'.repeat(n)}${'□'.repeat(u.max - n)}</div></div>
+      <div class="p-kauf"><div class="p-preis">${u.preis} 🪙</div></div>`;
+    const b = document.createElement('button');
+    b.textContent = voll ? 'Rucksack voll' : 'Jetzt kaufen';
+    b.disabled = voll || S.credits < u.preis;
+    b.onclick = () => { buchen(-u.preis, 'Bytezon', 'Vorrat: ' + u.name); S.vorrat[u.id] = n + 1; nachKauf(); };
+    d.querySelector('.p-kauf').appendChild(b);
+    box.appendChild(d);
+  });
 }
 
 function ebitZeigen() {
   const box = document.getElementById('ebit-liste');
-  box.innerHTML = '';
+  box.innerHTML = '<h3>🔧 Verbesserungen</h3>';
+  neuMerken(UPGRADES);
   UPGRADES.forEach(u => {
     const st = lv(u.id), voll = st >= u.max, frei = kann(u.braucht), preis = upgradePreis(u, st);
     const d = document.createElement('div');
     d.className = 'angebot' + (frei ? '' : ' gesperrt');
     d.innerHTML = `<div class="a-bild">${frei ? u.icon : '🔒'}</div>
       <div class="a-text">
-        <div class="a-name">${u.name}${st ? ` – Stufe ${st + 1}` : ''} <span class="leise">· ${u.text}</span></div>
+        <div class="a-name">${u.name}${st ? ` – Stufe ${st + 1}` : ''}${neuSchild(u)} <span class="leise">· ${u.text}</span></div>
         <div class="a-zustand">${u.zustand}</div>
         <div class="leise">„${u.werbung}“</div>
         <div class="a-verkaeufer">Verkäufer: <b>${u.verkaeufer}</b> (${(99 + (u.preis % 10) / 10).toFixed(1).replace('.', ',')} % positiv)</div>
@@ -63,6 +90,29 @@ function ebitZeigen() {
     d.querySelector('.a-kauf').appendChild(b);
     box.appendChild(d);
   });
+  box.insertAdjacentHTML('beforeend', '<h3>🎨 Design <span class="leise">(sieht nur gut aus)</span></h3><div class="anprobe"><canvas id="anprobe" width="300" height="220"></canvas><div class="leise">So sieht deine Firewall gerade aus.<br>Fahr mit der Maus über ein Design, um es anzuprobieren.</div></div>');
+  const zeigen = (d) => KB.vorschau(document.getElementById('anprobe'), d);
+  DESIGNS.forEach(u => {
+    const hat = S.designs.includes(u.id), an = S.design[u.art] === u.id;
+    const d = document.createElement('div');
+    d.className = 'angebot';
+    d.innerHTML = `<div class="a-bild">${u.icon}</div>
+      <div class="a-text"><div class="a-name">${u.name}</div><div class="leise">„${u.werbung}“</div><div class="a-verkaeufer">Verkäufer: <b>${u.verkaeufer}</b></div></div>
+      <div class="a-kauf"><div class="a-preis">${hat ? 'gehört dir' : u.preis + ' 🪙'}</div></div>`;
+    const b = document.createElement('button');
+    b.textContent = !hat ? 'Sofort-Kaufen' : an ? 'Ablegen' : 'Anlegen';
+    b.disabled = !hat && S.credits < u.preis;
+    b.onclick = () => {
+      if (!hat) { buchen(-u.preis, 'eBit · ' + u.verkaeufer, 'Design: ' + u.name); S.designs.push(u.id); }
+      if (an) delete S.design[u.art]; else S.design[u.art] = u.id;
+      nachKauf();
+    };
+    d.onpointerenter = () => zeigen({ ...S.design, [u.art]: u.id });
+    d.onpointerleave = () => zeigen(S.design);
+    d.querySelector('.a-kauf').appendChild(b);
+    box.appendChild(d);
+  });
+  zeigen(S.design);
 }
 
 function bankZeigen() {
@@ -83,7 +133,9 @@ function bankZeigen() {
 }
 
 function shopsZeigen() {
+  const rollen = [...document.querySelectorAll('.inhalt.shop')].map(e => [e, e.scrollTop]);
   if (document.getElementById('w-bytezon').classList.contains('offen')) bytezonZeigen();
   if (document.getElementById('w-ebit').classList.contains('offen')) ebitZeigen();
   if (document.getElementById('w-bank').classList.contains('offen')) bankZeigen();
+  rollen.forEach(([e, y]) => { e.scrollTop = y; });
 }

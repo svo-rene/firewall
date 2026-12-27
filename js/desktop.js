@@ -54,15 +54,20 @@ function kampagneZeigen() {
   el.innerHTML = KAMPAGNE.map((k, i) => {
     const art = k.mission ? 'mission' : (k.gegner || []).includes('ransomware') ? 'boss' : 'angriff';
     const icon = art === 'mission' ? '📧' : art === 'boss' ? '🔒' : '🦠';
-    const zustand = i < S.schritt ? 'fertig' : i === S.schritt ? 'jetzt' : 'spaeter';
+    const zustand = schrittFertig(k) ? 'fertig' : i === S.schritt ? 'jetzt' : 'spaeter';
     const titel = k.mission ? 'Mission: ' + auftragById(k.mission).kunde : 'Angriff: ' + k.angriff;
-    return `<span class="schritt ${art} ${zustand}" title="${titel}">${i < S.schritt ? '✔' : icon}</span>`;
+    return `<span class="schritt ${art} ${zustand}" title="${titel}">${zustand === 'fertig' ? '✔' : icon}</span>`;
   }).join('<span class="linie"></span>');
   const k = aktSchritt();
   document.getElementById('icon-angriff').hidden = !(k && k.angriff);
+  document.getElementById('icon-welle').hidden = !!k;
   const offen = postfachEintraege().haupt ? 1 : 0;
   const badge = document.getElementById('badge-post');
   badge.hidden = !offen; badge.textContent = offen;
+  for (const [id, ware] of [['badge-bytezon', WAFFEN], ['badge-ebit', UPGRADES]]) {
+    const n = neueWare(ware).length, b = document.getElementById(id);
+    b.hidden = !n; b.textContent = 'neu';
+  }
   taskleisteZeigen();
 }
 
@@ -71,10 +76,14 @@ function postfachEintraege() {
   const k = aktSchritt(), haupt = hauptMissionen();
   return {
     haupt: k && k.mission ? auftragById(k.mission) : null,
-    neben: AUFTRAEGE.filter(a => !haupt.includes(a.id) && kann(a.konzept)),
-    erledigt: AUFTRAEGE.filter(a => haupt.includes(a.id) && S.auftraege[a.id] && S.auftraege[a.id].basis),
+    neben: AUFTRAEGE.filter(a => !haupt.includes(a.id) && kann(a.konzept) && !(S.auftraege[a.id] || {}).basis)
+      .sort((a, b) => Object.keys(KONZEPTE).indexOf(b.konzept) - Object.keys(KONZEPTE).indexOf(a.konzept)), // das Neueste zuerst
+    // Boni noch offen zuerst, ganz fertige zuletzt
+    erledigt: AUFTRAEGE.filter(a => (S.auftraege[a.id] || {}).basis).sort((a, b) => bonusOffen(b) - bonusOffen(a)),
   };
 }
+
+function bonusOffen(a) { const r = S.auftraege[a.id] || {}; return (r.versteckt ? 0 : 1) + (r.sauber ? 0 : 1); }
 
 function sterne(r) {
   r = r || {};
@@ -84,15 +93,17 @@ function sterne(r) {
 function postfachZeigen() {
   const e = postfachEintraege(), k = aktSchritt();
   const karte = (a, extra = '') => `<button class="karte ${extra}" data-auftrag="${a.id}">
-      <div class="kunde">${a.kunde}</div><div class="fn">${a.funktion}(…)</div>
-      <div class="karte-fuss"><span>${a.lohn} 🪙 + Boni</span><span title="erledigt · fehlerfrei · sauber">${sterne(S.auftraege[a.id])}</span></div></button>`;
+      <div class="kunde">${a.kunde}</div><div class="fn">${a.funktion}(…) <span class="tag blass">${a.fehlersuche ? '🐞 Fehlersuche · ' : ''}${KONZEPTE[a.konzept]}</span></div>
+      <div class="karte-fuss"><span>${lohnVon(a)} 🪙 + Boni</span><span title="erledigt · fehlerfrei · sauber">${sterne(S.auftraege[a.id])}</span></div></button>`;
   let html = '<h3>⭐ Hauptmission</h3>';
   if (e.haupt) html += karte(e.haupt, 'haupt');
   else if (k && k.angriff) html += `<p class="warnung">⚠️ Virenangriff läuft! Erst abwehren, dann gibt es neue Missionen.</p><button class="gross" onclick="angriffWarnen()">⚠️ Zum Angriff</button>`;
-  else html += '<p class="leise">Alle Missionen erledigt! 🏆</p>';
+  else html += '<p class="leise">Alle Missionen erledigt! 🏆 Mit dem 🌐 Dauerbetrieb geht es weiter.</p>';
   html += '<h3>💼 Nebenjobs <span class="leise">(nur Geld)</span></h3>';
   html += e.neben.length ? e.neben.map(a => karte(a)).join('') : '<p class="leise">Gerade keine – lerne neue Programmierbegriffe.</p>';
-  if (e.erledigt.length) html += '<h3>✅ Erledigt <span class="leise">(Boni noch holbar)</span></h3>' + e.erledigt.map(a => karte(a, 'klein')).join('');
+  const offen = e.erledigt.filter(bonusOffen), fertig = e.erledigt.filter(a => !bonusOffen(a));
+  if (offen.length) html += '<h3>✨ Hier gibt es noch Boni</h3>' + offen.map(a => karte(a, 'klein')).join('');
+  if (fertig.length) html += `<details><summary>✅ Ganz fertig (${fertig.length})</summary>${fertig.map(a => karte(a, 'klein')).join('')}</details>`;
   html += `<p class="konzepte">Kann ich schon: ${S.konzepte.length ? S.konzepte.map(c => `<span class="tag">${KONZEPTE[c]}</span>`).join(' ') : '<span class="leise">noch nichts</span>'}</p>`;
   const p = document.getElementById('postfach');
   p.innerHTML = html;
@@ -100,7 +111,9 @@ function postfachZeigen() {
 }
 
 // ── Alarm-Dialog ──
-function alarm(titel, html, knoepfe) {
+// art: '' = Gefahr (rot), 'gut' (grün), 'info' (blau)
+function alarm(titel, html, knoepfe, art = '') {
+  document.getElementById('w-alarm').className = 'fenster alarm-fenster ' + art;
   document.getElementById('alarm-titel').textContent = titel;
   const inh = document.getElementById('alarm-inhalt');
   inh.innerHTML = html + '<div class="knoepfe"></div>';
@@ -112,25 +125,46 @@ function alarm(titel, html, knoepfe) {
     kn.appendChild(b);
   });
   document.getElementById('alarm-hinter').hidden = false;
+  inh.scrollTop = 0;
+}
+
+function gegnerText(k) {
+  const anzahl = {}; k.gegner.forEach(g => { anzahl[g] = (anzahl[g] || 0) + 1; });
+  return Object.keys(anzahl).map(g => `<div>${anzahl[g] > 1 ? anzahl[g] + ' × ' : ''}${GEGNER_TYPEN[g].icon} <b>${GEGNER_TYPEN[g].name}</b> <span class="leise">${GEGNER_TYPEN[g].info}</span></div>`).join('');
 }
 
 function angriffWarnen() {
   const k = aktSchritt(); if (!k || !k.angriff) return;
-  const namen = k.gegner.map(g => GEGNER_TYPEN[g].icon + ' ' + GEGNER_TYPEN[g].name).join(', ');
-  const rek = S.versuche[S.schritt] ? `<p class="leise">Versuch ${S.versuche[S.schritt] + 1}.</p>` : '';
+  const v = S.versuche[k.angriff] || 0;
   TON.alarm();
   alarm('⚠️ Virenangriff: ' + k.angriff,
-    `<p>${k.text || 'Viren greifen an!'}</p><p>Gegner: <b>${namen}</b></p>${rek}`,
-    [['🛒 Erst einkaufen', () => fensterOeffnen('w-bytezon')], ['⚔️ Abwehren!', angriffStarten, 'gross']]);
+    `<p>${k.text || 'Viren greifen an!'}</p><div class="gegner">${gegnerText(k)}</div>` +
+    (v ? `<p class="leise">Versuch ${v + 1}. Dein Virenscanner hat dazugelernt: Die Viren sind ${Math.round(100 - 100 * lernRabatt(v))} % schwächer.</p>` : ''),
+    [['🛒 Erst einkaufen', () => fensterOeffnen('w-bytezon')], ['🔥 Schwer (2 × Kopfgeld)', () => angriffStarten(k, true)], ['⚔️ Abwehren!', () => angriffStarten(), 'gross']]);
+  // Die schwere Stufe gibt es erst, wenn der erste Angriff geschafft ist
+  if (!S.fertig.includes('a:Erster Kontakt')) [...document.querySelectorAll('#alarm-inhalt button')].find(b => b.textContent.startsWith('🔥')).remove();
 }
 
-// Nach einer erledigten Mission oder einem gewonnenen Angriff
-function weiter() {
-  S.schritt++; speichern(); kampagneZeigen();
+function welleWarnen() {
+  const k = welle(S.welle);
+  alarm('🌐 ' + k.angriff, `<p>${k.text}</p><div class="gegner">${gegnerText(k)}</div>
+    <p class="leise">Geschaffte Wellen bisher: ${S.welle - 1}</p>`,
+    [['🛒 Vorrat kaufen', () => fensterOeffnen('w-bytezon')], ['📜 Bilanz', bilanzZeigen], ['⚔️ Los!', () => angriffStarten(k), 'gross']]);
+}
+
+// Nach einer erledigten Mission oder einem gewonnenen Angriff: Abrechnung und nächster Schritt in EINEM Fenster.
+// extra: weitere Knöpfe, z. B. „Boni nachholen“
+function weiter(titel, bericht, extra = []) {
+  const alt = aktSchritt();
+  if (alt && !S.fertig.includes(schrittName(alt))) S.fertig.push(schrittName(alt));
+  schrittBerechnen(); speichern(); kampagneZeigen();
   const k = aktSchritt();
-  if (!k) alarm('🏆 Geschafft!', '<p>Alle Missionen erledigt und alle Angriffe abgewehrt. Dein Rechner ist sicher!</p>', [['OK']]);
-  else if (k.angriff) setTimeout(angriffWarnen, 400);
-  else if (k.mission) setTimeout(() => alarm('📧 Neue Mission',
-    `<p>Neuer Auftrag von <b>${auftragById(k.mission).kunde}</b>.</p>`,
-    [['Später'], ['📧 Öffnen', () => auftragOeffnen(auftragById(k.mission)), 'gross']]), 400);
+  if (!k) return alarm(titel, bericht, [['🏆 Zur Bilanz', bilanzZeigen, 'gross']], 'gut');
+  const kommt = k.angriff ? `🦠 Virenangriff: <b>${k.angriff}</b>` : `📧 Auftrag von <b>${auftragById(k.mission).kunde}</b> <span class="leise">(${lohnVon(auftragById(k.mission))} 🪙 + Boni)</span>`;
+  const neu = [...neueWare(WAFFEN).map(() => 'w-bytezon'), ...neueWare(UPGRADES).map(() => 'w-ebit')];
+  alarm(titel, `${bericht}<div class="naechstes"><span class="leise">Als Nächstes</span><br>${kommt}</div>`, [
+    ...extra,
+    ['🛒 Einkaufen', () => { fensterOeffnen(neu[0] || 'w-bytezon'); }],
+    k.angriff ? ['⚠️ Zum Angriff', angriffWarnen, 'gross'] : ['📧 Nächster Auftrag', () => auftragOeffnen(auftragById(k.mission)), 'gross'],
+  ], 'gut');
 }

@@ -318,6 +318,89 @@ Probiere sie mit <code>print(...)</code> unter deiner Funktion aus.`,
     autor: 'algo_anton', punkte: 610,
     antwort: `Du greifst auf eine Stelle zu, die es nicht gibt. Eine Liste mit 3 Elementen hat die Indizes 0, 1, 2 – <code>liste[3]</code> gibt den Fehler. Auch <code>liste[0]</code> geht schief, wenn die Liste leer ist.`,
   },
+  {
+    frage: 'Wann nehme ich while und wann for?',
+    stichworte: ['while', 'for', 'solange', 'schleife', 'unterschied', 'bis', 'wie oft'],
+    themen: ['while', 'sparschwein', 'halbieren', 'collatz'],
+    autor: 'range_ranger', punkte: 1420,
+    antwort: `<b>for</b>, wenn du vorher weißt, wie oft (oder für jedes Element einer Liste). <b>while</b>, wenn du nur weißt, <b>wann Schluss ist</b>:
+<pre>pegel = 0
+stunden = 0
+while pegel < 50:      # solange noch nicht voll
+    pegel += 7
+    stunden += 1</pre>
+Frag dich: Wie lautet die Bedingung zum <b>Weitermachen</b>? Und was ändert sich in jedem Durchlauf?`,
+  },
+  {
+    frage: 'KeyError im Wörterbuch – was heißt das?',
+    stichworte: ['keyerror', 'schlüssel', 'wörterbuch', 'dict', 'nicht vorhanden', 'fehlt', 'get'],
+    themen: ['dict', 'lager', 'bug_bestand', 'uebersetzer', 'woerter_zaehlen'],
+    autor: 'krypto_karl', punkte: 1130,
+    antwort: `Du schlägst einen Schlüssel nach, den es nicht gibt. Zwei Wege:
+<pre>alter = {"Ada": 15}
+if "Ben" in alter:          # erst prüfen
+    print(alter["Ben"])
+alter.get("Ben", "unbekannt")   # oder gleich mit Ersatzwert</pre>`,
+  },
+  {
+    frage: 'Wie zähle ich mit einem Wörterbuch?',
+    stichworte: ['wörterbuch', 'dict', 'zählen', 'anzahl', 'häufigkeit', 'eintrag anlegen'],
+    themen: ['woerter_zaehlen', 'dict'],
+    autor: 'algo_anton', punkte: 990,
+    antwort: `Beim ersten Mal musst du den Eintrag <b>anlegen</b>, danach <b>erhöhen</b>. Beispiel mit Buchstaben:
+<pre>haeufig = {}
+for b in "anna":
+    if b not in haeufig:
+        haeufig[b] = 0
+    haeufig[b] += 1
+# {"a": 2, "n": 2}</pre>`,
+  },
+  {
+    frage: 'Wie gehe ich ein Wörterbuch durch?',
+    stichworte: ['wörterbuch', 'dict', 'durchlaufen', 'for', 'schlüssel', 'werte', 'größter wert'],
+    themen: ['highscore', 'dict'],
+    autor: 'py_oma', punkte: 870,
+    antwort: `Eine for-Schleife liefert die <b>Schlüssel</b>, den Wert schlägst du nach:
+<pre>preise = {"Tee": 2, "Saft": 3}
+for getraenk in preise:
+    print(getraenk, preise[getraenk])</pre>
+Den „besten“ Eintrag findest du wie bei Listen: Merke dir den besten <b>Schlüssel</b> und vergleiche die Werte.`,
+  },
+  {
+    frage: 'Wie finde ich einen Fehler in fremdem Code?',
+    stichworte: ['fehlersuche', 'debuggen', 'bug', 'fehler finden', 'fremder code', 'praktikant', 'debug'],
+    themen: ['fehlersuche'],
+    autor: 'randfall_rudi', punkte: 2210,
+    antwort: `<ol><li><b>Testen</b> drücken und vergleichen: Was kam heraus, was sollte herauskommen?</li>
+<li>Den Code Zeile für Zeile <b>im Kopf ausführen</b>, mit dem Beispiel, das nicht stimmt. Notiere die Werte der Variablen auf Papier.</li>
+<li><code>print(variable)</code> in die Schleife setzen, dann siehst du die Zwischenwerte unter den Tests.</li></ol>
+Beliebte Fehler: <code>=</code> statt <code>+=</code>, <code>&gt;</code> statt <code>&gt;=</code>, <code>return</code> zu weit eingerückt, falscher Startwert.`,
+  },
+  {
+    frage: 'Mehr als zwei Fälle mit if?',
+    stichworte: ['elif', 'mehrere fälle', 'drei fälle', 'stufen', 'reihenfolge', 'noten'],
+    themen: ['bewertung', 'if'],
+    autor: 'lehrer_lempel', punkte: 780,
+    antwort: `Dafür gibt es <code>elif</code>. Python nimmt den <b>ersten</b> passenden Fall, deshalb mit der strengsten Bedingung anfangen:
+<pre>if alter >= 65:
+    return "Rentner"
+elif alter >= 18:
+    return "erwachsen"
+else:
+    return "Kind"</pre>`,
+  },
+  {
+    frage: 'Wie baue ich in einer Schleife eine neue Liste?',
+    stichworte: ['append', 'neue liste', 'anhängen', 'filtern', 'liste füllen', 'hinzufügen'],
+    themen: ['lange_woerter', 'uebersetzer', 'listen'],
+    autor: 'py_oma', punkte: 1010,
+    antwort: `Leere Liste anlegen, in der Schleife mit <code>append</code> füllen, am Ende zurückgeben:
+<pre>gerade = []
+for z in [1, 2, 3, 4]:
+    if z % 2 == 0:
+        gerade.append(z)
+# [2, 4]</pre>`,
+  },
 ];
 
 // ── Suche ──
@@ -346,13 +429,14 @@ function suchen(anfrage) {
 
 function suchKontext() {
   if (!aktAuftrag) return [];
-  return [aktAuftrag.id, aktAuftrag.konzept];
+  return [aktAuftrag.id, aktAuftrag.konzept, ...(aktAuftrag.fehlersuche ? ['fehlersuche'] : [])];
 }
 
 function vorschlaege() {
   const ctx = suchKontext();
   if (!ctx.length) return HILFE.filter(h => h.themen.includes('start')).slice(0, 5);
-  return [...HILFE.filter(h => h.themen.includes(ctx[0])), ...HILFE.filter(h => h.themen.includes(ctx[1]) && !h.themen.includes(ctx[0]))].slice(0, 6);
+  const passt = (i) => HILFE.filter(h => ctx[i] && h.themen.includes(ctx[i]));
+  return [...new Set([...passt(2), ...passt(0), ...passt(1)])].slice(0, 6); // Fehlersuche, Auftrag, Konzept
 }
 
 function sucheOeffnen(anfrage) {
@@ -394,12 +478,15 @@ function sucheZeigen() {
 
 // Passende Suche zu einem Testergebnis (für den Knopf unter den Tests)
 function suchVorschlagFuer(res) {
-  const f = res.fehler || '';
+  // Die meisten Fehler passieren erst beim Aufruf und stehen dann im Testergebnis, nicht in res.fehler
+  const f = [res.fehler, ...(res.tests || []).filter(t => !t.ok && t.bekommen.startsWith('Fehler – ')).map(t => t.bekommen)].filter(Boolean).join(' ');
   if (/Endlosschleife/.test(f)) return 'programm hängt endlosschleife';
   if (/IndentationError/.test(f)) return 'IndentationError einrückung';
   if (/SyntaxError/.test(f)) return 'SyntaxError ' + (f.includes("':'") ? 'doppelpunkt' : '');
   if (/NameError/.test(f)) return 'NameError not defined';
   if (/concatenate/.test(f)) return 'text und zahl verbinden';
+  if (/KeyError/.test(f)) return 'KeyError wörterbuch';
+  if (/UnboundLocalError/.test(f)) return 'NameError variable';
   if (/IndexError/.test(f)) return 'IndexError list index out of range';
   if (res.tests && res.tests.some(t => !t.ok && t.bekommen === 'None')) return 'meine funktion gibt nur None zurück';
   return null;

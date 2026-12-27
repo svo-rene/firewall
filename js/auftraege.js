@@ -3,6 +3,7 @@
 // Alle anderen sind Nebenjobs: jederzeit machbar (sobald man das Konzept kann), bringen nur Geld.
 // tests: sichtbar (Beispiele im Auftrag), versteckt: Randfälle, nur beim Abgeben.
 // zeilen: so viele Zeilen (ohne Leerzeilen/Kommentare) erwartet der Kunde höchstens → Bonus „sauber“.
+// fehlersuche: true → 🐞 Der Anfangscode ist schon da, enthält aber Fehler. Die Beispiele müssen mit ihm scheitern.
 // konzept: wird freigeschaltet, wenn der Auftrag vollständig (sichtbar) gelöst ist.
 
 const KONZEPTE = {
@@ -10,6 +11,8 @@ const KONZEPTE = {
   if: 'if / else',
   for: 'for-Schleifen',
   listen: 'Listen',
+  while: 'while-Schleifen',
+  dict: 'Wörterbücher',
 };
 
 const AUFTRAEGE = [
@@ -210,6 +213,181 @@ const AUFTRAEGE = [
     start: 'def sterne(n):\n    text = ""\n    \n    return text',
     tests: [{ args: [3], erwartet: '***' }, { args: [5], erwartet: '*****' }],
     versteckt: [{ args: [0], erwartet: '' }, { args: [1], erwartet: '*' }],
+  },
+  // ── Hauptmissionen: Listen, while, Wörterbücher ──
+  {
+    id: 'kasse', kunde: '🏪 Kiosk Klick & Go', konzept: 'listen', lohn: 60, zeilen: 5,
+    story: 'Unser Taschenrechner ist kaputt. Kannst du die Preise auf dem Kassenband zusammenzählen?',
+    aufgabe: 'Schreibe <code>gesamt(preise)</code>. <code>preise</code> ist eine Liste von Zahlen. Gib ihre Summe zurück – <b>ohne</b> <code>sum()</code>, mit einer Schleife.',
+    funktion: 'gesamt', verboten: ['sum('],
+    start: 'def gesamt(preise):\n    summe = 0\n    for preis in preise:\n        \n    return summe',
+    tests: [{ args: [[2, 3, 5]], erwartet: 10 }, { args: [[20, 1]], erwartet: 21 }],
+    versteckt: [{ args: [[]], erwartet: 0 }, { args: [[7]], erwartet: 7 }, { args: [[10, -3]], erwartet: 7 }],
+  },
+  {
+    id: 'bug_paket', kunde: '📦 Paketdienst Rasante Post', konzept: 'listen', lohn: 60, zeilen: 6, fehlersuche: true,
+    story: 'Unser Praktikant hat das programmiert. Es kommt aber nie mehr als 1 heraus. Findest du den Fehler?',
+    aufgabe: '<code>schwere_pakete(gewichte)</code> soll zählen, wie viele Pakete <b>mehr als</b> 20 kg wiegen. Finde und behebe den Fehler.',
+    funktion: 'schwere_pakete',
+    start: 'def schwere_pakete(gewichte):\n    anzahl = 0\n    for g in gewichte:\n        if g > 20:\n            anzahl = 1\n    return anzahl',
+    tests: [{ args: [[25, 3, 31]], erwartet: 2 }, { args: [[21, 22, 23, 1]], erwartet: 3 }],
+    versteckt: [{ args: [[]], erwartet: 0 }, { args: [[20, 21]], erwartet: 1 }],
+  },
+  {
+    id: 'sparschwein', kunde: '🐷 Jugendbank Klimperkasse', konzept: 'while', lohn: 70, zeilen: 7,
+    story: 'Kinder fragen uns ständig: Wie lange muss ich noch sparen?',
+    aufgabe: 'Schreibe <code>wochen(ziel)</code>. Im Sparschwein sind am Anfang 10 €, jede Woche kommen 5 € dazu. Gib zurück, nach wie vielen Wochen <b>mindestens</b> <code>ziel</code> Euro drin sind. Benutze eine <code>while</code>-Schleife.',
+    funktion: 'wochen',
+    start: 'def wochen(ziel):\n    geld = 10\n    anzahl = 0\n    \n    return anzahl',
+    tests: [{ args: [20], erwartet: 2 }, { args: [50], erwartet: 8 }],
+    versteckt: [{ args: [10], erwartet: 0 }, { args: [11], erwartet: 1 }, { args: [0], erwartet: 0 }],
+  },
+  {
+    id: 'lager', kunde: '🥕 Hofladen Radieschen', konzept: 'dict', lohn: 80, zeilen: 4,
+    story: 'Unsere Preisliste ist ein Wörterbuch. Die Kasse soll darin nachschlagen.',
+    aufgabe: 'Schreibe <code>preis_von(ware, preise)</code>. <code>preise</code> ist ein Wörterbuch. Gib den Preis der Ware zurück. Steht sie nicht drin, gib <code>0</code> zurück.',
+    funktion: 'preis_von',
+    start: 'def preis_von(ware, preise):\n    ',
+    tests: [{ args: ['Apfel', { Apfel: 2, Brot: 4 }], erwartet: 2 }, { args: ['Käse', { Apfel: 2, Brot: 4 }], erwartet: 0 }],
+    versteckt: [{ args: ['Brot', { Brot: 4 }], erwartet: 4 }, { args: ['Apfel', {}], erwartet: 0 }],
+  },
+
+  // ── Nebenjobs ──
+  {
+    id: 'temperatur', kunde: '✈️ Reisebüro Fernweh', konzept: 'start', lohn: 25, zeilen: 2,
+    story: 'In den USA misst man in Fahrenheit. Unsere Gäste packen ständig falsch.',
+    aufgabe: 'Schreibe <code>fahrenheit(celsius)</code>. Rechne <code>celsius * 1.8 + 32</code>.',
+    funktion: 'fahrenheit', start: 'def fahrenheit(celsius):\n    ',
+    tests: [{ args: [100], erwartet: 212 }, { args: [20], erwartet: 68 }],
+    versteckt: [{ args: [0], erwartet: 32 }, { args: [-40], erwartet: -40 }],
+  },
+  {
+    id: 'bug_teppich', kunde: '🧶 Teppichhaus Flausch', konzept: 'start', lohn: 25, zeilen: 2, fehlersuche: true,
+    story: 'Wir haben viel zu kleine Teppiche geliefert. Irgendwas stimmt mit der Fläche nicht!',
+    aufgabe: '<code>flaeche(laenge, breite)</code> soll die Fläche (Länge mal Breite) <b>zurückgeben</b>. Im Code stecken <b>zwei</b> Fehler.',
+    funktion: 'flaeche', start: 'def flaeche(laenge, breite):\n    print(laenge + breite)',
+    tests: [{ args: [3, 4], erwartet: 12 }, { args: [5, 2], erwartet: 10 }],
+    versteckt: [{ args: [0, 7], erwartet: 0 }, { args: [2, 2], erwartet: 4 }],
+  },
+  {
+    id: 'bewertung', kunde: '🎤 Talentshow Goldkehlchen', konzept: 'if', lohn: 40, zeilen: 7,
+    story: 'Unsere Jury braucht ein Urteil auf Knopfdruck.',
+    aufgabe: 'Schreibe <code>urteil(punkte)</code>. Ab 90 Punkten <code>"super"</code>, ab 50 Punkten <code>"okay"</code>, sonst <code>"nochmal"</code>.',
+    funktion: 'urteil', start: 'def urteil(punkte):\n    ',
+    tests: [{ args: [95], erwartet: 'super' }, { args: [60], erwartet: 'okay' }, { args: [10], erwartet: 'nochmal' }],
+    versteckt: [{ args: [90], erwartet: 'super' }, { args: [50], erwartet: 'okay' }, { args: [49], erwartet: 'nochmal' }],
+  },
+  {
+    id: 'bug_achterbahn', kunde: '🎢 Freizeitpark Looping', konzept: 'if', lohn: 35, zeilen: 4, fehlersuche: true,
+    story: 'Ein Kind mit genau 140 cm wurde weggeschickt. Dabei steht „ab 140 cm“ auf dem Schild!',
+    aufgabe: '<code>darf_fahren(groesse)</code> soll <code>True</code> zurückgeben, wenn jemand <b>mindestens</b> 140 cm groß ist, sonst <code>False</code>. Finde den Fehler.',
+    funktion: 'darf_fahren', start: 'def darf_fahren(groesse):\n    if groesse > 140:\n        return True\n    return False',
+    tests: [{ args: [140], erwartet: true }, { args: [155], erwartet: true }, { args: [120], erwartet: false }],
+    versteckt: [{ args: [141], erwartet: true }, { args: [139], erwartet: false }],
+  },
+  {
+    id: 'fakultaet', kunde: '🎩 Zauberer Kombinatio', konzept: 'for', lohn: 45, zeilen: 5,
+    story: 'Wie viele Reihenfolgen gibt es für meine Karten? Das Publikum will es wissen!',
+    aufgabe: 'Schreibe <code>reihenfolgen(n)</code>. Rechne 1 · 2 · 3 · … · n. Für n = 0 kommt 1 heraus.',
+    funktion: 'reihenfolgen', start: 'def reihenfolgen(n):\n    ergebnis = 1\n    \n    return ergebnis',
+    tests: [{ args: [3], erwartet: 6 }, { args: [5], erwartet: 120 }],
+    versteckt: [{ args: [0], erwartet: 1 }, { args: [1], erwartet: 1 }, { args: [10], erwartet: 3628800 }],
+  },
+  {
+    id: 'umdrehen', kunde: '🕵️ Geheimbund Spiegelschrift', konzept: 'for', lohn: 45, zeilen: 5,
+    story: 'Unsere Botschaften sollen rückwärts geschrieben werden. Psst!',
+    aufgabe: 'Schreibe <code>rueckwaerts(text)</code>. Gib den Text von hinten nach vorne zurück.',
+    funktion: 'rueckwaerts', start: 'def rueckwaerts(text):\n    neu = ""\n    \n    return neu',
+    tests: [{ args: ['Lager'], erwartet: 'regaL' }, { args: ['abc'], erwartet: 'cba' }],
+    versteckt: [{ args: [''], erwartet: '' }, { args: ['A'], erwartet: 'A' }, { args: ['Hi du'], erwartet: 'ud iH' }],
+  },
+  {
+    id: 'bug_ziffern', kunde: '🎟️ Losbude Glückspilz', konzept: 'for', lohn: 40, zeilen: 5, fehlersuche: true,
+    story: 'Die Quersumme der Losnummer entscheidet über den Gewinn. Es zählt aber nur die erste Ziffer!',
+    aufgabe: '<code>quersumme(nummer)</code> bekommt einen Text aus Ziffern und soll alle Ziffern addieren. Finde den Fehler.',
+    funktion: 'quersumme', start: 'def quersumme(nummer):\n    summe = 0\n    for ziffer in nummer:\n        summe += int(ziffer)\n        return summe',
+    tests: [{ args: ['123'], erwartet: 6 }, { args: ['99'], erwartet: 18 }],
+    versteckt: [{ args: [''], erwartet: 0 }, { args: ['5'], erwartet: 5 }, { args: ['10203'], erwartet: 6 }],
+  },
+  {
+    id: 'durchschnitt', kunde: '🏃 Laufgruppe Seitenstich', konzept: 'listen', lohn: 55, zeilen: 5,
+    story: 'Wie viele Kilometer laufen wir im Schnitt?',
+    aufgabe: 'Schreibe <code>durchschnitt(zahlen)</code>. Addiere alle Zahlen und teile durch ihre Anzahl (<code>len(...)</code>). Bei einer leeren Liste gib <code>0</code> zurück. <code>sum()</code> ist erlaubt.',
+    funktion: 'durchschnitt', start: 'def durchschnitt(zahlen):\n    ',
+    tests: [{ args: [[2, 4]], erwartet: 3 }, { args: [[1, 2, 3, 4]], erwartet: 2.5 }],
+    versteckt: [{ args: [[]], erwartet: 0 }, { args: [[7]], erwartet: 7 }],
+  },
+  {
+    id: 'lange_woerter', kunde: '✂️ Kreuzworträtsel-Redaktion', konzept: 'listen', lohn: 60, zeilen: 6,
+    story: 'Kurze Wörter sind uns zu leicht. Sortiere sie aus!',
+    aufgabe: 'Schreibe <code>lange(woerter)</code>. Gib eine <b>neue Liste</b> mit allen Wörtern zurück, die <b>mehr als</b> 5 Buchstaben haben. Tipp: <code>liste.append(wort)</code>.',
+    funktion: 'lange', start: 'def lange(woerter):\n    ergebnis = []\n    \n    return ergebnis',
+    tests: [{ args: [['Ei', 'Banane', 'Zebra', 'Computer']], erwartet: ['Banane', 'Computer'] }, { args: [['ja', 'nein']], erwartet: [] }],
+    versteckt: [{ args: [[]], erwartet: [] }, { args: [['Kaffee', 'Tasse']], erwartet: ['Kaffee'] }],
+  },
+  {
+    id: 'bug_minimum', kunde: '🧊 Eisdiele Pinguin', konzept: 'listen', lohn: 55, zeilen: 6, fehlersuche: true, verboten: ['min('],
+    story: 'Das billigste Eis kostet angeblich 0 Cent. Schön wär’s!',
+    aufgabe: '<code>billigstes(preise)</code> soll den kleinsten Preis der Liste zurückgeben (ohne <code>min()</code>). Finde den Fehler.',
+    funktion: 'billigstes', start: 'def billigstes(preise):\n    kleinster = 0\n    for p in preise:\n        if p < kleinster:\n            kleinster = p\n    return kleinster',
+    tests: [{ args: [[120, 90, 150]], erwartet: 90 }, { args: [[80, 200]], erwartet: 80 }],
+    versteckt: [{ args: [[70]], erwartet: 70 }, { args: [[300, 200, 100]], erwartet: 100 }],
+  },
+  {
+    id: 'halbieren', kunde: '🍕 Pizzeria Halbe-Halbe', konzept: 'while', lohn: 60, zeilen: 6,
+    story: 'Wie oft kann man einen Stapel Kartons halbieren, bis nur noch einer übrig ist?',
+    aufgabe: 'Schreibe <code>halbierungen(n)</code>. Halbiere n mit <code>n // 2</code> (ohne Rest), <b>solange</b> es größer als 1 ist. Gib zurück, wie oft das ging.',
+    funktion: 'halbierungen', start: 'def halbierungen(n):\n    anzahl = 0\n    \n    return anzahl',
+    tests: [{ args: [8], erwartet: 3 }, { args: [10], erwartet: 3 }],
+    versteckt: [{ args: [1], erwartet: 0 }, { args: [2], erwartet: 1 }, { args: [1000], erwartet: 9 }],
+  },
+  {
+    id: 'collatz', kunde: '🔮 Orakel von Zahlenstadt', konzept: 'while', lohn: 75, zeilen: 9,
+    story: 'Jede Zahl landet irgendwann bei der 1. Niemand weiß, warum. Zähl die Schritte!',
+    aufgabe: 'Schreibe <code>schritte(n)</code>. Ist n gerade, wird es halbiert (<code>n // 2</code>), sonst wird daraus <code>3 * n + 1</code>. Zähle, wie viele Schritte es dauert, bis n gleich 1 ist.',
+    funktion: 'schritte', start: 'def schritte(n):\n    anzahl = 0\n    \n    return anzahl',
+    tests: [{ args: [6], erwartet: 8 }, { args: [4], erwartet: 2 }],
+    versteckt: [{ args: [1], erwartet: 0 }, { args: [3], erwartet: 7 }, { args: [27], erwartet: 111 }],
+  },
+  {
+    id: 'bug_akku', kunde: '🔋 Handyladen Restprozent', konzept: 'while', lohn: 60, zeilen: 6, fehlersuche: true,
+    story: 'Das Programm sollte ausrechnen, wie lange der Akku hält. Es rechnet seit gestern …',
+    aufgabe: 'Der Akku verliert jede Minute 2 Prozent. <code>minuten(prozent)</code> soll zurückgeben, nach wie vielen Minuten er leer ist (0 oder weniger). Finde den Fehler.',
+    funktion: 'minuten', start: 'def minuten(prozent):\n    zeit = 0\n    while prozent > 0:\n        zeit += 1\n    return zeit',
+    tests: [{ args: [10], erwartet: 5 }, { args: [100], erwartet: 50 }],
+    versteckt: [{ args: [0], erwartet: 0 }, { args: [3], erwartet: 2 }],
+  },
+  {
+    id: 'woerter_zaehlen', kunde: '🗳️ Klassenrat 8b', konzept: 'dict', lohn: 85, zeilen: 8,
+    story: 'Wir haben abgestimmt. Jetzt muss jemand die Zettel auszählen.',
+    aufgabe: 'Schreibe <code>auszaehlen(zettel)</code>. <code>zettel</code> ist eine Liste von Namen. Gib ein Wörterbuch zurück: Name → Anzahl der Stimmen.',
+    funktion: 'auszaehlen', start: 'def auszaehlen(zettel):\n    stimmen = {}\n    \n    return stimmen',
+    tests: [{ args: [['Mia', 'Ali', 'Mia']], erwartet: { Mia: 2, Ali: 1 } }, { args: [['Ben']], erwartet: { Ben: 1 } }],
+    versteckt: [{ args: [[]], erwartet: {} }, { args: [['Ali', 'Ali', 'Ali']], erwartet: { Ali: 3 } }],
+  },
+  {
+    id: 'uebersetzer', kunde: '🏴‍☠️ Piratenschule Holzbein', konzept: 'dict', lohn: 80, zeilen: 6,
+    story: 'Neue Matrosen verstehen kein Piratisch. Baue einen Übersetzer, arrr!',
+    aufgabe: 'Schreibe <code>uebersetze(woerter, lexikon)</code>. Gib eine Liste zurück, in der jedes Wort durch seine Übersetzung aus dem Wörterbuch ersetzt ist. Unbekannte Wörter bleiben, wie sie sind.',
+    funktion: 'uebersetze', start: 'def uebersetze(woerter, lexikon):\n    ergebnis = []\n    \n    return ergebnis',
+    tests: [{ args: [['hallo', 'Freund'], { hallo: 'ahoi', Freund: 'Maat' }], erwartet: ['ahoi', 'Maat'] }, { args: [['hallo', 'Oma'], { hallo: 'ahoi' }], erwartet: ['ahoi', 'Oma'] }],
+    versteckt: [{ args: [[], { ja: 'aye' }], erwartet: [] }, { args: [['ja'], {}], erwartet: ['ja'] }],
+  },
+  {
+    id: 'highscore', kunde: '🕹️ Spielhalle Pixelstaub', konzept: 'dict', lohn: 90, zeilen: 7,
+    story: 'Wer führt die Bestenliste an? Der Automat zeigt nur Zahlensalat.',
+    aufgabe: 'Schreibe <code>champion(punkte)</code>. <code>punkte</code> ist ein Wörterbuch (Name → Punkte) mit mindestens einem Eintrag. Gib den <b>Namen</b> mit den meisten Punkten zurück.',
+    funktion: 'champion', start: 'def champion(punkte):\n    ',
+    tests: [{ args: [{ Ada: 30, Ben: 90, Can: 45 }], erwartet: 'Ben' }, { args: [{ Zoe: 5, Tom: 3 }], erwartet: 'Zoe' }],
+    versteckt: [{ args: [{ Solo: 0 }], erwartet: 'Solo' }, { args: [{ A: -5, B: -2 }], erwartet: 'B' }],
+  },
+  {
+    id: 'bug_bestand', kunde: '🚲 Fahrradwerkstatt Kettenfett', konzept: 'dict', lohn: 70, zeilen: 4, fehlersuche: true,
+    story: 'Fragt jemand nach einem Teil, das wir nicht führen, stürzt alles ab!',
+    aufgabe: '<code>vorrat(teil, lager)</code> soll zurückgeben, wie viele Stück eines Teils im Wörterbuch <code>lager</code> stehen. Gibt es das Teil nicht, soll <code>0</code> herauskommen.',
+    funktion: 'vorrat', start: 'def vorrat(teil, lager):\n    return lager[teil]',
+    tests: [{ args: ['Klingel', { Klingel: 7 }], erwartet: 7 }, { args: ['Sattel', { Klingel: 7 }], erwartet: 0 }],
+    versteckt: [{ args: ['Speiche', {}], erwartet: 0 }],
   },
 ];
 

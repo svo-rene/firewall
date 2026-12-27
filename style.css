@@ -56,6 +56,8 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 .karte .fn { font-family: Consolas, monospace; margin: 2px 0; }
 .karte-fuss { display: flex; justify-content: space-between; font-size: .88em; }
 .konzepte { font-size: .9em; margin-top: 12px; }
+details { margin: 14px 0 6px; } summary { cursor: pointer; font-weight: 700; margin-bottom: 6px; }
+.tag.blass { background: #edf0f5; color: #55607a; font: .82em system-ui, sans-serif; }
 .tag { display: inline-block; background: #d3f9d8; border-radius: 10px; padding: 1px 8px; margin: 2px 0; }
 .warnung { background: #ffe3e3; padding: 8px 10px; border-radius: 6px; }
 
@@ -92,6 +94,45 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 .alarm-fenster { position: static; display: flex; width: min(520px, 92vw); }
 .alarm-fenster .titelleiste { cursor: default; background: #a61e1e; padding: 10px 16px; }
 .alarm-fenster .inhalt { line-height: 1.5; }
+.alarm-fenster { max-height: calc(100% - 20px); }
+.alarm-fenster.gut .titelleiste { background: #2b8a3e; }
+.alarm-fenster.info .titelleiste { background: #1c5fb0; }
+.abrechnung .summe { border-top: 1px solid #e0c96a; margin-top: 6px; padding-top: 4px; font-weight: 700; }
+.gelernt { background: #d3f9d8; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; line-height: 1.6; }
+.verpasst { background: #fff; border: 1px dashed #ced4da; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; font-size: .93em; }
+.naechstes { background: #edf2ff; border-radius: 8px; padding: 8px 12px; margin: 10px 0 4px; }
+.gegner { background: #fff; border: 1px solid #e2dccd; border-radius: 8px; padding: 6px 12px; }
+.lernkarte pre { background: #121826; color: #e6edf7; padding: 10px 12px; border-radius: 6px; overflow-x: auto; line-height: 1.45; }
+.lernkarte ul { padding-left: 20px; margin: 8px 0; }
+#a-karte { margin-bottom: 8px; background: #dbe9ff; color: #1c4a8a; }
+
+/* Bilanz */
+.bil-zeile { display: grid; grid-template-columns: 110px 1fr 60px; gap: 10px; align-items: center; margin: 4px 0; }
+.bil-zeile b { text-align: right; }
+.bil-balken { height: 10px; background: #e9ecef; border-radius: 5px; overflow: hidden; }
+.bil-balken div { height: 100%; background: #2b8a3e; }
+.bil-zahlen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; text-align: center; font-size: .8em; }
+.bil-zahlen div { background: #fff; border: 1px solid #e2dccd; border-radius: 8px; padding: 6px 4px; }
+.bil-zahlen b { display: block; font-size: 1.7em; }
+.bil-kaempfe { columns: 2; font-size: .9em; }
+.bil-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .92em; }
+.bil-name input { font: inherit; flex: 1; min-width: 140px; padding: 5px 10px; border: 1px solid #ced4da; border-radius: 6px; }
+
+/* Urkunde: nur auf Papier sichtbar */
+#urkunde { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  html, body { height: auto; overflow: visible; background: #fff; }
+  body > *:not(#desktop), #desktop > *:not(#urkunde), #desktop::before { display: none !important; }
+  #desktop { background: #fff; overflow: visible; position: static; }
+  #urkunde { display: block; }
+}
+.u-rahmen { border: 5px double #c2452d; border-radius: 14px; padding: 12mm 16mm; text-align: center; font-size: 15pt; line-height: 1.6; color: #1d2433; }
+.u-logo { font-weight: 800; color: #c2452d; }
+.u-rahmen h1 { font-size: 40pt; margin: 4mm 0; letter-spacing: 4px; font-family: Georgia, serif; }
+.u-name { font-size: 26pt; font-family: Georgia, serif; border-bottom: 1px solid #999; margin: 4mm 25mm; }
+.u-fuss { display: flex; justify-content: space-between; margin-top: 16mm; font-size: 11pt; }
+.u-fuss span { border-top: 1px solid #999; padding: 2mm 10mm; }
 .tipps { background: #edf2ff; border-radius: 8px; padding: 8px 12px; }
 
 /* Kampf */
@@ -109,8 +150,12 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 .k-waffen button { background: #1b2752; color: #fff; padding: 4px 8px; font-size: 1.2em; display: flex; align-items: center; gap: 3px; }
 .k-waffen button small { font-size: .6em; color: #9fb0e0; }
 .k-waffen button.aktiv { outline: 2px solid #ffd166; background: #2c3f80; }
-.k-wind { width: 100px; white-space: nowrap; }
-@media (max-width: 1500px) { #kampf-panel { gap: 6px 11px; } #kampf-panel input[type=range] { width: 105px; } #k-feuer kbd { display: none; } .k-zug { width: 165px; font-size: .92em; } }
+.k-vorrat button { background: #3b2a6b; }
+.k-vorrat:empty { display: none; }
+#k-tempo.aktiv { background: #2ee6d6; color: #08222a; }
+.k-wind { width: 88px; white-space: nowrap; }
+@media (max-width: 1500px) { #kampf-panel { gap: 6px 9px; padding: 7px 8px; } #kampf-panel input[type=range] { width: 84px; } #k-feuer kbd { display: none; } .k-zug { width: 136px; font-size: .88em; }
+  .k-waffen { gap: 3px; } .k-waffen button { padding: 4px 6px; font-size: 1.05em; } #kampf-panel label { gap: 4px; } }
 
 /* ── Taskleiste ── */
 #taskleiste { height: 44px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #0b1230; color: #fff; border-top: 1px solid #22305e; z-index: 2000; }
@@ -153,6 +198,10 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 #bytezon-liste, #ebit-liste { padding: 8px 14px; }
 .produkt, .angebot { display: flex; gap: 14px; padding: 12px 4px; border-bottom: 1px solid #eee; }
 .produkt.gesperrt, .angebot.gesperrt { opacity: .6; }
+.inhalt.shop h3 { margin: 16px 4px 2px; }
+.neu { background: #e03131; color: #fff; border-radius: 4px; padding: 0 6px; font-size: .75em; vertical-align: 1px; }
+.anprobe { display: flex; align-items: center; gap: 14px; margin: 6px 4px; }
+#anprobe { width: 150px; height: 110px; border-radius: 8px; }
 .p-bild, .a-bild { width: 74px; height: 74px; flex: none; display: grid; place-items: center; font-size: 44px; background: #f6f6f6; border-radius: 8px; }
 .p-text, .a-text { flex: 1; font-size: .92em; line-height: 1.45; }
 .p-name, .a-name { font-weight: 700; color: #0f5a9c; }
@@ -204,3 +253,5 @@ button.klein { padding: 4px 9px; font-size: .85em; background: rgba(127,127,127,
 .tour-ziel { position: relative; z-index: 1600 !important; outline: 3px solid #ffd166; outline-offset: 3px; border-radius: 10px; box-shadow: 0 0 24px #ffd166; }
 #icons:has(.tour-ziel) { z-index: 1600; }
 #taskleiste:has(.tour-ziel) { position: relative; z-index: 2600; }
+/* 1280 Pixel breite Laptops: Leiste mit allen Waffen und Vorrat bleibt einzeilig */
+@media (max-width: 1340px) { #kampf-panel { gap: 6px; } #kampf-panel input[type=range] { width: 62px; } .k-zug { width: 104px; } #kampf-panel label kbd { display: none; } .k-waffen button { padding: 4px; } }

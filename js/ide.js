@@ -8,25 +8,31 @@ function pyRepr(v) {
   if (v === false) return 'False';
   if (typeof v === 'string') return JSON.stringify(v);
   if (Array.isArray(v)) return '[' + v.map(pyRepr).join(', ') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).map(k => pyRepr(k) + ': ' + pyRepr(v[k])).join(', ') + '}';
   return String(v);
 }
 
 function istHaupt(a) { const k = aktSchritt(); return k && k.mission === a.id; }
 
 function auftragOeffnen(a) {
+  // Neuer Programmierbegriff? Dann erst kurz erklären.
+  const neuerBegriff = !S.karten.includes(a.konzept);
   aktAuftrag = a;
   const r = S.auftraege[a.id] || {};
   document.getElementById('a-leer').hidden = true;
   document.getElementById('a-voll').hidden = false;
   document.getElementById('a-art').innerHTML = istHaupt(a) ? '⭐ Hauptmission' : hauptMissionen().includes(a.id) ? '✅ Erledigte Mission' : '💼 Nebenjob';
+  if (a.fehlersuche) document.getElementById('a-art').innerHTML += ' · 🐞 Fehlersuche';
+  const kb = document.getElementById('a-karte');
+  kb.textContent = `📘 ${KARTEN[a.konzept].titel} erklärt`; kb.onclick = () => karteZeigen(a.konzept);
   document.getElementById('a-kunde').textContent = a.kunde;
   document.getElementById('a-story').textContent = '„' + a.story + '“';
   document.getElementById('a-aufgabe').innerHTML = a.aufgabe;
   document.getElementById('a-beispiele').innerHTML = a.tests.map(t =>
     `<div><code>${a.funktion}(${t.args.map(pyRepr).join(', ')})</code> → <code>${w(pyRepr(t.erwartet))}</code></div>`).join('');
-  const bonus = Math.round(a.lohn / 2);
+  const bonus = Math.round(lohnVon(a) / 2);
   document.getElementById('a-lohn').innerHTML =
-    `<div>✅ Beispiele stimmen: <b>${a.lohn} 🪙</b> ${r.basis ? '✔' : ''}</div>
+    `<div>✅ Beispiele stimmen: <b>${lohnVon(a)} 🪙</b> ${r.basis ? '✔' : ''}</div>
      <div>🛡️ auch versteckte Tests: <b>+${bonus} 🪙</b> ${r.versteckt ? '✔' : ''}</div>
      <div>✨ höchstens ${a.zeilen} Zeilen: <b>+${bonus} 🪙</b> ${r.sauber ? '✔' : ''}</div>`;
   document.getElementById('dateiname').textContent = a.funktion + '.py';
@@ -34,7 +40,8 @@ function auftragOeffnen(a) {
   document.getElementById('ergebnis').innerHTML = '';
   zeilenAnzeigen();
   fensterOeffnen('w-ide');
-  document.getElementById('editor').focus();
+  if (neuerBegriff) karteZeigen(a.konzept, () => document.getElementById('editor').focus());
+  else document.getElementById('editor').focus();
 }
 
 function zeilenAnzeigen() {
@@ -71,38 +78,45 @@ async function ausfuehren(abgeben) {
   if (suchtipp) html += `<button class="such-tipp" data-q="${w(suchtipp)}">🔎 Im Netz suchen: „${w(suchtipp)}“</button>`;
   else if (res.tests.some(t => !t.ok) || res.fehler) html += `<button class="such-tipp" data-q="">🔎 Hilfe zu diesem Auftrag suchen</button>`;
 
-  let missionFertig = false;
+  let missionFertig = false, bericht = '', extra = [];
   if (abgeben && !res.fehler) {
     const sichtbarOk = res.tests.slice(0, a.tests.length).every(t => t.ok);
     const verstecktOk = sichtbarOk && res.tests.slice(a.tests.length).every(t => t.ok);
-    const sauberOk = sichtbarOk && zeilenZahl(code) <= a.zeilen;
-    const r = S.auftraege[a.id], bonus = Math.round(a.lohn / 2);
-    let lohn = 0; const z = [];
+    const zuLang = zeilenZahl(code) > a.zeilen, sauberOk = sichtbarOk && !zuLang;
+    const r = S.auftraege[a.id], grund = lohnVon(a), bonus = Math.round(grund / 2);
+    const z = [], posten = []; // z = Zeilen der Abrechnung, posten = Buchungstext
+    let lohn = 0, gelernt = '';
+    const zahlen = (feld, betrag, text, buchung) => { r[feld] = true; lohn += betrag; posten.push(buchung); z.push(`${text}: <b>+${betrag} 🪙</b>`); };
     if (sichtbarOk && !r.basis) {
-      r.basis = true; lohn += a.lohn; z.push(`✅ Auftrag erledigt: +${a.lohn} 🪙`);
-      if (istHaupt(a)) missionFertig = true;
+      missionFertig = istHaupt(a);
+      zahlen('basis', grund, '✅ Auftrag erledigt', 'Auftrag');
       if (!S.konzepte.includes(a.konzept) && a.konzept !== 'start') {
         S.konzepte.push(a.konzept);
-        const neu = [...WAFFEN, ...UPGRADES].filter(u => u.braucht === a.konzept).map(u => u.icon + ' ' + u.name);
-        z.push(`🎓 Neu gelernt: <b>${KONZEPTE[a.konzept]}</b>` + (neu.length ? ` – freigeschaltet: ${neu.join(', ')}` : ''));
+        const neu = [...WAFFEN, ...UPGRADES].filter(u => u.braucht === a.konzept).map(u => `${u.icon} ${u.name}`);
+        gelernt = `🎓 Neu gelernt: <b>${KONZEPTE[a.konzept]}</b>` + (neu.length ? `<br>Jetzt im Laden: <b>${neu.join(', ')}</b>` : '');
+        const jobs = AUFTRAEGE.filter(x => x.konzept === a.konzept && !hauptMissionen().includes(x.id)).length;
+        if (jobs) gelernt += `<br>💼 ${jobs} neue Nebenjobs im Postfach`;
       }
     }
-    if (verstecktOk && !r.versteckt) { r.versteckt = true; lohn += bonus; z.push(`🛡️ Fehlerfrei, auch bei Randfällen: +${bonus} 🪙`); }
-    if (sauberOk && !r.sauber) { r.sauber = true; lohn += bonus; z.push(`✨ Sauberer, kurzer Code: +${bonus} 🪙`); }
+    if (verstecktOk && !r.versteckt) zahlen('versteckt', bonus, '🛡️ Fehlerfrei, auch bei Randfällen', 'Bonus fehlerfrei');
+    if (sauberOk && !r.sauber) zahlen('sauber', bonus, '✨ Sauberer, kurzer Code', 'Bonus sauber');
     if (!sichtbarOk) z.push('😕 Der Kunde ist nicht zufrieden: Die Beispiele stimmen noch nicht. Kein Lohn.');
     else if (!lohn) z.push('Nichts Neues verdient – dieser Stand wurde schon bezahlt.');
-    if (sichtbarOk && !verstecktOk) z.push('💡 Denk an Randfälle – leere Texte, 0, genau die Grenze …');
-    if (sichtbarOk && zeilenZahl(code) > a.zeilen) z.push(`💡 Geht es kürzer? Der Kunde erwartet höchstens ${a.zeilen} Zeilen.`);
-    const teile = [r.basis && z[0].startsWith("✅") ? "Auftrag" : null, verstecktOk && z.some(t => t.startsWith("🛡️")) ? "Bonus fehlerfrei" : null, z.some(t => t.startsWith("✨")) ? "Bonus sauber" : null].filter(Boolean);
-    if (lohn) { buchen(lohn, a.kunde.replace(/^\S+\s/, ""), `Rechnung ${a.funktion}() – ${teile.join(", ")}`); z.push(`🏦 Überwiesen auf dein Sparbyte-Konto.`); }
+    const verpasst = [];
+    if (sichtbarOk && !verstecktOk && !r.versteckt) verpasst.push(`🛡️ <b>${bonus} 🪙</b> verpasst: Ein Randfall stimmt nicht – leere Texte, 0, genau die Grenze?`);
+    if (sichtbarOk && zuLang && !r.sauber) verpasst.push(`✨ <b>${bonus} 🪙</b> verpasst: Geht es kürzer? Erwartet sind höchstens ${a.zeilen} Zeilen, du hast ${zeilenZahl(code)}.`);
+    if (lohn) buchen(lohn, a.kunde.replace(/^\S+\s/, ''), `Rechnung ${a.funktion}() – ${posten.join(', ')}`);
     speichern();
-    html = `<div class="abrechnung">${z.join('<br>')}</div>` + html;
+    bericht = `<div class="abrechnung">${z.join('<br>')}${lohn ? `<div class="summe">🏦 Überwiesen: +${lohn} 🪙</div>` : ''}</div>` +
+      (gelernt ? `<div class="gelernt">${gelernt}</div>` : '') + (verpasst.length ? `<div class="verpasst">${verpasst.join('<br>')}</div>` : '');
+    if (verpasst.length) extra = [['✨ Boni nachholen', () => fensterOeffnen('w-ide')]];
+    html = bericht + html;
     auftragOeffnen(a);
     kampagneZeigen(); postfachZeigen();
   }
   erg.innerHTML = html;
   erg.querySelectorAll('.such-tipp').forEach(b => b.onclick = () => sucheOeffnen(b.dataset.q));
-  if (missionFertig) weiter();
+  if (missionFertig) weiter('✅ Rechnung bezahlt: ' + a.kunde, bericht, extra);
 }
 
 // Editor: Tab = 4 Leerzeichen, Enter behält die Einrückung (nach „:“ eine Stufe mehr).

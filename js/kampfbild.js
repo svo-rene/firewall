@@ -6,9 +6,9 @@
 const KB = (() => {
   const RAND = 40;             // so viel wird über den Bildrand hinaus gemalt (für Wackeln und Ebenen-Verschiebung)
   const TIEFE = { x: 9, y: 13 }; // Schrägsicht: so weit liegt die hintere Kante der Oberfläche versetzt
-  const SPUR = { ping: '#7df9ff', bombe: '#ffb347', salve: '#8ce99a', zuender: '#ffd166', cluster: '#b197fc',
-    spam: '#ff9f43', wurm: '#d65cff', trojaner: '#ff4757', ransomware: '#ff2244' };
-  const HOCH = { spieler: 48, spam: 42, wurm: 34, trojaner: 46, ransomware: 72 }; // Figurhöhe (für Namen und Leben)
+  const SPUR = { ping: '#7df9ff', bombe: '#ffb347', salve: '#8ce99a', zuender: '#ffd166', cluster: '#b197fc', hopser: '#ff8cc6', rakete: '#63e6ff',
+    spam: '#ff9f43', popup: '#4dabf7', bot: '#a9e34b', wurm: '#d65cff', trojaner: '#ff4757', ransomware: '#ff2244' };
+  const HOCH = { spieler: 48, spam: 42, popup: 40, bot: 32, wurm: 34, trojaner: 46, ransomware: 72 }; // Figurhöhe (für Namen und Leben)
 
   let cv, c, s = 1, ox = 0, oy = 0;       // s, ox, oy: Spielwelt (B×H) → Leinwand
   let xl, xr, yo, yu;                     // sichtbarer Ausschnitt der Welt samt Rand
@@ -242,7 +242,7 @@ const KB = (() => {
     for (let i = 0; i < 7; i++) { const w = r + zz(-0.35, 0.35), v = zz(80, 260); teil({ art: 'funke', x, y, vx: Math.cos(w) * v * e.blick, vy: -Math.sin(w) * v, l: zz(0.1, 0.3), m: 0.3, farbe: SPUR[art] || '#ffffff' }); }
     rauch(x, y, 9, 2);
   }
-  const TEILE = { spieler: ['#c2452d', '#a53a26', '#d8694a'], spam: ['#fff3e0', '#ff9f43', '#c96f1a'], wurm: ['#d65cff', '#9a2fc4', '#7df9ff'], trojaner: ['#a86a3a', '#6b3f20', '#ff4757'], ransomware: ['#b3001b', '#5b0a16', '#c9ced6'] };
+  const TEILE = { spieler: ['#c2452d', '#a53a26', '#d8694a'], spam: ['#fff3e0', '#ff9f43', '#c96f1a'], popup: ['#e7f5ff', '#4dabf7', '#1864ab'], bot: ['#a9e34b', '#5c7a1e', '#dbe4ee'], wurm: ['#d65cff', '#9a2fc4', '#7df9ff'], trojaner: ['#a86a3a', '#6b3f20', '#ff4757'], ransomware: ['#b3001b', '#5b0a16', '#c9ced6'] };
   function zerlegen(e) {
     const art = e.typ || 'spieler', g = e.gross ? 2 : 1;
     brocken(e.x, e.y - 16 * g, TEILE[art], 20 * g, 260, 1.5 * g);
@@ -277,7 +277,7 @@ const KB = (() => {
       b.x += (luft * 1.6 + 3) * b.z * dt; b.y += Math.sin(b.x / 40) * 4 * dt;
       if (b.x < -20) b.x = B + 20; if (b.x > B + 20) b.x = -20;
     }
-    const blickpunkt = G.geschosse.length ? G.geschosse[0].x : (amZug() || G.spieler).x;
+    const blickpunkt = G.geschosse.length ? G.geschosse[0].x : (G.dran === 'spieler' ? G.spieler.x : B * 0.6);
     fx.schieb += ((0.5 - blickpunkt / B) * 34 - fx.schieb) * Math.min(1, dt * 1.6);
     for (const e of G.einheiten) {
       e.rueck = Math.max(0, (e.rueck || 0) - dt * 5); e.schmerz = Math.max(0, (e.schmerz || 0) - dt * 2.5);
@@ -313,28 +313,58 @@ const KB = (() => {
     if (boese) { c.strokeStyle = boese; c.lineWidth = 1.8; c.beginPath(); c.moveTo(x - r - 1, y - r - (x < 0 ? 1.5 : -0.5)); c.lineTo(x + r + 1, y - r + (x < 0 ? 0.8 : -1.5)); c.stroke(); }
   }
 
+  // Kaufbare Designs (Ids wie in spielstand.js)
+  const FLAMME = { normal: ['#ff6b1a', '#ffb03a', '#fff2b0'], blau: ['#1c7ed6', '#4dd2ff', '#e7fbff'], gruen: ['#2b8a3e', '#51e36b', '#e6ffe0'] };
+  const STEIN = {
+    normal: { fuge: '#4a1a14', loch: '#22100f', farben: ['#c2452d', '#b03d28', '#d0563a'], glanz: 0.14 },
+    eis: { fuge: '#4d8fb3', loch: '#1d4a66', farben: ['#a9e2f7', '#8fd2ee', '#c8f0ff'], glanz: 0.5 },
+    neon: { fuge: '#120a2a', loch: '#05030d', farben: ['#24124d', '#1c0e40', '#2f1866'], rand: '#e64bff', glanz: 0.2 },
+    gold: { fuge: '#7a5200', loch: '#3b2800', farben: ['#ffcf33', '#f2b705', '#ffe07a'], glanz: 0.55 },
+  };
+  // hoch: so viel höher rückt das Namensschild · flamme, x: wo die Flamme herauskommt
+  const HUT = {
+    kappe: { hoch: 9, flamme: 11, x: 0, malen() {
+      c.fillStyle = '#1c4fd8'; c.beginPath(); c.arc(0, -35, 14, Math.PI, 0); c.fill();
+      c.fillStyle = '#12389e'; rund(c, -24, -37.5, 24, 4, 2); c.fill(); c.fillStyle = '#fff'; kreis(c, 0, -42, 3.6); c.fill(); c.fillStyle = '#1c4fd8'; c.fillRect(-0.8, -44.4, 1.6, 4.8); } },
+    zauber: { hoch: 30, flamme: 33, x: 5, malen(t) {
+      c.fillStyle = '#5f3dc4'; c.beginPath(); c.moveTo(-15, -35); c.quadraticCurveTo(-4, -50, 5, -68); c.quadraticCurveTo(8, -50, 15, -35); c.fill();
+      c.fillStyle = '#4527a0'; c.beginPath(); c.ellipse(0, -35.5, 23, 4, 0, 0, 7); c.fill(); c.fillStyle = '#ffd43b'; c.fillRect(-13, -41, 26.5, 3);
+      for (const [x, y, p] of [[-3, -46, 0], [5, -52, 2], [2, -59, 4]]) { const g = 1.3 + 0.7 * Math.sin(t * 3 + p); kreis(c, x, y, g); c.fill(); } } },
+    krone: { hoch: 14, flamme: 8, x: 0, malen(t) {
+      c.fillStyle = '#ffc914'; c.beginPath(); c.moveTo(-15, -35); c.lineTo(-17, -50); c.lineTo(-8.5, -42); c.lineTo(0, -52); c.lineTo(8.5, -42); c.lineTo(17, -50); c.lineTo(15, -35); c.closePath(); c.fill();
+      c.strokeStyle = '#b37a00'; c.lineWidth = 1.2; c.stroke();
+      for (const [x, f] of [[-9, '#e03131'], [0, '#22b8cf'], [9, '#e03131']]) { c.fillStyle = f; kreis(c, x, -39, 2); c.fill(); }
+      if (Math.sin(t * 2) > 0.8) { c.fillStyle = '#fff'; kreis(c, -17, -50, 1.8); c.fill(); } } },
+  };
+
   const FIGUR = {
     spieler(e, t) {
-      const kaputt = 1 - e.hp / e.max;
-      // Flamme auf der Mauer: wird kleiner, wenn die Firewall Schaden hat
-      const f = (0.55 + 0.45 * e.hp / e.max);
-      for (const [b, h, farbe] of [[8, 19, '#ff6b1a'], [5.5, 14, '#ffb03a'], [3, 8, '#fff2b0']]) {
-        const w = Math.sin(t * 9 + b) * 1.6, hh = (h + Math.sin(t * 13 + b) * 1.5) * f;
-        c.fillStyle = farbe; c.beginPath(); c.moveTo(-b * f, -32);
-        c.quadraticCurveTo(-b * f, -32 - hh * 0.5, w, -32 - hh); c.quadraticCurveTo(b * f, -32 - hh * 0.5, b * f, -32); c.closePath(); c.fill();
-      }
+      const kaputt = 1 - e.hp / e.max, d = e.design || S.design;
+      const stein = STEIN[d.stein] || STEIN.normal, hut = HUT[d.hut];
+      // Flamme auf der Mauer (bzw. aus dem Hut): wird kleiner, wenn die Firewall Schaden hat
+      const f = (0.55 + 0.45 * e.hp / e.max) * (hut ? 0.8 : 1), oben = -32 - (hut ? hut.flamme : 0), fx0 = hut ? hut.x : 0;
+      const farben = d.flamme === 'regenbogen' ? [0, 1, 2].map(i => `hsl(${(t * 90 + i * 70) % 360},95%,${55 + i * 12}%)`) : FLAMME[d.flamme] || FLAMME.normal;
+      const flamme = () => [[8, 19], [5.5, 14], [3, 8]].forEach(([b, h], i) => {
+        const w = fx0 + Math.sin(t * 9 + b) * 1.6, hh = (h + Math.sin(t * 13 + b) * 1.5) * f;
+        c.fillStyle = farben[i]; c.beginPath(); c.moveTo(fx0 - b * f, oben);
+        c.quadraticCurveTo(fx0 - b * f, oben - hh * 0.5, w, oben - hh); c.quadraticCurveTo(fx0 + b * f, oben - hh * 0.5, fx0 + b * f, oben); c.closePath(); c.fill();
+      });
+      flamme();
       // Ziegel mit Zinnen; herausgeschossene Ziegel fehlen
-      c.fillStyle = '#4a1a14'; c.fillRect(-18, -30, 36, 30); for (const x of [-18, -5.5, 7]) c.fillRect(x, -36, 11, 7);
-      const farben = ['#c2452d', '#b03d28', '#d0563a'];
+      c.fillStyle = stein.fuge; c.fillRect(-18, -30, 36, 30); for (const x of [-18, -5.5, 7]) c.fillRect(x, -36, 11, 7);
       let nr = 0;
       for (let r = 0; r < 5; r++) for (let x = -18 - (r % 2) * 5; x < 18; x += 10) {
         const l = Math.max(-18, x) + 0.6, re = Math.min(18, x + 10) - 0.6; nr++;
         if (re - l < 1) continue;
-        c.fillStyle = (nr * 7) % 20 < kaputt * 13 ? '#22100f' : farben[(nr * 3 + r) % 3];
+        const fehlt = (nr * 7) % 20 < kaputt * 13;
+        c.fillStyle = fehlt ? stein.loch : stein.farben[(nr * 3 + r) % 3];
         c.fillRect(l, -6 * r - 5.4, re - l, 4.8);
+        if (stein.rand && !fehlt) { c.strokeStyle = stein.rand; c.lineWidth = 0.7; c.strokeRect(l + 0.3, -6 * r - 5.1, re - l - 0.6, 4.2); }
       }
-      c.fillStyle = '#d0563a'; for (const x of [-18, -5.5, 7]) c.fillRect(x + 0.6, -35.4, 9.8, 5);
-      c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(-18, -36, 2, 36); c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(14, -30, 4, 30);
+      c.fillStyle = stein.farben[2]; for (const x of [-18, -5.5, 7]) c.fillRect(x + 0.6, -35.4, 9.8, 5);
+      c.fillStyle = `rgba(255,255,255,${stein.glanz})`; c.fillRect(-18, -36, 2, 36); c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(14, -30, 4, 30);
+      if (stein.glanz > 0.3) { const g = ((t * 0.35) % 1.6 - 0.3) * 44 - 18; c.save(); c.beginPath(); c.rect(-18, -30, 36, 30); c.clip(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.moveTo(g, 0); c.lineTo(g + 6, 0); c.lineTo(g + 16, -30); c.lineTo(g + 10, -30); c.fill(); c.restore(); }
+      if (hut) hut.malen(t);
       rohr(e, 27, 7, '#9ff5ff', '#1c5b6b');
       c.fillStyle = '#1c5b6b'; kreis(c, 0, -14, 6); c.fill(); c.fillStyle = '#7df9ff'; kreis(c, 0, -14, 2.6); c.fill();
       // Sehschlitz mit Augen (vor dem Rohr, damit es sie nie verdeckt)
@@ -344,6 +374,33 @@ const KB = (() => {
         c.strokeStyle = `rgba(125,249,255,${0.22 + 0.06 * Math.sin(t * 2) + e.schmerz * 0.6})`; c.lineWidth = 1 + lv('schild') * 0.7;
         c.beginPath(); c.arc(0, -12, 34, Math.PI * 1.02, Math.PI * 1.98); c.stroke();
       }
+    },
+    popup(e, t) {
+      // Fenster, das an einem kleinen Propeller schwebt
+      c.translate(0, Math.sin(t * 2.4 + e.x) * 2.5);
+      c.strokeStyle = '#dbe4ee'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -33); c.lineTo(0, -38); c.stroke();
+      const p = Math.sin(t * 40) * 13; c.strokeStyle = 'rgba(219,228,238,.8)'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-p, -38); c.lineTo(p, -38); c.stroke();
+      c.fillStyle = '#0b3a66'; rund(c, -22, -34, 44, 33, 4); c.fill();
+      c.fillStyle = '#e7f5ff'; rund(c, -20.5, -32.5, 41, 30, 3); c.fill();
+      c.fillStyle = '#339af0'; rund(c, -20.5, -32.5, 41, 7.5, 3); c.fill();
+      c.fillStyle = '#e03131'; c.fillRect(-19, -31, 6, 4.5); // das X, das nie funktioniert (liegt nach dem Spiegeln rechts)
+      c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.moveTo(-17.5, -30); c.lineTo(-14.5, -27.5); c.moveTo(-14.5, -30); c.lineTo(-17.5, -27.5); c.stroke();
+      rohr(e, 25, 6, '#a5d8ff', '#1864ab');
+      c.fillStyle = '#1864ab'; kreis(c, 0, -14, 4.6); c.fill();
+      auge(-6, -20.5, 3.4, '#1864ab', t); auge(6, -20.5, 3.4, '#1864ab', t + 0.1);
+      c.save(); c.scale(e.blick, 1); c.fillStyle = Math.sin(t * 5) > 0 ? '#e03131' : '#f08c00'; rund(c, -15, -10.5, 30, 7, 2); c.fill();
+      c.fillStyle = '#fff'; c.font = 'bold 6px sans-serif'; c.textAlign = 'center'; c.fillText('GRATIS!', 0, -5); c.restore();
+    },
+    bot(e, t) {
+      const lauf = e.kriecht ? Math.sin(e.gang * 0.5) * 3 : 0;
+      c.fillStyle = '#495057'; c.fillRect(-7 + lauf, -5, 4, 5); c.fillRect(3 - lauf, -5, 4, 5);
+      c.fillStyle = '#5c7a1e'; rund(c, -9, -17, 18, 13, 3); c.fill();
+      rohr(e, 19, 4.5, '#d8f5a2', '#3f5a10');
+      c.strokeStyle = '#ced4da'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, -27); c.lineTo(0, -31); c.stroke();
+      c.fillStyle = Math.sin(t * 6 + e.x) > 0 ? '#ff4757' : '#5b1a22'; kreis(c, 0, -31.5, 1.9); c.fill();
+      c.fillStyle = '#a9e34b'; rund(c, -9, -28, 18, 12, 3.5); c.fill();
+      c.fillStyle = '#16240a'; rund(c, -7, -25.5, 14, 6.5, 2); c.fill();
+      c.fillStyle = '#ff6b6b'; kreis(c, -2.5 + Math.sin(t * 2 + e.x) * 2, -22.3, 1.7); c.fill(); kreis(c, 3 + Math.sin(t * 2 + e.x) * 2, -22.3, 1.7); c.fill();
     },
     spam(e, t) {
       // Kettenlaufwerk
@@ -444,7 +501,7 @@ const KB = (() => {
   function figurZeigen(e, t) {
     const art = e.typ || 'spieler', g = e.gross ? 2 : 1;
     // Schatten auf der Oberfläche
-    c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(e.x + 4, top(e.x) - 3, 19 * (e.gross ? 1.6 : 1), 5, 0, 0, 7); c.fill();
+    c.fillStyle = `rgba(0,0,0,${e.schwebt ? 0.25 : 0.42})`; c.beginPath(); c.ellipse(e.x + 4, top(e.x) - 3, 19 * (e.gross ? 1.6 : art === 'bot' ? 0.6 : 1), 5, 0, 0, 7); c.fill();
     leuchten(e.x, e.y - 16 * g, 46 * (e.gross ? 1.6 : 1), e.farbe, 0.34 + e.schmerz * 0.5);
     c.save();
     c.translate(e.x + (e.schmerz ? Math.sin(t * 60) * 3 * e.schmerz : 0) - e.rueck * 2.5 * e.blick, e.y);
@@ -456,17 +513,30 @@ const KB = (() => {
   }
 
   function schildZeigen(e, t) { // Name, Leben, Pfeil „ist dran“
-    const y = e.y - HOCH[e.typ || 'spieler'] - 12, b = e.gross ? 90 : 56;
+    const y = e.y - HOCH[e.typ || 'spieler'] - 12 - (e.typ ? 0 : (HUT[S.design.hut] || { hoch: 0 }).hoch), b = e.gross ? 90 : 56;
     c.textAlign = 'center'; c.font = 'bold 12px system-ui, sans-serif'; c.lineWidth = 3; c.lineJoin = 'round';
     c.strokeStyle = 'rgba(4,8,20,.85)'; c.fillStyle = '#fff';
     const name = `${e.name} ${Math.ceil(e.hp)}`; c.strokeText(name, e.x, y - 4); c.fillText(name, e.x, y - 4);
     c.fillStyle = 'rgba(4,8,20,.85)'; rund(c, e.x - b / 2 - 1, y - 1, b + 2, 7, 3.5); c.fill();
     if (e.hpBild > e.hp) { c.fillStyle = '#fff'; rund(c, e.x - b / 2, y, b * e.hpBild / e.max, 5, 2.5); c.fill(); }
     c.fillStyle = e.team === 'spieler' ? '#2ee6d6' : '#ff4757'; rund(c, e.x - b / 2, y, b * Math.min(e.hp, e.hpBild) / e.max, 5, 2.5); c.fill();
-    if (e === amZug() && !G.ende) { const py = y - 22 + Math.sin(t * 5) * 3; c.fillStyle = '#ffd166'; c.beginPath(); c.moveTo(e.x - 6, py - 7); c.lineTo(e.x + 6, py - 7); c.lineTo(e.x, py + 1); c.fill(); }
+    if (istDran(e)) { const py = y - 22 + Math.sin(t * 5) * 3; c.fillStyle = '#ffd166'; c.beginPath(); c.moveTo(e.x - 6, py - 7); c.lineTo(e.x + 6, py - 7); c.lineTo(e.x, py + 1); c.fill(); }
   }
 
   // ── Geschosse: jede Waffe sieht anders aus ──
+  // Spur des letzten Schusses: zum Nachbessern von Winkel und Kraft
+  function bahnZeigen(b) {
+    if (b.pkte.length < 2) return;
+    c.strokeStyle = 'rgba(255,209,102,.5)'; c.lineWidth = 1.8; c.setLineDash([3, 8]); c.lineCap = 'round';
+    c.beginPath(); b.pkte.forEach(([x, y]) => c.lineTo(x, y)); c.stroke(); c.setLineDash([]); c.lineCap = 'butt';
+    const [x, y] = b.pkte[b.pkte.length - 1];
+    if (x > 0 && x < B) { c.lineWidth = 3; c.strokeStyle = 'rgba(255,209,102,.85)'; c.beginPath(); c.moveTo(x - 6, y - 6); c.lineTo(x + 6, y + 6); c.moveTo(x + 6, y - 6); c.lineTo(x - 6, y + 6); c.stroke(); }
+    const h = b.pkte.reduce((a, p) => p[1] < a[1] ? p : a); // Beschriftung am höchsten Punkt
+    const t = `letzter Schuss: ${Math.round(b.winkel)}° · Kraft ${Math.round(b.kraft)}`;
+    c.font = '600 12px system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(4,8,20,.8)';
+    const tx = Math.max(110, Math.min(B - 110, h[0])), ty = Math.max(58, h[1] - 10); c.strokeText(t, tx, ty); c.fillStyle = '#ffd166'; c.fillText(t, tx, ty);
+  }
+
   function geschossZeigen(g, t) {
     const art = g.waffe.id || g.von.typ, farbe = SPUR[art];
     const sp = g.spur || (g.spur = []); sp.push([g.x, g.y]); if (sp.length > 26) sp.shift();
@@ -490,13 +560,22 @@ const KB = (() => {
       c.fillStyle = '#4a3a10'; kreis(c, 0, 0, 6); c.fill(); c.fillStyle = Math.sin(t * 25) > 0 ? '#fff2b0' : '#ff922b'; kreis(c, 0, 0, 3.4); c.fill();
     }
     else if (art === 'cluster') { c.rotate(g.geteilt ? 0 : w); const r = g.geteilt ? 4.5 : 8; c.fillStyle = '#5f3dc4'; rund(c, -r, -r * 0.75, 2 * r, r * 1.5, 2); c.fill(); c.strokeStyle = '#e5dbff'; c.lineWidth = 1.2; c.stroke(); }
+    else if (art === 'hopser') { c.rotate(Math.sin(t * 10) * 0.3); c.fillStyle = '#c2255c'; kreis(c, 0, 0, 7); c.fill(); c.fillStyle = '#ffdeeb'; kreis(c, 0, 0, 4.6); c.fill(); c.fillStyle = '#c2255c'; c.font = 'bold 8px Consolas, monospace'; c.textAlign = 'center'; c.fillText('∞', 0, 2.8); }
+    else if (art === 'rakete') { c.rotate(w); c.fillStyle = Math.random() < 0.5 ? '#ffd43b' : '#ff922b'; c.beginPath(); c.moveTo(-9, -3); c.lineTo(-16 - Math.random() * 5, 0); c.lineTo(-9, 3); c.fill();
+      c.fillStyle = '#0b7285'; c.beginPath(); c.moveTo(-10, -7); c.lineTo(-3, -3); c.lineTo(-3, 3); c.lineTo(-10, 7); c.fill(); c.fillStyle = '#e3fafc'; c.beginPath(); c.moveTo(11, 0); c.quadraticCurveTo(6, -4.5, -9, -4); c.lineTo(-9, 4); c.quadraticCurveTo(6, 4.5, 11, 0); c.fill(); c.fillStyle = '#e03131'; kreis(c, 4, 0, 1.8); c.fill(); }
+    else if (art === 'popup') { c.rotate(Math.sin(t * 9) * 0.25); c.fillStyle = '#e7f5ff'; c.fillRect(-8, -6, 16, 12); c.fillStyle = '#339af0'; c.fillRect(-8, -6, 16, 3.5); c.fillStyle = '#e03131'; c.fillRect(4.5, -5.5, 3, 2.5); c.strokeStyle = '#1864ab'; c.lineWidth = 1; c.strokeRect(-8, -6, 16, 12); }
+    else if (art === 'bot') { c.fillStyle = '#f4fce3'; kreis(c, 0, 0, 3.6); c.fill(); c.fillStyle = '#74b816'; kreis(c, 0, 0, 1.8); c.fill(); }
     else if (art === 'spam') { c.rotate(Math.sin(t * 14) * 0.5); c.fillStyle = '#fff3e0'; c.fillRect(-6.5, -4.5, 13, 9); c.strokeStyle = '#c96f1a'; c.lineWidth = 1.2; c.strokeRect(-6.5, -4.5, 13, 9); c.beginPath(); c.moveTo(-6.5, -4.5); c.lineTo(0, 1); c.lineTo(6.5, -4.5); c.stroke(); }
     else if (art === 'wurm') { c.rotate(t * 9); for (let i = 0; i < 3; i++) { c.rotate(2.09); c.strokeStyle = '#f0a6ff'; c.lineWidth = 2; c.beginPath(); c.arc(3.5, 0, 4.5, 0, 2.6); c.stroke(); } c.fillStyle = '#1a0526'; kreis(c, 0, 0, 3.5); c.fill(); }
     else if (art === 'trojaner') { c.rotate(w); c.fillStyle = '#5e3518'; rund(c, -7, -5, 14, 10, 2); c.fill(); c.strokeStyle = '#ff8c97'; c.lineWidth = 1.3; c.stroke(); c.fillStyle = '#ff4757'; kreis(c, 3.5, 0, 1.7); c.fill(); }
     else { c.rotate(Math.sin(t * 8) * 0.4); c.strokeStyle = '#c9ced6'; c.lineWidth = 3; c.beginPath(); c.arc(0, -6, 6, Math.PI, 0); c.stroke(); c.fillStyle = '#b3001b'; rund(c, -10, -6, 20, 16, 3); c.fill(); c.strokeStyle = '#ff8c97'; c.lineWidth = 1; c.stroke(); c.fillStyle = '#1a0205'; kreis(c, 0, 0, 2.6); c.fill(); c.fillRect(-1.2, 0, 2.4, 6); }
     c.restore();
     // Schleife und Liste sichtbar machen: Zählvariable bzw. Index am Geschoss
-    const nr = art === 'salve' ? `i = ${g.nr}` : g.geteilt ? `[${g.nr}]` : '';
+    const nr = art === 'salve' ? `i = ${g.nr}` : g.geteilt ? `[${g.nr}]` : art === 'hopser' ? `energie = ${g.energie}` : g.ziel ? `viren["${g.ziel.name}"]` : '';
+    if (g.ziel && g.ziel.hp > 0) { // Fadenkreuz auf dem nachgeschlagenen Virus
+      const z = g.ziel, q = 22 + Math.sin(t * 12) * 2; c.strokeStyle = '#63e6ff'; c.lineWidth = 1.6; kreis(c, z.x, z.y - 14, q); c.stroke();
+      c.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(z.x + dx * (q - 5), z.y - 14 + dy * (q - 5)); c.lineTo(z.x + dx * (q + 5), z.y - 14 + dy * (q + 5)); } c.stroke();
+    }
     if (nr) { c.font = 'bold 12px Consolas, monospace'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(4,8,20,.8)'; c.strokeText(nr, g.x, g.y - 12); c.fillStyle = farbe; c.fillText(nr, g.x, g.y - 12); }
   }
 
@@ -526,8 +605,9 @@ const KB = (() => {
     ebeneZeigen(ebenen.boden);
     for (const n of fx.narben) if (n.l > 0) leuchten(n.x, n.y + n.r * 0.5, n.r * 1.1, '#ff7a1a', n.l * 0.3); // Krater glühen nach
 
-    // Zielhilfe
     const sp = G.spieler;
+    if (spielerAmZug() && G.bahn) bahnZeigen(G.bahn);
+    // Zielhilfe
     if (spielerAmZug() && lv('zielhilfe')) {
       const b = flugbahn(sp, sp.winkel, sp.kraft, sp.blick, [0, 0.35, 0.7, 1.2][lv('zielhilfe')]);
       b.forEach(([x, y], i) => { if (i % 4 === 0 && i > 3) { c.fillStyle = `rgba(125,249,255,${0.95 - 0.6 * i / b.length})`; kreis(c, x, y, 2.4); c.fill(); } });
@@ -536,6 +616,9 @@ const KB = (() => {
     const lebende = G.einheiten.filter(e => e.hp > 0);
     lebende.forEach(e => figurZeigen(e, t));
     lebende.forEach(e => schildZeigen(e, t));
+    c.font = '18px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff';
+    if (G.schlaf) lebende.forEach(e => { if (e.typ) c.fillText('💤', e.x + 24, e.y - 30 + Math.sin(t * 2 + e.x) * 3); });
+    if (G.tarnung) c.fillText('🕶️', sp.x + 30, sp.y - 34);
     if (spielerAmZug()) { // Kraftanzeige
       c.fillStyle = 'rgba(4,8,20,.85)'; rund(c, sp.x - 29, sp.y + 7, 58, 7, 3.5); c.fill();
       c.fillStyle = `hsl(${50 - sp.kraft * 0.4},100%,62%)`; rund(c, sp.x - 28, sp.y + 8, 56 * sp.kraft / 100, 5, 2.5); c.fill();
@@ -566,6 +649,18 @@ const KB = (() => {
     c.textAlign = 'left'; c.font = 'bold 18px system-ui, sans-serif'; c.fillStyle = 'rgba(255,255,255,.9)'; c.fillText('⚠️ ' + G.k.angriff, 16, 32);
   }
 
+  // Anprobe im Laden: Firewall mit einem Design auf eine eigene kleine Leinwand malen
+  function vorschau(leinwand, design) {
+    if (!leinwand) return;
+    const alt = c; c = leinwand.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    const g = c.createLinearGradient(0, 0, 0, leinwand.height); g.addColorStop(0, '#0a1433'); g.addColorStop(1, '#17606a');
+    c.fillStyle = g; c.fillRect(0, 0, leinwand.width, leinwand.height);
+    c.setTransform(2.2, 0, 0, 2.2, leinwand.width / 2, leinwand.height - 14);
+    FIGUR.spieler({ hp: 1, max: 1, winkel: 35, rueck: 0, schmerz: 0, blick: 1, design }, 1.2);
+    c = alt;
+  }
+
   // Fenster oder Bedienleiste ändern ihre Größe
   let letzte = '';
   const waechter = new ResizeObserver(() => {
@@ -573,5 +668,5 @@ const KB = (() => {
     const p = platz(), k = p.b + 'x' + p.h;
     if (k !== letzte) { letzte = k; groesse(); }
   });
-  return { start, groesse, platz, update, zeichnen, messen, knall, muendung, zerlegen, getroffen, text, funken };
+  return { start, groesse, platz, update, zeichnen, messen, vorschau, knall, muendung, zerlegen, getroffen, text, funken };
 })();

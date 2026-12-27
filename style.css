@@ -200,7 +200,7 @@ details { margin: 14px 0 6px; } summary { cursor: pointer; font-weight: 700; mar
 .produkt.gesperrt, .angebot.gesperrt { opacity: .6; }
 .inhalt.shop h3 { margin: 16px 4px 2px; }
 .neu { background: #e03131; color: #fff; border-radius: 4px; padding: 0 6px; font-size: .75em; vertical-align: 1px; }
-.anprobe { display: flex; align-items: center; gap: 14px; margin: 6px 4px; }
+.anprobe { display: flex; align-items: center; gap: 14px; margin: 0; padding: 6px 4px; position: sticky; top: 0; z-index: 2; background: #fff; box-shadow: 0 6px 8px -8px rgba(0,0,0,.4); }
 #anprobe { width: 150px; height: 110px; border-radius: 8px; }
 .p-bild, .a-bild { width: 74px; height: 74px; flex: none; display: grid; place-items: center; font-size: 44px; background: #f6f6f6; border-radius: 8px; }
 .p-text, .a-text { flex: 1; font-size: .92em; line-height: 1.45; }
